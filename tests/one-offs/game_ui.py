@@ -25,7 +25,7 @@ from pathlib import Path
 
 user32 = ctypes.windll.user32
 SHOT = Path.home() / ".claude" / "skills" / "screenshot" / "shot.ps1"
-VK = {"esc": 0x1B, "enter": 0x0D, "space": 0x20, "alt": 0x12}
+VK = {"esc": 0x1B, "enter": 0x0D, "space": 0x20, "alt": 0x12, **{str(d): 0x30 + d for d in range(10)}}
 
 
 def game_hwnd() -> int:
@@ -61,6 +61,21 @@ def front(h: int) -> bool:
 # (measured 2026-11-21 on a 3862x2216 window, 1.21.0; the dialog's "Save the game as autosave_exit" box left unticked)
 EXIT_GAME = (0.195, 0.653)
 EXIT_TO_DESKTOP = (0.4997, 0.5626)
+
+
+def real_key(h: int, name: str, note=print) -> bool:
+    """One real key press by scan code (space, 1-5, esc, enter), only with the game verified in front. Posted keys
+    reach CK3 only sometimes (2026-11-21, run e10-probe1: 'space 5' posted, and the game stayed paused, 2 game days in
+    4 minutes); a real key is what the game reads."""
+    if not front(h):
+        note(f"real key: game not in front before {name}; not sent")
+        return False
+    scan = user32.MapVirtualKeyW(VK[name], 0)
+    user32.keybd_event(VK[name], scan, 0x0008, 0)
+    time.sleep(0.08)
+    user32.keybd_event(VK[name], scan, 0x000A, 0)
+    time.sleep(0.4)
+    return True
 
 
 def real_close(h: int, note=print) -> bool:

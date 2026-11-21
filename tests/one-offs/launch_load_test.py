@@ -202,6 +202,18 @@ def main(run_name: str, args: list[str]) -> int:
     # read here, before the --h- options are stripped from args (2026-11-21: read later, it was never true)
     real_close = "--h-real-close" in args
     pause_before_exit = "--h-pause-before-exit" in args
+    # --h-real-keys (2026-11-21, run e10-probe1: posted 'space 5' never reached the game, 2 game days in 4 minutes):
+    # the --h-key keys and the late console's pause are sent as real key presses (game_ui.real_key, game verified in
+    # front). Takes focus for a moment per key.
+    real_keys = "--h-real-keys" in args
+
+    def press(h, k):
+        if real_keys:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import game_ui
+            return game_ui.real_key(h, k, note=note)
+        post_key(h, k)
+        return True
     # (2026-11-19, tried and removed: escape on a stall opens the game menu and leaves 1.21's Situation window behind
     # it, run 2026-11-19__14-03-12__s2-rome-played-esc. A Situation needs its own button clicked)
     # --h-mem-capture=GB: when the game's private memory passes GB, run ck3_split_capture.py once (the AI army
@@ -315,15 +327,16 @@ def main(run_name: str, args: list[str]) -> int:
                 post_console(hwnd, cmd_txt)
                 in_game_at = time.time()          # the next command waits another 8 s
             elif keys and not consoles and not keys_sent and in_game_at and hwnd and time.time() - in_game_at > 8:
-                for k in keys:
-                    post_key(hwnd, k)
-                note(f"keys (posted, no focus): {' '.join(keys)}")
+                sent = [k for k in keys if press(hwnd, k)]
+                note(f"keys ({'real' if real_keys else 'posted, no focus'}): {' '.join(sent)}"
+                     + (f"; NOT sent: {' '.join(k for k in keys if k not in sent)}" if len(sent) < len(keys) else ""))
                 keys_sent = True
                 keys_sent_at = time.time()
             # --h-late-console=SECONDS:CMD (2026-11-19, S0 markets): SECONDS after the keys, post one space (pause;
             # a console save while the game runs crashed twice, #42) and type CMD -- e.g. play a month, then save
             if late_console and keys_sent and keys_sent_at and time.time() - keys_sent_at > late_console[0]:
-                post_key(hwnd, "space")
+                if not press(hwnd, "space"):
+                    note("late console: the pause was NOT sent; typing the command anyway")
                 time.sleep(3)
                 post_console(hwnd, late_console[1])
                 note(f"late console: space, then '{late_console[1]}' typed {late_console[0]}s after the keys")
