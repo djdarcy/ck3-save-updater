@@ -401,6 +401,49 @@ def check_living_roles(g: bytes, rep: LintReport, idx: SectionIndex | None = Non
     # the name is the rule (a stable id); the gloss says the problem (djdarcy, 2026-11-07: the rule read like a fact)
     rep.add("a courtier's employer is alive", "warn", courtiers,
             gloss="Courtiers whose employer is dead")
+    check_culture_resolves(g, rep, idx)
+
+
+def check_culture_resolves(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> None:
+    """A living character without ``culture=`` belongs to a house that has a head.
+
+    The game writes a character's culture only when it differs from the culture of the head of the character's
+    house, and restores it from that head on load (E10, 2026-11-21: not one exception in five saves the game wrote).
+    A culture-less character whose house has no head has a null culture in the game: every script that tests it
+    logs "culture trigger [ Failed context switch ]" (82 such people on the founding campaign after the transplant,
+    about 3,000 errors a game year; the check names exactly the 82 the game's own listing named). A house with living
+    members and no head is a warning: no save the game wrote has one, and its cost in play is not yet measured
+    (track row E13)."""
+    idx = idx or SectionIndex(g)
+    lb, hb = idx.block("living"), idx.block("dynasties/dynasty_house")
+    if lb is None or hb is None:
+        return
+    heads = {}
+    for e in gs.iter_entries(g, *hb.body):
+        if e.key and e.key.isdigit():
+            m = re.search(rb"head_of_house=(\d+)", g[e.open:e.close])
+            heads[e.key] = m.group(1) if m else None
+    cult, house = {}, {}
+    for e in gs.iter_entries(g, *lb.body):
+        if e.key and e.key.isdigit():
+            body = g[e.open:e.close]
+            c, h = re.search(rb"\n\tculture=(\d+)", body), re.search(rb"\n\tdynasty_house=(\d+)", body)
+            cult[e.key], house[e.key] = (c.group(1) if c else None), (h.group(1) if h else None)
+    bad, headless = [], set()
+    for k, c in cult.items():
+        h = house[k]
+        if h is not None and heads.get(h) is None:
+            headless.add(h.decode())
+        # only the observed defect is an error: a culture-less member of a house with no head (the transplant's 82).
+        # Two neighbouring cases no game-written save has (0 in five) are not checked, because the minimal test saves
+        # are full of them: a character with neither a culture nor a house, and a house head with no culture
+        if c is not None or h is None or h not in heads or heads[h] is not None:
+            continue
+        bad.append(f"{k.decode()}: house {h.decode()} has no head")
+    rep.add("a character without a culture field has a house head", "error", bad,
+            gloss="Characters whose culture the game cannot resolve (null culture; script errors every month)")
+    rep.add("a house with living members has a head", "warn", sorted(headless, key=int),
+            gloss="Houses with living members and no head (no save the game writes has one)")
 
 
 def check_realms(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> None:

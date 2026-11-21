@@ -225,6 +225,50 @@ def r47_missing_innovations(save: CK3Save, ctx, rule):
                               "discovered (the fresh game's same culture, era reached)": len(r.discovered)})
 
 
+def r51_cultures_without_a_head(save: CK3Save, ctx, rule):
+    """People whose culture the game cannot resolve get it written (E10, goal 2026-11-21__15-06-39).
+
+    The game writes a person's culture only when it differs from their house head's, and restores it from that head
+    on load. Our 1.8-to-1.20 transplant (before 0.6.55) copied people from the 1.20 reference into the campaign's house
+    of the same key, which on the founding campaign had no head for 82 of them: a null culture, and about 3,000
+    "culture trigger [ Failed context switch ]" errors a game year. Each such person's culture is read from the same
+    person in the 1.21 reference (by history id: their own, or their house head's there), mapped by culture template.
+    No culture is guessed: a person the reference cannot place is left and counted.
+    """
+    from ..carry_1_21 import cultures_without_a_head
+    if ctx.reference is None and ctx.source_reference is None:
+        return rule.result(extra={"skipped": "needs a reference save (where each person's culture is read)"})
+    from .religion_1_20 import reference_gamestate
+    refs = []
+    if ctx.source_reference is not None:          # the 1.20 reference they were copied from places them all
+        if "source_reference_gamestate" not in ctx.state:
+            ctx.state["source_reference_gamestate"] = read_save(ctx.source_reference).gamestate
+        refs.append(ctx.state["source_reference_gamestate"])
+    if ctx.reference is not None:
+        refs.append(reference_gamestate(ctx))
+    r = cultures_without_a_head(save.gamestate, refs)
+    if r.written:
+        save.set_gamestate(r.gamestate)
+    return rule.result(matched=r.written + sum(r.unresolved.values()), edited=r.written,
+                       extra={"written": r.written, "left (no source; never guessed)": dict(r.unresolved)})
+
+
+def r52_null_county_cultures(save: CK3Save, ctx, rule):
+    """A county whose culture is the game's "none" takes the 1.21 reference's culture for that county (E10; the
+    Director's decision 4). A game update can add counties to a running campaign and leave some without a culture
+    (c_sobrarbe and c_huesca on the founding campaign, since 1.8.1); every script reading their culture then fails.
+    Mapped by culture template; a save without that culture keeps the county as it is, named."""
+    from ..carry_1_21 import null_county_cultures
+    if ctx.reference is None:
+        return rule.result(extra={"skipped": "needs a 1.21 reference save (where each county's culture is read)"})
+    from .religion_1_20 import reference_gamestate
+    r = null_county_cultures(save.gamestate, reference_gamestate(ctx))
+    if r.written:
+        save.set_gamestate(r.gamestate)
+    return rule.result(matched=len(r.written) + len(r.left), edited=len(r.written),
+                       extra={"written": r.written, "left (never guessed)": r.left})
+
+
 def r39_empty_cooldowns(save: CK3Save, ctx, rule):
     """The decision cooldowns the game's conversion writes with an empty key: each for a decision neither 1.20 nor 1.21
     defines, 1.8-era decisions replaced by activities and carried in old saves (S8).

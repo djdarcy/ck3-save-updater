@@ -1098,3 +1098,163 @@ def insert_missing_innovations(g: bytes, ref: bytes, eras: dict[str, str]) -> In
     out.append(g[last:])
     res.gamestate = b"".join(out)
     return res
+
+
+@dataclass
+class HeadCultureResult:
+    gamestate: bytes = b""
+    written: int = 0
+    unresolved: collections.Counter = field(default_factory=collections.Counter)   # reason -> people left as they are
+
+
+def cultures_without_a_head(g: bytes, ref: bytes | list[bytes]) -> HeadCultureResult:
+    """Write ``culture=`` for each living person whose culture cannot resolve (E10, 2026-11-21).
+
+    The game writes a person's culture only when it differs from the culture of their house's head, and restores it
+    from that head on load. A person with no ``culture=`` in a house with no head (or whose head has none) has a null
+    culture, and every script that tests it logs "culture trigger [ Failed context switch ]" (the transplant left 82
+    on the founding campaign, about 3,000 errors a game year). Their culture is read where the game holds it: the same
+    person in a reference (joined by history id), their own culture or their house head's there, mapped by culture
+    template. Several references are read in order, the first that places the person winning: the 1.20 reference the
+    transplant copied them from places all 82 on the founding campaign; the 1.21 reference alone places 79 (its
+    history moved two to arpitan, which the campaign lacks, and one is absent). A person no reference places is left
+    unwritten and counted: no culture is guessed.
+    """
+    from .translate import character_lookup
+    res = HeadCultureResult(gamestate=g)
+
+    def index(s: bytes):
+        living = {e.key: e for e in gs.iter_entries(s, *gs.locate(s, "living").body) if e.key}
+        heads = {}
+        for e in gs.iter_entries(s, *gs.locate(s, "dynasties/dynasty_house").body):
+            if e.key:
+                m = re.search(rb"head_of_house=(\d+)", s[e.open:e.close])
+                heads[e.key] = m.group(1) if m else None
+        dead = {}
+        for sec in ("dead_unprunable", "characters/dead_prunable"):
+            try:
+                for e in gs.iter_entries(s, *gs.locate(s, sec).body):
+                    if e.key:
+                        dead.setdefault(e.key, e)
+            except gs.GamestateError:
+                pass
+        tmpl = {}
+        for e in gs.iter_entries(s, *gs.locate(s, "culture_manager/cultures").body):
+            t = re.search(rb'culture_template="([^"]+)"', s[e.open:e.close])
+            if e.key and t:
+                tmpl[e.key] = t.group(1)
+        return living, heads, dead, tmpl
+
+    def own(s, e):
+        m = re.search(rb"\n\tculture=(\d+)", s[e.open:e.close]) if e is not None else None
+        return m.group(1) if m else None
+
+    def resolved(s, living, heads, dead, e):
+        c = own(s, e)
+        if c is not None:
+            return c
+        h = re.search(rb"\n\tdynasty_house=(\d+)", s[e.open:e.close])
+        head = heads.get(h.group(1)) if h else None
+        return own(s, living.get(head) or dead.get(head)) if head else None
+
+    living, heads, dead, tmpl = index(g)
+    refs = [(r, index(r), character_lookup(r)) for r in (ref if isinstance(ref, list) else [ref])]
+    by_template = {}
+    for k, t in tmpl.items():
+        by_template.setdefault(t, k)
+    hist = {str(v).encode(): h for h, v in character_lookup(g).items()}
+    edits = []
+    for k, e in living.items():
+        if resolved(g, living, heads, dead, e) is not None:
+            continue
+        h = hist.get(k)
+        mine, why = None, "no history id" if h is None else "not in the reference"
+        for r, (rliving, rheads, rdead, rtmpl), rlook in refs:
+            if h is None:
+                break
+            rk = rlook.get(h)
+            re_ = rliving.get(str(rk).encode()) if rk is not None else None
+            if re_ is None:
+                continue
+            rc = resolved(r, rliving, rheads, rdead, re_)
+            mine = by_template.get(rtmpl.get(rc)) if rc is not None else None
+            if mine is not None:
+                break
+            why = "no culture in the reference" if rc is None else "culture not in this save"
+        if mine is None:
+            res.unresolved[why] += 1
+            continue
+        body = g[e.open:e.close]
+        r = body.find(b"\n\trite=")
+        edits.append((e.open + (r if r >= 0 else body.find(b"\n", 1)), b"\n\tculture=" + mine))
+    out, last = [], 0
+    for at, ins in sorted(edits):
+        out += [g[last:at], ins]
+        last = at
+    out.append(g[last:])
+    res.gamestate = b"".join(out)
+    res.written = len(edits)
+    return res
+
+
+NONE_ID = b"4294967295"          # the game's id for "none"
+
+
+@dataclass
+class CountyCultureResult:
+    gamestate: bytes = b""
+    written: list = field(default_factory=list)       # "<county key>: <culture template>"
+    left: list = field(default_factory=list)          # "<county key>: <why>" (never guessed)
+
+
+def null_county_cultures(g: bytes, ref: bytes) -> CountyCultureResult:
+    """A county whose culture is the game's "none" takes the reference's culture for that county key (E10, 2026-11-21;
+    the Director's decision 4).
+
+    On the founding campaign a game update added four counties between the 967 and 987 saves; the game gave two of them
+    a culture and left c_sobrarbe and c_huesca at 4294967295, a state no save the game writes keeps. Every script that
+    reads their culture fails: the outbreak chances and the steward's promote-culture task, about 2,000 errors in four
+    game years. The campaign never gave them a culture, so the reference's (basque in 1.20 and 1.21) is carried,
+    mapped by culture template. A save with no culture of that template keeps the county as it is, reported: a hybrid
+    or a relative is never substituted.
+    """
+    res = CountyCultureResult(gamestate=g)
+
+    def tmpl(s):
+        out = {}
+        for e in gs.iter_entries(s, *gs.locate(s, "culture_manager/cultures").body):
+            t = re.search(rb'culture_template="([^"]+)"', s[e.open:e.close])
+            if e.key and t:
+                out[e.key] = t.group(1)
+        return out
+
+    mine, theirs = tmpl(g), tmpl(ref)
+    by_template = {}
+    for k, t in mine.items():
+        by_template.setdefault(t, k)
+    rc = {e.key: re.search(rb"\n\t+culture=(\d+)", ref[e.open:e.close])
+          for e in gs.iter_entries(ref, *gs.locate(ref, "county_manager/counties").body) if e.key}
+    edits = []
+    for e in gs.iter_entries(g, *gs.locate(g, "county_manager/counties").body):
+        if not e.key:
+            continue
+        m = re.search(rb"\n\t+culture=(\d+)", g[e.open:e.close])
+        if m is None or m.group(1) != NONE_ID:
+            continue
+        key = e.key.decode()
+        r = rc.get(e.key)
+        t = theirs.get(r.group(1)) if r else None
+        new = by_template.get(t) if t else None
+        if new is None:
+            res.left.append(f"{key}: " + ("not in the reference" if r is None else "no culture in the reference"
+                                          if t is None else f"this save has no {t.decode()} culture"))
+            continue
+        edits.append((e.open + m.start(1), e.open + m.end(1), new))
+        res.written.append(f"{key}: {t.decode()}")
+    out, last = [], 0
+    for a, b, new in sorted(edits):
+        out += [g[last:a], new]
+        last = b
+    out.append(g[last:])
+    res.gamestate = b"".join(out)
+    return res

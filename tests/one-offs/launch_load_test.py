@@ -99,7 +99,10 @@ def post_console(hwnd: int, command: str) -> None:
     key(VK_RETURN, "\r")
     # a save keeps the game busy for seconds, and a key posted meanwhile is dropped: the console then stays open and
     # the next command's open key closes it instead (2026-11-20, soak run 2's 'quit' never ran)
-    _t.sleep(6 if command.startswith("save") else 0.5)
+    # (2026-11-21, E10 listing loads: a `run` script walking every character keeps the game busy the same way; its
+    # console stayed open twice, so the real close's Escape only closed the console)
+    # (2026-11-21: a 285 MB carried save took longer than 6 s and its console stayed open: 20 s for a save)
+    _t.sleep(20 if command.startswith("save") else 6 if command.startswith("run ") else 0.5)
     key(VK_OEM_3)
 
 

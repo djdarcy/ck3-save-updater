@@ -1,0 +1,28 @@
+# E10 (goal 2026-11-21__15-06-39): make the game name the objects whose culture does not resolve (the Director's
+# method, 2026-11-21). Copy to Documents\Paradox Interactive\Crusader Kings III\run\ (only with djdarcy's leave: the
+# goal's untouchables cover that folder) and type `run e10_list_culture_null.txt` in the console after load, paused.
+# Output: game.log / debug.log, one block per object (debug_log_scopes prints the scope's id).
+#
+# Syntax checked against the game's own files: `exists = culture` (common/court_positions/types/00_court_positions.txt
+# ~99), `debug_log_scopes = yes` (common/casus_belli_types/07_ep3_wars.txt ~294), every_county / every_living_character
+# (common/scripted_effects/00_history_effects.txt, 00_setup_tests_effect.txt).
+#
+# Known-answer check first: on a fresh 1.21 game the character list is predicted empty (0 errors there in 14 years),
+# and the player character, who has a culture, must never be listed. Only then read ours and the conversion.
+# Predicted on ours: the members of the 21 marker-less cultures are NOT listed (their culture exists but is broken
+# in some other way) or ARE listed (the culture is dropped) -- the listing decides which; c_sobrarbe and c_huesca are
+# listed among counties.
+
+debug_log = "E10 BEGIN characters without a culture"
+every_living_character = {
+	limit = { NOT = { exists = culture } }
+	debug_log = "E10 CHAR"
+	debug_log_scopes = yes
+}
+debug_log = "E10 BEGIN counties without a culture"
+every_county = {
+	limit = { NOT = { exists = culture } }
+	debug_log = "E10 COUNTY"
+	debug_log_scopes = yes
+}
+debug_log = "E10 END"

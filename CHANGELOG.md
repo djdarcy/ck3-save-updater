@@ -4,6 +4,18 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.55] - 2026-11-21
+
+### Fixed
+- Updating a 1.8 save, the people brought in from the new game's map keep their culture. The game saves a person's culture only when it differs from the head of their house, and reads it back from that head. Some of these people joined a house of yours that had no head. The game then had no culture for them, and logged an error for each one every month. On the founding campaign: 82 people, about 3,000 errors a game year.
+- A save already updated to 1.21 can be repaired with two new rules in the `repair_1_21` pack. R51 writes the culture of each such person, read from a reference save. Give `--source-reference` with the 1.20 reference your earlier update used, and every one is found. R52 gives a county the game left without a culture the culture a new 1.21 game gives it. On the founding campaign: Sobrarbe and Huesca, which a game update added before 987 with no culture, are now Basque.
+
+### Added
+- The save check now names a person with no culture of their own whose house has no head (an error), and a house with living members but no head (a warning).
+
+### Changed
+- Development tools only: the script that runs the game for tests waits longer after a console save or script, so its close is not swallowed by the console.
+
 ## [0.6.54] - 2026-11-21
 
 ### Changed
@@ -1266,7 +1278,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.54...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.55...HEAD
+[0.6.55]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.54...v0.6.55
 [0.6.54]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.53...v0.6.54
 [0.6.53]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.52...v0.6.53
 [0.6.52]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.51...v0.6.52

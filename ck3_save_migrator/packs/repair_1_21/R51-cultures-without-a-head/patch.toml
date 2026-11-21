@@ -1,0 +1,9 @@
+format = 1
+id = "R51"
+name = "cultures-without-a-head"
+title = "write the culture of each person the game cannot resolve one for (no culture of their own, and no house head to take it from), read from the same person in a fresh 1.21 game"
+since = "1.21<=v<1.22"
+default = true
+requires = []
+tested = { origin = ["1.21.0"], target = ["1.21.0"] }
+script = "ck3_save_migrator.rules.repair_1_21:r51_cultures_without_a_head"

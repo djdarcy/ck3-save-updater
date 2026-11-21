@@ -752,7 +752,9 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
                       reference=reference, wos_shape=shapes[0],
                       old_game_dir=Path(args.old_game_dir) if args.old_game_dir else None,
                       expansion_orders=not args.no_expansion_orders,
-                      witness=Path(args.witness) if getattr(args, "witness", None) else None)
+                      witness=Path(args.witness) if getattr(args, "witness", None) else None,
+                      source_reference=Path(args.source_reference) if getattr(args, "source_reference", None)
+                      else None)
     ctx.mod_dirs = workshop_mod_dirs(save.meta, ctx.game_dir)     # R23 reads their localization
     ctx.state["portrait_mods"] = portrait_mods_arg(args)            # R19's target layout (None: dlc_load.json)
     ctx.state["old_portrait_mods"] = portrait_mods_arg(args, "old_portrait_mods")   # its source (None: the save's)
@@ -1703,6 +1705,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--old-game-dir", help="the 'game' folder of the version the save was made with (R15)")
         p.add_argument("--witness", help="for a save the game already converted to 1.21: your last save from "
                                          "before 1.21, of the same date; what the game dropped is read from it")
+        p.add_argument("--source-reference", help="for a save the game already converted to 1.21 that this tool "
+                                                  "updated from an older save: the 1.20 reference save that update "
+                                                  "used; R51 reads people's cultures from it first")
         p.add_argument("--rules", help="as for migrate: 'all' (the default), ids or names, '-R21' leaves one out")
         p.add_argument("-o", "--output", help="the output (default: <name>__updated__<game version>.ck3 beside the "
                                               "save)")

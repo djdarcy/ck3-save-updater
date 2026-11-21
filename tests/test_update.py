@@ -417,7 +417,9 @@ def test_phase_two_runs_only_with_a_witness(tmp_path, saves):
         "R44": "needs --witness (your last save from before 1.21; phase two)",   # holding tiers: the witness's
         "R45": "needs --witness (your last save from before 1.21; phase two)",   # duchy capitals: the witness's
         "R46": "needs --witness (your last save from before 1.21; phase two)",   # resource districts: the witness's
-        "R42": "needs --witness (your last save from before 1.21; phase two)"}   # the regular districts: the witness's
+        "R42": "needs --witness (your last save from before 1.21; phase two)",   # the regular districts: the witness's
+        "R51": "needs a reference save, and there is none",    # people's cultures: read in a reference (E10)
+        "R52": "needs a reference save, and there is none"}    # a county with none: the reference's culture (E10)
     w = ref_save(saves, "Old.ck3", version=b"1.20.1.2")
     steps = {x.id: x for x in PL.plan_update(s, game_dir=g, witness=str(w)).steps if x.pack == "repair_1_21"}
     assert steps["R35"].will_run                                         # the wonders need only the witness

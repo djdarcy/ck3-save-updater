@@ -124,6 +124,10 @@ class Report:
     attach_independent: list = field(default_factory=list)     # 1.20 liege in the player's realm, land not: kept out
     attach_skipped: list = field(default_factory=list)         # no campaign ruler above him: 1.20's placement stands
     contracts_created: int = 0                                 # contracts written for rulers 1.20 had independent
+    # E10 (2026-11-21): copied people whose omitted culture ("same as my house's head") would not resolve to the same
+    # culture in the output: "written" (made explicit), "no source" (the reference head has none), "not carried"
+    # (the reference head's culture is neither in the save nor carried; left for a question, never defaulted)
+    culture_kept: Counter = field(default_factory=Counter)
 
     def as_dict(self) -> dict:
         r = self.rewrite
@@ -146,6 +150,7 @@ class Report:
                 "seams": self.seams, "seam_parents": self.seam_parents,
                 "coa_next_id": list(self.coa_next_id), "traits_appended": self.traits_appended,
                 "character_lookup_added": self.character_lookup_added,
+                "culture_kept": dict(self.culture_kept),
                 "translated": dict(r.translated), "dropped_total": sum(r.dropped.values()),
                 "dropped": {f"{k} | {p}": n for (k, p), n in r.dropped.most_common()},
                 "unlisted": {f"{k} | {p}": n for (k, p), n in r.unlisted.items()},
@@ -292,6 +297,55 @@ class Transplant:
             if e is not None:
                 return kind, e
         return None
+
+    def _keep_culture(self, kind: str, e: gs.Block, text: bytes) -> bytes:
+        """A copied person keeps the culture it had in the reference (E10, 2026-11-21; the Director's decision 3).
+
+        The game writes a living character's ``culture=`` only when it differs from the culture of the head of the
+        character's house, and restores it from that head on load (no exception in five saves the game wrote:
+        fresh 1.21 start and end, fresh 1.20, the 1.8 original). A copied person with no ``culture=`` joins our
+        house of the same key, which may have no head (the campaign never founded it) or a head of another culture:
+        the game then logs "culture trigger [ Failed context switch ]" for it from the first month (82 people on the
+        founding campaign, about 3,000 errors a game year), or silently gives it the wrong culture (11). Such a
+        person gets the reference head's culture written explicitly, mapped into the output. A culture that is
+        neither in the save nor carried is left unwritten and counted, never replaced by a guess.
+        """
+        if kind != "living" or re.search(rb"\n\tculture=\d+", text):
+            return text
+        src = self.ref[e.start:e.end]
+        hm = re.search(rb"\n\tdynasty_house=(\d+)", src)
+        if hm is None:
+            return text
+        rh = int(hm.group(1))
+        rhe = self.entries("dynasties/dynasty_house").get(rh)
+        head = re.search(rb"head_of_house=(\d+)", self.ref[rhe.start:rhe.end]) if rhe else None
+        hc = self.character(int(head.group(1))) if head else None
+        cul = re.search(rb"\n\tculture=(\d+)", self.ref[hc[1].start:hc[1].end]) if hc else None
+        if cul is None:
+            self.report.culture_kept["no source"] += 1
+            return text
+        rc = int(cul.group(1))
+        cs, hs = self.tr.spaces["culture"], self.tr.spaces["house"]
+        if rc not in cs.join and rc not in self.carry.get("culture", set()):
+            self.report.culture_kept["not carried"] += 1
+            return text
+        want = cs.translate(rc)
+        if rh in hs.join:                       # our house of the same key: does its head carry that culture?
+            if "_save_houses" not in self._ent:
+                self._ent["_save_houses"] = dict(T.entries(self.save, "dynasties/dynasty_house"))
+            she = self._ent["_save_houses"].get(hs.join[rh])
+            sh = re.search(rb"head_of_house=(\d+)", self.save[she.start:she.end]) if she else None
+            sc = self._save_chars().get(int(sh.group(1))) if sh else None
+            m = re.search(rb"\n\tculture=(\d+)", self.save[sc.start:sc.end]) if sc else None
+            got = int(m.group(1)) if m else None
+            if got == want:
+                return text
+        elif int(head.group(1)) in self.carry["character"]:
+            return text                         # a carried house whose head comes too: resolves as in the reference
+        r = text.find(b"\n\trite=")
+        at = r if r >= 0 else text.find(b"\n", 1)
+        self.report.culture_kept["written"] += 1
+        return text[:at] + b"\n\tculture=" + str(want).encode() + text[at:]
 
     def references(self, kind: str, i: int, e: gs.Block):
         k = (kind, i)
@@ -1424,7 +1478,7 @@ class Transplant:
                 self.report.settled_landless_rulers.append(cm.translate(x))
         for p in sorted(self.carry["character"]):
             kind, e = self.character(p)
-            text = rewrite(kind, e)
+            text = self._keep_culture(kind, e, rewrite(kind, e))
             if p in self.employer:
                 text = _set_employer(text, self.employer[p])
             if p in at["old_drop"]:                 # a vassal attach_plan gave a campaign liege leaves his list

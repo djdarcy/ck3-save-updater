@@ -1151,3 +1151,41 @@ def test_planning_refuses_nothing_joined():
     t = Transplant(DEFAULT_META + SAVE, DEFAULT_META + REF)
     t.add("title", {0, 1, 2}, "test")                   # 0 and 1 are the save's own titles (joined)
     assert t.carry["title"] == {2}
+
+
+# E10 (2026-11-21): the game omits a living character's culture= when it equals its house head's. The reference's
+# copied ruler 9 has none (his head, 10, is karluk); in the save the same-key house has no head -- the founding
+# campaign's case (82 people, about 3,000 "culture trigger [ Failed context switch ]" errors a game year).
+def _culture_fixture(save_house_head: str = ""):
+    save = SAVE.replace(b"culture_manager={\n\tcultures={\n",
+                        b"culture_manager={\n\tcultures={\n" + culture(0, "karluk").encode() + culture(1, "greek").encode())
+    save = save.replace(b"dynasty_house={\n", b"dynasty_house={\n1={\n\tkey=\"house_uz\"\n\tfound_date=9999.1.1\n"
+                        + save_house_head.encode() + b"}\n")
+    if save_house_head:                                  # the head the save's house names, karluk like the reference's
+        save = save.replace(b"living={\n", b"living={\n" + char(30, "\tculture=0\n\tdynasty_house=1\n").encode())
+    ref = REF.replace(b"living={\n9={\n\tfirst_name=\"P9\"\n",
+                      b"living={\n9={\n\tfirst_name=\"P9\"\n\tdynasty_house=1\n\trite=0\n")
+    ref = ref.replace(b"living={\n", b"living={\n" + char(10, "\tculture=0\n\tdynasty_house=1\n\trite=0\n").encode())
+    ref = ref.replace(b"dynasty_house={\n", b"dynasty_house={\n1={\n\tkey=\"house_uz\"\n\thead_of_house=10\n}\n")
+    ref = ref.replace(b"culture_manager={\n\tcultures={\n",
+                      b"culture_manager={\n\tcultures={\n" + culture(0, "karluk").encode())
+    return save, ref
+
+
+def test_a_copied_person_whose_house_has_no_head_in_the_save_keeps_his_culture(tmp_path):
+    save_body, ref_body = _culture_fixture()
+    save, res = migrate(tmp_path, save_body, ref_body)
+    copied = {i: b for i, b in bodies(save.gamestate, "living").items() if b'first_name="P9"' in b}
+    assert len(copied) == 1
+    body = next(iter(copied.values()))
+    assert b"\n\tdynasty_house=1\n" in body                     # joined to the save's headless house
+    assert re.search(rb"\n\tculture=0\n\trite=", body)          # the reference head's karluk, mapped, before rite
+    assert res["R17"].extra["culture_kept"] == {"written": 1}
+
+
+def test_a_copied_person_whose_save_house_head_has_the_same_culture_is_left_alone(tmp_path):
+    save_body, ref_body = _culture_fixture("\thead_of_house=30\n")
+    save, res = migrate(tmp_path, save_body, ref_body)
+    body = next(b for b in bodies(save.gamestate, "living").values() if b'first_name="P9"' in b)
+    assert b"\n\tculture=" not in body                          # it resolves through the save's karluk head
+    assert "written" not in res["R17"].extra.get("culture_kept", {})
