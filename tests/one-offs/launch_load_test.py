@@ -199,6 +199,9 @@ def main(run_name: str, args: list[str]) -> int:
     # an event, as the 2026-10-26 soaks found) and one space is posted to unpause it. Every press is noted, so a
     # run that keeps pressing has hung rather than paused.
     keepalive = "--h-keepalive" in args
+    # read here, before the --h- options are stripped from args (2026-11-21: read later, it was never true)
+    real_close = "--h-real-close" in args
+    pause_before_exit = "--h-pause-before-exit" in args
     # (2026-11-19, tried and removed: escape on a stall opens the game menu and leaves 1.21's Situation window behind
     # it, run 2026-11-19__14-03-12__s2-rome-played-esc. A Situation needs its own button clicked)
     # --h-mem-capture=GB: when the game's private memory passes GB, run ck3_split_capture.py once (the AI army
@@ -330,10 +333,20 @@ def main(run_name: str, args: list[str]) -> int:
                 import ctypes
                 exit_posted_at = time.time()
                 exit_clicks = 0
-                if exit_console:
+                if real_close:
+                    # 2026-11-21 (djdarcy: "fix why you can't close the game through clicks"): every earlier step here
+                    # was posted (no focus) and CK3 reads real input; game_ui.real_close lifts the foreground lock,
+                    # sends Escape by scan code, and clicks Exit Game, Exit to Desktop with real input, each only with
+                    # the game verified in front (closed the S4 poc's game in 5 s). Takes focus for a few seconds.
+                    sys.path.insert(0, str(Path(__file__).resolve().parent))
+                    import game_ui
+                    ok = game_ui.real_close(hwnd, note=note)
+                    note(f"exit: real close {'sent' if ok else 'stopped'} {exit_after}s after in game")
+                    exit_clicks = 5 if ok else 0
+                elif exit_console:
                     # 2026-11-03 (djdarcy: close properly, no autosave, no kill): a console command the game runs
                     # itself, typed by posted keys as --h-console does; the ladder below still follows if it fails
-                    if "--h-pause-before-exit" in args:
+                    if pause_before_exit:
                         # 2026-11-09 (S0(b)): a console save while the game runs crashed twice (#42's race); in
                         # observe mode nothing pauses the game by itself, so one space pauses it before the save
                         post_key(hwnd, "space")

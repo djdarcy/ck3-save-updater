@@ -1,0 +1,145 @@
+"""Drive the running CK3 window with REAL input, one step at a time, for a normal close (djdarcy 2026-11-21: "It would
+be really nice if we could fix why you can't close the game through clicks when you can click through so much more of
+the interface with our other tools").
+
+Why the launcher's close failed: every step it takes is a POSTED message (no focus), and CK3 reads real input; its one
+real-click step needs the window in front, but Windows refuses SetForegroundWindow from a background process (the
+foreground lock), and the launcher sends the window to the back at start, so that step never fired ("the game window
+is not in front, so no real click", every run). Here the lock is lifted the usual way, a synthetic Alt press before
+SetForegroundWindow, and a key or click is sent only after GetForegroundWindow confirms the game is in front, so input
+can never land in another window.
+
+Usage (python -I tests/one-offs/game_ui.py <step> ...), each step separate so a person or session can look between:
+  front              bring the ck3.exe window to the front; prints whether it is
+  key <name>         a real key press (esc, enter, space), only if the game is in front
+  click <fx> <fy>    a real left click at a fraction of the client area, only if the game is in front
+  shot <out.png>     a screenshot of the game window (the screenshot skill's shot.ps1)
+Never kills, never closes the window by force. Writes only the screenshot path given.
+"""
+import ctypes
+import subprocess
+import sys
+import time
+from ctypes import wintypes
+from pathlib import Path
+
+user32 = ctypes.windll.user32
+SHOT = Path.home() / ".claude" / "skills" / "screenshot" / "shot.ps1"
+VK = {"esc": 0x1B, "enter": 0x0D, "space": 0x20, "alt": 0x12}
+
+
+def game_hwnd() -> int:
+    pids = subprocess.run(["tasklist", "/FI", "IMAGENAME eq ck3.exe", "/FO", "CSV", "/NH"],
+                          capture_output=True, text=True).stdout
+    want = {int(line.split('","')[1]) for line in pids.splitlines() if line.startswith('"ck3.exe"')}
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def cb(h, _):
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(h, ctypes.byref(pid))
+        if pid.value in want and user32.IsWindowVisible(h) and user32.GetWindowTextLengthW(h) > 0:
+            found.append(h)
+        return True
+
+    user32.EnumWindows(cb, 0)
+    if not found:
+        sys.exit("no visible ck3.exe window")
+    return found[0]
+
+
+def front(h: int) -> bool:
+    user32.keybd_event(VK["alt"], 0, 0, 0)          # an Alt press lifts the foreground lock for this process
+    user32.keybd_event(VK["alt"], 0, 2, 0)
+    user32.ShowWindow(h, 9)                          # SW_RESTORE
+    user32.SetForegroundWindow(h)
+    time.sleep(0.6)
+    return user32.GetForegroundWindow() == h
+
+
+# the in-game menu's "Exit Game" and the Exit Game dialog's "Exit to Desktop", as fractions of the client area
+# (measured 2026-11-21 on a 3862x2216 window, 1.21.0; the dialog's "Save the game as autosave_exit" box left unticked)
+EXIT_GAME = (0.195, 0.653)
+EXIT_TO_DESKTOP = (0.4997, 0.5626)
+
+
+def real_close(h: int, note=print) -> bool:
+    """Close the game normally with real input: Escape (by scan code) opens the menu, then Exit Game, then Exit to
+    Desktop. Each step only with the game verified in front. True if every step was sent; it never kills."""
+    def step(kind, *a):
+        if not front(h):
+            note(f"real close: game not in front before {kind}; stopped")
+            return False
+        if kind == "esc":
+            scan = user32.MapVirtualKeyW(VK["esc"], 0)
+            user32.keybd_event(VK["esc"], scan, 0x0008, 0)
+            time.sleep(0.08)
+            user32.keybd_event(VK["esc"], scan, 0x000A, 0)
+        else:
+            rc = wintypes.RECT()
+            user32.GetClientRect(h, ctypes.byref(rc))
+            pt = wintypes.POINT(int(rc.right * a[0]), int(rc.bottom * a[1]))
+            user32.ClientToScreen(h, ctypes.byref(pt))
+            user32.SetCursorPos(pt.x, pt.y)
+            time.sleep(0.3)
+            if user32.GetForegroundWindow() != h:
+                note(f"real close: lost the front before {kind}; stopped")
+                return False
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            time.sleep(0.08)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+        note(f"real close: {kind} sent")
+        time.sleep(1.5)
+        return True
+
+    # park the cursor mid-window first: at a screen edge the map scrolls and tooltips catch the first key
+    rc = wintypes.RECT()
+    user32.GetClientRect(h, ctypes.byref(rc))
+    pt = wintypes.POINT(rc.right // 2, rc.bottom // 3)
+    user32.ClientToScreen(h, ctypes.byref(pt))
+    user32.SetCursorPos(pt.x, pt.y)
+    return step("esc") and step("Exit Game", *EXIT_GAME) and step("Exit to Desktop", *EXIT_TO_DESKTOP)
+
+
+def main(step, *args):
+    h = game_hwnd()
+    if step == "front":
+        print("in front" if front(h) else "NOT in front")
+    elif step == "key":
+        if not front(h):
+            sys.exit("NOT in front: no key sent")
+        vk = VK[args[0]]
+        # a game reading raw input looks at the scan code; keybd_event with scan 0 is ignored (2026-11-21: two
+        # Escapes sent that way opened nothing). Send the key's scan code, flagged as such.
+        scan = user32.MapVirtualKeyW(vk, 0)
+        user32.keybd_event(vk, scan, 0x0008, 0)                     # KEYEVENTF_SCANCODE
+        time.sleep(0.08)
+        user32.keybd_event(vk, scan, 0x0008 | 0x0002, 0)            # ... | KEYEVENTF_KEYUP
+        print(f"key {args[0]} (scan {scan}) sent (game in front)")
+    elif step == "click":
+        if not front(h):
+            sys.exit("NOT in front: no click sent")
+        rc = wintypes.RECT()
+        user32.GetClientRect(h, ctypes.byref(rc))
+        pt = wintypes.POINT(int(rc.right * float(args[0])), int(rc.bottom * float(args[1])))
+        user32.ClientToScreen(h, ctypes.byref(pt))
+        user32.SetCursorPos(pt.x, pt.y)
+        time.sleep(0.3)
+        if user32.GetForegroundWindow() != h:
+            sys.exit("lost the front before the click: none sent")
+        user32.mouse_event(0x0002, 0, 0, 0, 0)
+        time.sleep(0.08)
+        user32.mouse_event(0x0004, 0, 0, 0, 0)
+        print(f"click at client ({pt.x},{pt.y}) screen, {rc.right}x{rc.bottom} client")
+    elif step == "close":
+        print("all steps sent" if real_close(h) else "stopped (see above)")
+    elif step == "shot":
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(SHOT),
+                            "-Hwnd", hex(h), "-Out", args[0]], capture_output=True, text=True)
+        print(r.stdout.strip()[-200:] or r.stderr.strip()[-300:])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])
