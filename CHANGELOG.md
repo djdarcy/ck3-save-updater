@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.57] - 2026-11-21
+
+### Changed
+- Development tools only: the script that runs the game for tests closes the debug console with a real key press after typing a command. Before, the console often stayed open, and the normal close's Escape only closed the console. It also tries harder to bring the game window in front before any key or click, and still sends nothing until the game is in front.
+
 ## [0.6.56] - 2026-11-21
 
 ### Fixed
@@ -1286,7 +1291,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.56...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.57...HEAD
+[0.6.57]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.56...v0.6.57
 [0.6.56]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.55...v0.6.56
 [0.6.55]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.54...v0.6.55
 [0.6.54]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.53...v0.6.54

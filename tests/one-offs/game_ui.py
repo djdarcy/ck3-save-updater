@@ -25,7 +25,9 @@ from pathlib import Path
 
 user32 = ctypes.windll.user32
 SHOT = Path.home() / ".claude" / "skills" / "screenshot" / "shot.ps1"
-VK = {"esc": 0x1B, "enter": 0x0D, "space": 0x20, "alt": 0x12, **{str(d): 0x30 + d for d in range(10)}}
+# "console" is the debug console's toggle key (` on a US layout, VK_OEM_3)
+VK = {"esc": 0x1B, "enter": 0x0D, "space": 0x20, "alt": 0x12, "console": 0xC0,
+      **{str(d): 0x30 + d for d in range(10)}}
 
 
 def game_hwnd() -> int:
@@ -48,13 +50,36 @@ def game_hwnd() -> int:
     return found[0]
 
 
-def front(h: int) -> bool:
-    user32.keybd_event(VK["alt"], 0, 0, 0)          # an Alt press lifts the foreground lock for this process
-    user32.keybd_event(VK["alt"], 0, 2, 0)
-    user32.ShowWindow(h, 9)                          # SW_RESTORE
-    user32.SetForegroundWindow(h)
-    time.sleep(0.6)
-    return user32.GetForegroundWindow() == h
+def front(h: int, tries: int = 4) -> bool:
+    """Bring the game in front, verified; True only when GetForegroundWindow is the game.
+
+    djdarcy works in other apps while a run goes (2026-11-21: "You need to bring the game to the front when you want
+    to do click actions as other apps may be open since I'm doing work too"). A single Alt + SetForegroundWindow can
+    lose to the app in front (18:31: "game not in front; not sent"), so later tries also attach this thread to the
+    foreground window's input thread and use BringWindowToTop, the usual way past Windows' foreground lock. Every key
+    and click is still sent only after this returns True, so input never lands in another window."""
+    kernel32 = ctypes.windll.kernel32
+    for i in range(tries):
+        user32.keybd_event(VK["alt"], 0, 0, 0)      # an Alt press lifts the foreground lock for this process
+        user32.keybd_event(VK["alt"], 0, 2, 0)
+        user32.ShowWindow(h, 9)                      # SW_RESTORE
+        if i == 0:
+            user32.SetForegroundWindow(h)
+        else:
+            fg = user32.GetForegroundWindow()
+            fg_thread = user32.GetWindowThreadProcessId(fg, None)
+            me = kernel32.GetCurrentThreadId()
+            attached = fg_thread and fg_thread != me and user32.AttachThreadInput(me, fg_thread, True)
+            try:
+                user32.BringWindowToTop(h)
+                user32.SetForegroundWindow(h)
+            finally:
+                if attached:
+                    user32.AttachThreadInput(me, fg_thread, False)
+        time.sleep(0.6)
+        if user32.GetForegroundWindow() == h:
+            return True
+    return False
 
 
 # the in-game menu's "Exit Game" and the Exit Game dialog's "Exit to Desktop", as fractions of the client area

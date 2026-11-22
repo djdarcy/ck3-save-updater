@@ -74,9 +74,15 @@ def send_to_back(hwnd: int) -> None:
     ctypes.windll.user32.SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE)
 
 
-def post_console(hwnd: int, command: str) -> None:
+def post_console(hwnd: int, command: str, close_real=None) -> None:
     """Type a console command into the game window by POSTED messages (no focus taken): the console key (`),
-    the command's characters, Enter, and the console key again to close it. Needs -debug_mode."""
+    the command's characters, Enter, and the console key again to close it. Needs -debug_mode.
+
+    ``close_real`` (a callable taking the key name), when given, closes the console with a REAL key press instead of
+    a posted one. A posted close key is dropped while the game is busy (a `run` script, a large save), so the console
+    stays open and the real close's Escape only closes the console (djdarcy, 2026-11-21: "you often open the debug
+    console and then type the command in the game and then don't close it so when you hit "esc" to bring up the menu
+    to the do the exit it gets captured by the debug-console ui"); a real key press is read once the game is free."""
     import ctypes
     import time as _t
     user32 = ctypes.windll.user32
@@ -103,6 +109,8 @@ def post_console(hwnd: int, command: str) -> None:
     # console stayed open twice, so the real close's Escape only closed the console)
     # (2026-11-21: a 285 MB carried save took longer than 6 s and its console stayed open: 20 s for a save)
     _t.sleep(20 if command.startswith("save") else 6 if command.startswith("run ") else 0.5)
+    if close_real is not None and close_real("console"):
+        return
     key(VK_OEM_3)
 
 
@@ -209,6 +217,14 @@ def main(run_name: str, args: list[str]) -> int:
     # the --h-key keys and the late console's pause are sent as real key presses (game_ui.real_key, game verified in
     # front). Takes focus for a moment per key.
     real_keys = "--h-real-keys" in args
+
+    def console_closer(h):
+        """With real input on (--h-real-keys or --h-real-close), close the console by a real key press."""
+        if not (real_keys or real_close):
+            return None
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import game_ui
+        return lambda k: game_ui.real_key(h, k, note=note)
 
     def press(h, k):
         if real_keys:
@@ -327,7 +343,7 @@ def main(run_name: str, args: list[str]) -> int:
             if consoles and in_game_at and hwnd and time.time() - in_game_at > 8:
                 cmd_txt = consoles.pop(0)
                 note(f"console (posted, no focus): {cmd_txt}")
-                post_console(hwnd, cmd_txt)
+                post_console(hwnd, cmd_txt, close_real=console_closer(hwnd))
                 in_game_at = time.time()          # the next command waits another 8 s
             elif keys and not consoles and not keys_sent and in_game_at and hwnd and time.time() - in_game_at > 8:
                 sent = [k for k in keys if press(hwnd, k)]
@@ -341,7 +357,7 @@ def main(run_name: str, args: list[str]) -> int:
                 if not press(hwnd, "space"):
                     note("late console: the pause was NOT sent; typing the command anyway")
                 time.sleep(3)
-                post_console(hwnd, late_console[1])
+                post_console(hwnd, late_console[1], close_real=console_closer(hwnd))
                 note(f"late console: space, then '{late_console[1]}' typed {late_console[0]}s after the keys")
                 late_console = None
             ready = in_game_at and hwnd and not consoles and (keys_sent or not keys)
