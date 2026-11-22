@@ -37,7 +37,7 @@ from .userpacks import ensure_packs_dir, find_user_packs, runs_what, user_rules
 from .discover import GameInstall, compare_versions, discover_games, find_save, game_documents_dir, save_versions
 from .patches import PatchError, read_pack, rules_from_pack, verdict
 from .patches.model import tomllib
-from .patches.pack import run_verdict
+from .patches.pack import find_later_patch, later_patches, run_verdict
 from .refmod import NAMED_FLAGS, make_bookmark, meta_date, pick_ruler, resolve_names, write_mod
 from .rules import REGISTRY, RuleContext, missing_prerequisites, run_rules, select
 from .rules.religion_1_20 import custom_faith_names
@@ -1276,10 +1276,13 @@ def skipped_by_config(skipped: list[str]) -> str:
 
 
 def find_rule_or_user_patch(token: str):
-    """A built-in rule, else a patch of the player's own packs (a fix or an edit), by id or name (any case);
-    refused when neither."""
+    """A built-in rule (the registry, then the later built-in packs' patches), else a patch of the player's own
+    packs (a fix or an edit), by id or name (any case); refused when none."""
     t = token.strip().lower()
     if not any(t in (r.id.lower(), r.name.lower()) for r in REGISTRY):
+        later = find_later_patch(token)            # the later built-in packs: to_1_21, repair_1_21
+        if later is not None:
+            return later
         for up in find_user_packs().packs:
             p = next((p for p in up.pack.patches.values() if t in (p.id.lower(), p.name.lower())), None)
             if p is not None:
@@ -1310,6 +1313,7 @@ def cmd_enable(args) -> int:
 def cmd_disabled(args) -> int:
     ids = disabled_ids()
     names = {r.id: r.name for r in REGISTRY}
+    names.update({p.id: p.name for p in later_patches()})
     names.update({p.id: p.name for up in find_user_packs().packs for p in up.pack.patches.values()})
     for i in ids:
         say(MINIMAL, f"{i:4} {names.get(i, '(not a known rule)')}", "rules")

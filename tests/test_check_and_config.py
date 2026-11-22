@@ -127,6 +127,17 @@ def test_check_applies_the_config_too(tmp_path, capsys):
     assert "R5" in verdicts(run(capsys, "check", str(a_save(tmp_path)), "--rules", "all,R5")[1])
 
 
+@pytest.mark.parametrize("spec", ["-R47", "all,-R50", "-R51,-R52"])
+def test_migrate_and_check_accept_leaving_out_a_later_packs_rule(tmp_path, capsys, spec):
+    # goal 2026-11-22, S2: migrate and check never run to_1_21 or repair_1_21, so leaving one of their rules out has
+    # nothing to do there; it was refused as "unknown rule", which said the documented id did not exist
+    code, out, err = run(capsys, "check", str(a_save(tmp_path)), "--rules", spec)
+    assert code in (0, 1) and "unknown rule" not in err and "R1" in verdicts(out)
+    code, _, err = run(capsys, "migrate", str(a_save(tmp_path)), "--rules", spec, "--no-lint",
+                       "-o", str(tmp_path / "o.ck3"))
+    assert code == 0 and "unknown rule" not in err
+
+
 def test_disabled_lists_the_rules_turned_off(capsys):
     assert "no rules are turned off" in run(capsys, "disabled")[1]
     run(capsys, "disable", "R21")

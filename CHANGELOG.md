@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.59] - 2026-11-22
+
+### Fixed
+- The rules of the later built-in packs can be left out like any other rule. `--rules -R50` with `update` leaves out 1.21's new duchies, and `status` shows the rule as "left out by --rules". Before, the tool refused the id as unknown, though the rules page said it worked. `ck3update disable R51` now turns such a rule off for every later run, and `disabled` lists it by name. `migrate` and `check`, which never run these packs, accept the id and change nothing.
+
 ## [0.6.58] - 2026-11-22
 
 ### Fixed
@@ -1296,7 +1301,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.58...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.59...HEAD
+[0.6.59]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.58...v0.6.59
 [0.6.58]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.57...v0.6.58
 [0.6.57]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.56...v0.6.57
 [0.6.56]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.55...v0.6.56

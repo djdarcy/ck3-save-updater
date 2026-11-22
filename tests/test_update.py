@@ -358,6 +358,29 @@ def test_to_1_21_runs_its_pre_load_pass_and_says_the_first_load_finishes_it(tmp_
     assert any("load it once in 1.21.0 and save" in n for n in p.notes)
 
 
+def test_a_later_built_in_packs_rule_can_be_left_out(tmp_path, saves, capsys):
+    # goal 2026-11-22__13-02-34, S2 (OPEN-LOOPS 2026-11-21 18:45): to_1_21 and repair_1_21 are not in the registry
+    # rules.select reads, so "--rules -R50" was refused as unknown although docs/rules.md said it left R50 out
+    s = ref_save(saves, "Florin.ck3")
+    g = str(game(tmp_path, "1.21.0"))
+    for spec in ("-R50", "all,-R50", "-new-duchies"):                    # alone, after all, by name
+        steps = {x.id: x for x in PL.plan_update(s, game_dir=g, rules_spec=spec).steps if x.pack == "to_1_21"}
+        assert not steps["R50"].will_run and steps["R50"].reason == f"left out by --rules ({spec.split(',')[-1]})"
+        assert steps["R53"].reason == "runs", spec                       # the rest of the pack is untouched
+    core = {x.id: x.will_run for x in PL.plan_update(s, game_dir=g, rules_spec="-R50").steps if x.pack == "to_1_20"}
+    assert core == {x.id: x.will_run for x in PL.plan_update(s, game_dir=g).steps if x.pack == "to_1_20"}
+    with pytest.raises(ValueError, match="unknown rule '-R99'"):         # an unknown id is still refused
+        PL.plan_update(s, game_dir=g, rules_spec="-R99")
+    # disable: a later pack's rule is turned off in the config like a registry rule, and listed by its name
+    assert cli.main(["disable", "R51"]) == 0
+    assert "R51 (cultures-without-a-head) is turned off" in capsys.readouterr().out
+    cli.main(["disabled"])
+    assert "R51  cultures-without-a-head" in capsys.readouterr().out
+    c = ref_save(saves, "Converted.ck3", version=b"1.21.0")
+    steps = {x.id: x for x in PL.plan_update(c, game_dir=g).steps if x.pack == "repair_1_21"}
+    assert steps["R51"].reason == "turned off in your config (`ck3update enable` turns it back on)"
+
+
 def _phase_one_row(output: Path, save_date: str = "987.10.27") -> None:
     from ck3_save_migrator import record
     record.append_update("222", "Florin", {"date": "2026-11-18T03:00:00", "output": str(output.resolve()),

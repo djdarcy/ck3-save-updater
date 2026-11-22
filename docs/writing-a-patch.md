@@ -514,6 +514,8 @@ ck3update migrate "My_Old_Campaign.ck3" --rules -R21        # the same: all but 
 ck3update check "My_Old_Campaign.ck3" --rules -R21,-empty-keys
 ```
 
+Both work for the rules of the later built-in packs too (`to_1_21`, `repair_1_21`). `update "My_1_20_Campaign.ck3" --rules -R50` leaves out 1.21's new duchies, and `disable R51` turns R51 off for every later run. `status` lists the rule as "left out by --rules" or "turned off in your config".
+
 A `-` takes an id or a name, in any case, and applies after everything else: after `all`, after the rules you name, and after the rules turned off with `disable`. Leaving out a rule that was not selected anyway changes nothing. An unknown id is refused, listing the known ones. So is leaving out a rule another selected rule needs: `--rules all,-R8` is refused because R10 requires R8, and the message names both, so you can leave both out (`-R8,-R10,...`) or keep R8. Naming a rule and leaving it out in the same `--rules` is refused too.
 
 The setting is kept in a small file the tool owns: `%APPDATA%\ck3-save-migrator\config.toml` on Windows, `~/.config/ck3-save-migrator/config.toml` elsewhere (the folder keeps the project's old name, so a config made before the rename still works). The environment variable `CK3SM_CONFIG` names another file instead.

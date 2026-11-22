@@ -44,6 +44,19 @@ def read_pack(source=None) -> Pack:
     return load_pack(folder, from_disk=True, context_fields=CONTEXT_FIELDS)
 
 
+def later_patches() -> list[Patch]:
+    """Every patch of the later built-in packs (``SHIPPED_AFTER``), in chain order. They are not in the rules
+    registry, which holds ``SHIPPED`` alone, so the code that resolves a rule's id or name (``--rules -R47``,
+    ``disable R51``) asks here as well."""
+    return [p for name in SHIPPED_AFTER for p in read_pack(name).ordered()]
+
+
+def find_later_patch(token: str) -> Patch | None:
+    """The later built-in pack's patch ``token`` names (its id or its name, any case), else None."""
+    t = token.strip().lower()
+    return next((p for p in later_patches() if t in (p.id.lower(), p.name.lower())), None)
+
+
 def _function(patch: Patch):
     target, fn = patch.script.rsplit(":", 1)
     if target.endswith(".py"):

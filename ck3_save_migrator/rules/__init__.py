@@ -62,7 +62,9 @@ def select(spec: str | None, *, include_off: tuple[str, ...] = ()) -> list[Rule]
         rule = next((r for r in REGISTRY if tok.lower() in (r.id.lower(), r.name.lower())), None)
         if rule is not None:
             chosen.add(rule.id)
-    out = {_find(tok, "-").id for tok in minus}
+    # a later built-in pack's rule (to_1_21, repair_1_21) is not in this registry: "-R47" leaves it out of its own pack,
+    # which plan_update reads (plan._split_later), and here it has nothing to leave out (goal 2026-11-22, S2)
+    out = {_find(tok, "-").id for tok in minus if not _later_only(tok)}
     both = sorted(named & out, key=_ORDER.index)
     if both:
         raise ValueError(f"rule {both[0]} is both named and left out (-{both[0]}) in --rules; keep one")
@@ -89,6 +91,13 @@ def _find(tok: str, prefix: str = "") -> Rule:
         raise ValueError(f"unknown rule {prefix + tok!r}; known: all, "
                          f"{', '.join(f'{r.id}={r.name}' for r in REGISTRY)}")
     return rule
+
+
+def _later_only(tok: str) -> bool:
+    """True when ``tok`` names no registered rule but a patch of a later built-in pack."""
+    from ..patches.pack import find_later_patch
+    t = tok.strip().lower()
+    return (not any(t in (r.id.lower(), r.name.lower()) for r in REGISTRY)) and find_later_patch(tok) is not None
 
 
 def missing_prerequisites(rules: list[Rule]) -> list[tuple[str, list[str]]]:

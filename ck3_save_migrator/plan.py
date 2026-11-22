@@ -35,7 +35,7 @@ from .config import transplant_mode
 from .discover import GameInstall, compare_versions, discover_games, parse_version, save_games_dir, save_versions
 from .patches import PatchError, read_pack, rules_from_pack
 from .patches.model import span_matches
-from .patches.pack import SHIPPED_AFTER, run_verdict
+from .patches.pack import SHIPPED_AFTER, find_later_patch, run_verdict
 from .patches.run import patch_vars
 from .rules import REGISTRY, select
 from .userpacks import _with_pack_vars, ensure_packs_dir, find_user_packs
@@ -659,6 +659,23 @@ def _line(v: str | None):
     return pv[:2] if pv and len(pv) >= 2 else pv
 
 
+def _split_later(spec: str) -> tuple[str, dict[str, str]]:
+    """Take out of ``--rules`` each ``-<rule>`` token that names a rule of a later built-in pack (``to_1_21``,
+    ``repair_1_21``). Those packs are not in the registry ``rules.select`` reads, so it refused them as unknown
+    (OPEN-LOOPS 2026-11-21 18:45: ``--rules -R47`` was documented and refused). Returns the rest of the spec and
+    {patch id: the token as given}. A spec left with no tokens means all; an unknown token stays in the spec, where
+    ``select`` refuses it as before."""
+    keep, out = [], {}
+    for tok in spec.split(","):
+        t = tok.strip()
+        p = find_later_patch(t[1:]) if t.startswith("-") and t[1:].strip() else None
+        if p is not None and p.id not in {r.id for r in REGISTRY}:
+            out[p.id] = t
+        elif t:
+            keep.append(t)
+    return (",".join(keep) if keep else "all"), out
+
+
 def _named_ids(spec: str) -> set[str]:
     by = {k.lower(): r.id for r in REGISTRY for k in (r.id, r.name)}
     return {by[t.strip().lower()] for t in spec.split(",")
@@ -817,6 +834,7 @@ def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str
     crosses = bool(sv["version"] and gv and compare_versions(sv["version"], REWORK) == -1
                    and compare_versions(gv, REWORK) != -1)
     spec = rules_spec if rules_spec is not None else "all"
+    spec, later_out = _split_later(spec)                     # -R47, -R50 ...: the later built-in packs' rules
     off, named = set(disabled_ids()), _named_ids(spec)
     if mode == "auto" and crosses:
         add = [r for r in TRANSPLANT if r not in _excluded_ids(spec) and r not in named]
@@ -927,7 +945,8 @@ def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str
         built = {r.id: r for r in rules_from_pack(pk)} if sel else {}
         own = []
         for p in pk.ordered():
-            reason = skip if not sel else ("default = false" if not p.default else
+            reason = skip if not sel else (f"left out by --rules ({later_out[p.id]})" if p.id in later_out else
+                                           "default = false" if not p.default else
                                            "turned off in your config (`ck3update enable` turns it back on)"
                                            if p.id in off else
                                            "needs --witness (your last save from before 1.21; phase two)"
