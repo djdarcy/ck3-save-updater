@@ -1228,6 +1228,67 @@ def cultures_without_a_head(g: bytes, ref: bytes | list[bytes], source: bytes | 
     return res
 
 
+@dataclass
+class RenameResult:
+    gamestate: bytes = b""
+    renamed: collections.Counter = field(default_factory=collections.Counter)   # "development_0N -> prosperity_0N"
+    markers: int = 0              # fascination markers renamed
+    kept_existing: int = 0        # a prosperity_0N entry already there: left as it is, never overwritten
+    marker_on_finished: int = 0   # a renamed marker that now points at an innovation the culture has finished
+
+
+_DEV = re.compile(rb'(type="?)innovation_development_0([1-4])')
+_DEV_MARK = re.compile(rb'(fascination_marker="?)innovation_development_0([1-4])')
+
+
+def rename_development_innovations(g: bytes) -> RenameResult:
+    """1.21 renamed ``innovation_development_01``-``_04`` to ``innovation_prosperity_01``-``_04`` (same era, group,
+    icon and effect key, ``reduce_develop_county_penalty_0N``); the game's 1.20-to-1.21 conversion drops the old keys,
+    and with them every culture's progress and 21 fascination markers on the founding campaign (the 1.20 input holds
+    ``_01`` done in 190 cultures, partial in 67; ``_02`` done in 11, partial in 109). Each key is renamed in place, so
+    its done state and progress move with it, and so does a fascination marker naming one (the director's ruling,
+    2026-11-21, decision 1). A culture already listing the ``prosperity_0N`` entry keeps it and its ``development``
+    entry untouched (never overwritten; counted). A renamed marker that points at an innovation the culture has
+    finished is counted, not changed."""
+    res = RenameResult(gamestate=g)
+    try:
+        cultures = gs.locate(g, "culture_manager/cultures")
+    except gs.GamestateError:                   # a save with no culture database: nothing to rename
+        return res
+    out, last = [], 0
+    for e in gs.iter_entries(g, *cultures.body):
+        if not e.key:
+            continue
+        body = g[e.open:e.close]
+        if b"innovation_development_0" not in body:
+            continue
+        have = set(re.findall(rb'type="?innovation_prosperity_0([1-4])', body))
+
+        def ren(m):
+            n = m.group(2)
+            if n in have:
+                res.kept_existing += 1
+                return m.group(0)
+            res.renamed[f"development_0{n.decode()} -> prosperity_0{n.decode()}"] += 1
+            return m.group(1) + b"innovation_prosperity_0" + n
+
+        def ren_mark(m):
+            n = m.group(2)
+            res.markers += 1
+            done = re.search(rb'type="?innovation_(?:development|prosperity)_0' + n + rb'"?\s*progress=100', body)
+            if done:
+                res.marker_on_finished += 1
+            return m.group(1) + b"innovation_prosperity_0" + n
+
+        new = _DEV_MARK.sub(ren_mark, _DEV.sub(ren, body))
+        if new != body:
+            out += [g[last:e.open], new]
+            last = e.close
+    out.append(g[last:])
+    res.gamestate = b"".join(out)
+    return res
+
+
 NONE_ID = b"4294967295"          # the game's id for "none"
 
 

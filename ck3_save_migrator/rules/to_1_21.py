@@ -93,6 +93,26 @@ def r48_duchy_capitals(save: CK3Save, ctx, rule):
                               "named": sorted(f"{p} {k}: {w}" for p, k, w in r.named)})
 
 
+def r53_prosperity_rename(save: CK3Save, ctx, rule):
+    """Carry every culture's development innovations to the prosperity innovations 1.21 renamed them to, before the
+    game converts the save (goal 2026-11-22__13-02-34, S1; the director's ruling, OPEN-LOOPS 2026-11-21 19:25).
+
+    1.21 renamed ``innovation_development_01``-``_04`` to ``innovation_prosperity_01``-``_04`` (same era, group, icon
+    and effect key). The game's conversion drops the old keys, so a carried culture loses its progress: on the
+    founding campaign ``_01`` was done in 190 cultures and part-way in 67, and 21 cultures were fascinated by one; after
+    the game's conversion, none. Each key is renamed in place with its progress, and the fascination marker with it;
+    a ``prosperity`` entry already present is never overwritten. Needs nothing but the save."""
+    from ..carry_1_21 import rename_development_innovations
+    r = rename_development_innovations(save.gamestate)
+    if r.renamed or r.markers:
+        save.set_gamestate(r.gamestate)
+    return rule.result(matched=sum(r.renamed.values()) + r.markers + r.kept_existing,
+                       edited=sum(r.renamed.values()) + r.markers,
+                       extra={"renamed": dict(r.renamed), "fascination markers renamed": r.markers,
+                              "prosperity entries already there, kept": r.kept_existing,
+                              "markers now on a finished innovation": r.marker_on_finished})
+
+
 def r50_new_duchies(save: CK3Save, ctx, rule):
     """The duchies 1.21 added, with the campaign's counties a fresh 1.21 game puts in them, before the game converts the
     save (goal 2026-11-20__16-02-08, S4; DWP 2026-11-20__21-28-20, addenda 22:26 and 23:54).

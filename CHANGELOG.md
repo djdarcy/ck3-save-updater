@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.58] - 2026-11-22
+
+### Fixed
+- Updating a save to 1.21, each culture keeps its progress in the Development innovations, which 1.21 renamed to Prosperity. The game's own conversion dropped the old names, so a carried culture lost that progress and any fascination with one of them. A new rule in the `to_1_21` pack, R53, renames them before the game converts the save. On the founding campaign, the first Prosperity innovation is now done in 190 cultures and part-way in 67, where the game alone left none. A culture that already lists the Prosperity innovation keeps it as it is.
+
 ## [0.6.57] - 2026-11-21
 
 ### Changed
@@ -1291,7 +1296,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.57...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.58...HEAD
+[0.6.58]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.57...v0.6.58
 [0.6.57]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.56...v0.6.57
 [0.6.56]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.55...v0.6.56
 [0.6.55]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.54...v0.6.55

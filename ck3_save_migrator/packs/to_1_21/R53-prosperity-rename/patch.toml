@@ -1,0 +1,13 @@
+format = 1
+id = "R53"
+name = "prosperity-rename"
+title = "carry every culture's development innovations, with their progress and any fascination, to the prosperity innovations 1.21 renamed them to, before the game converts the save"
+since = "1.20<=v<1.21"
+default = true
+requires = []
+tested = { origin = ["1.20.1.2"], target = ["1.21.0"] }
+script = "ck3_save_migrator.rules.to_1_21:r53_prosperity_rename"
+
+# 1.21 renamed innovation_development_01-04 to innovation_prosperity_01-04 (same era, group, icon, effect key). The
+# game's 1.21 conversion drops the old keys and every culture's progress with them. Renamed in place before it runs;
+# an existing prosperity entry is never overwritten.
