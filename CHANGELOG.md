@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.61] - 2026-11-22
+
+### Changed
+- Development only: the new-map transplant reads each title's holder and de jure and de facto lieges through one shared reader instead of thirteen copies of the same lookup. Saves come out byte for byte as before; this was checked on two campaigns.
+
 ## [0.6.60] - 2026-11-22
 
 ### Changed
@@ -1306,7 +1311,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.60...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.61...HEAD
+[0.6.61]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.60...v0.6.61
 [0.6.60]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.59...v0.6.60
 [0.6.59]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.58...v0.6.59
 [0.6.58]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.57...v0.6.58

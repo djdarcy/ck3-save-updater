@@ -261,6 +261,54 @@ def _set_title_field(text: bytes, key: bytes, value: int | None) -> bytes:
     return text[:at] + b"\n\t" + key + b"=" + str(value).encode() + text[at:]
 
 
+_VIEW_WINDOW = 4096                       # the planners always read a title's own fields from its first 4,096 bytes
+_VIEW_FIELDS = (re.compile(rb"\n\tholder=(\d+)"), re.compile(rb"\n\tde_jure_liege=(\d+)"),
+                re.compile(rb"\n\tde_facto_liege=(\d+)"))
+
+
+class TitleView:
+    """One reader of each title's own fields: holder, de jure liege, de facto liege, capital barony (goal
+    2026-11-22__18-03-08, X1; the refactor note's row 1). The transplant's planners each read these with their own
+    copy of the same regex; they now read through this. The fields are read exactly as before, a field at one tab
+    within the entry's first 4,096 bytes, so the output does not change. Built lazily per title and cached with the
+    transplant's other caches. A title id with no entry reads as all None.
+
+    The realm is not computed here: a game-written save omits ``de_facto_liege`` on many vassal-held counties (track
+    row E15), so a realm test must go by holder, which needs characters; that is the caller's."""
+
+    def __init__(self, data: bytes, entries: dict[int, gs.Block]):
+        self._data, self._entries = data, entries
+        self._rows: dict[int, tuple] = {}
+
+    def _row(self, i: int) -> tuple:
+        r = self._rows.get(i)
+        if r is None:
+            e = self._entries.get(i)
+            if e is None:
+                r = (None, None, None, False)
+            else:
+                b = self._data[e.open:min(e.close, e.open + _VIEW_WINDOW)]
+                r = tuple(int(m.group(1)) if (m := rx.search(b)) else None for rx in _VIEW_FIELDS) \
+                    + (b"\n\tcapital_barony=yes" in b,)
+            self._rows[i] = r
+        return r
+
+    def ids(self):
+        return self._entries.keys()
+
+    def holder(self, i: int) -> int | None:
+        return self._row(i)[0]
+
+    def de_jure(self, i: int) -> int | None:
+        return self._row(i)[1]
+
+    def de_facto(self, i: int) -> int | None:
+        return self._row(i)[2]
+
+    def capital_barony(self, i: int) -> bool:
+        return self._row(i)[3]
+
+
 class Transplant:
     """A plan of reference objects to copy into a save, and the one write that carries it out."""
 
@@ -290,6 +338,18 @@ class Transplant:
         if kind not in self._ent:
             self._ent[kind] = dict(T.entries(self.ref, kind))
         return self._ent[kind]
+
+    def ref_titles(self) -> TitleView:
+        """The reference's titles, read once (X1)."""
+        if "_ref_view" not in self._ent:
+            self._ent["_ref_view"] = TitleView(self.ref, self.entries(TITLES))
+        return self._ent["_ref_view"]
+
+    def save_titles(self) -> TitleView:
+        """The campaign's titles, read once (X1)."""
+        if "_save_view" not in self._ent:
+            self._ent["_save_view"] = TitleView(self.save, dict(T.entries(self.save, TITLES)))
+        return self._ent["_save_view"]
 
     def character(self, i: int) -> tuple[str, gs.Block] | None:
         for kind in ("living", "dead_unprunable"):
@@ -402,13 +462,11 @@ class Transplant:
     def title_holders(self, titles) -> dict[int, int]:
         """reference title id -> its holder (a reference character id), for the given titles."""
         out = {}
+        view = self.ref_titles()
         for t in titles:
-            e = self.entries(TITLES).get(t)
-            if e is None:
-                continue
-            m = re.search(rb"\n\tholder=(\d+)", self.ref[e.open:min(e.close, e.open + 4096)])
-            if m and int(m.group(1)) != T.NONE:
-                out[t] = int(m.group(1))
+            h = view.holder(t)
+            if h is not None and h != T.NONE:
+                out[t] = h
         return out
 
     def people_closure(self, holders: set[int]) -> dict[str, set[int]]:
@@ -554,18 +612,12 @@ class Transplant:
         to_save = tm.join                                            # reference title id -> save title id
         from_save = {s: r for r, s in to_save.items()}
         head = {}
-        for i, e in T.entries(self.save, TITLES):
-            b = self.save[e.open:min(e.close, e.open + 4096)]
-            k = re.search(rb"\n\t" + gs.TITLE_KEY_PREFIX + rb"key=\"?([\w\-']+)", b)
-            h = re.search(rb"\n\tholder=(\d+)", b)
-            dj = re.search(rb"\n\tde_jure_liege=(\d+)", b)
-            head[i] = (k.group(1).decode() if k else "", int(h.group(1)) if h else None,
-                       int(dj.group(1)) if dj else None)
-        ref_dj = {}
-        for r, e in self.entries(TITLES).items():
-            m = re.search(rb"\n\tde_jure_liege=(\d+)", self.ref[e.open:min(e.close, e.open + 4096)])
-            if m:
-                ref_dj[r] = int(m.group(1))
+        sv = self.save_titles()
+        for i, e in sv._entries.items():
+            k = re.search(rb"\n\t" + gs.TITLE_KEY_PREFIX + rb"key=\"?([\w\-']+)", self.save[e.open:min(e.close, e.open + 4096)])
+            head[i] = (k.group(1).decode() if k else "", sv.holder(i), sv.de_jure(i))
+        rv = self.ref_titles()
+        ref_dj = {r: rv.de_jure(r) for r in rv.ids() if rv.de_jure(r) is not None}
 
         def county_1_20(s: int) -> tuple[str, int] | None:
             """The 1.20 county of a save barony, in output terms; None when 1.20 does not know the barony."""
@@ -620,11 +672,10 @@ class Transplant:
         head = head if head is not None else self._ent.get("_reparent_head", {})
         if want[0] == "save":
             return head.get(want[1], (None, None, None))[1]
-        e = self.entries(TITLES).get(want[1])
-        m = re.search(rb"\n\tholder=(\d+)", self.ref[e.open:min(e.close, e.open + 4096)]) if e else None
-        if not m or not self.keep("character", int(m.group(1)), "holder"):
+        h = self.ref_titles().holder(want[1])
+        if h is None or not self.keep("character", h, "holder"):
             return None
-        return self.tr.spaces["character"].translate(int(m.group(1)))
+        return self.tr.spaces["character"].translate(h)
 
     def contract_moves(self) -> list[tuple[int, int, int, int]]:
         """Step 1c, baron-only cases: (contract id, contract's save entry start, old liege, new liege) for each
@@ -742,11 +793,8 @@ class Transplant:
         head = self._ent["_reparent_head"]
         tm, cm = self.tr.spaces["title"], self.tr.spaces["character"]
         family = self._family()
-        sdf = {}
-        for i, e in T.entries(self.save, TITLES):
-            m = re.search(rb"\n\tde_facto_liege=(\d+)", self.save[e.open:min(e.close, e.open + 4096)])
-            if m:
-                sdf[i] = int(m.group(1))
+        sv = self.save_titles()
+        sdf = {i: sv.de_facto(i) for i in sv.ids() if sv.de_facto(i) is not None}
         chars = self._save_chars()
 
         def primary(c):
@@ -754,12 +802,8 @@ class Transplant:
             m = re.search(rb"\n\t\tdomain=\{\s*(\d+)", self.save[e.start:e.end]) if e is not None else None
             return int(m.group(1)) if m else None
 
-        ref_field = {}
-        for r, e in self.entries(TITLES).items():
-            b = self.ref[e.open:min(e.close, e.open + 4096)]
-            ref_field[r] = (int(m.group(1)) if (m := re.search(rb"\n\tde_jure_liege=(\d+)", b)) else None,
-                            int(m.group(1)) if (m := re.search(rb"\n\tholder=(\d+)", b)) else None,
-                            b"\n\tcapital_barony=yes" in b)
+        rv = self.ref_titles()
+        ref_field = {r: (rv.de_jure(r), rv.holder(r), rv.capital_barony(r)) for r in rv.ids()}
         by_county: dict[int, list[int]] = defaultdict(list)
         for s, (old, want, case) in plan.items():
             if want[0] != "ref" or want[1] not in self.carry["title"] or case not in ("baron only", "capital",
@@ -847,13 +891,8 @@ class Transplant:
         keys = self.title_keys()
         by_key = {k: i for i, k in keys.items()}
         settled = set(self.settle_plan())
-        ref = {}                                   # ref title -> (de jure, holder, capital barony?, de facto)
-        for r, e in self.entries(TITLES).items():
-            b = self.ref[e.open:min(e.close, e.open + 4096)]
-            ref[r] = (int(m.group(1)) if (m := re.search(rb"\n\tde_jure_liege=(\d+)", b)) else None,
-                      int(m.group(1)) if (m := re.search(rb"\n\tholder=(\d+)", b)) else None,
-                      b"\n\tcapital_barony=yes" in b,
-                      int(m.group(1)) if (m := re.search(rb"\n\tde_facto_liege=(\d+)", b)) else None)
+        rv = self.ref_titles()                     # ref title -> (de jure, holder, capital barony?, de facto)
+        ref = {r: (rv.de_jure(r), rv.holder(r), rv.capital_barony(r), rv.de_facto(r)) for r in rv.ids()}
         claims, src = defaultdict(set), {}
         for row in self.r15_kept:
             for s in row["successors"]:
@@ -879,14 +918,9 @@ class Transplant:
                         and ref[cap][1] == ref[r][1]:
                     regained[cap], src[cap] = h, src[r]
         chars = self._save_chars()
-        sdf: dict[int, int | None] = {}
-        sdh: dict[int, int | None] = {}                          # save title -> its holder
-        for i, e in T.entries(self.save, TITLES):
-            b = self.save[e.open:min(e.close, e.open + 4096)]
-            m = re.search(rb"\n\tde_facto_liege=(\d+)", b)
-            sdf[i] = int(m.group(1)) if m else None
-            m = re.search(rb"\n\tholder=(\d+)", b)
-            sdh[i] = int(m.group(1)) if m else None
+        sv = self.save_titles()
+        sdf: dict[int, int | None] = {i: sv.de_facto(i) for i in sv.ids()}
+        sdh: dict[int, int | None] = {i: sv.holder(i) for i in sv.ids()}     # save title -> its holder
         save_id_of = {self.save_title_key(i): i for i in sdf}
         svc: dict[int, tuple[int, int, str]] = {}                # vassal (save char) -> (contract, liege, section)
         for path in ("vassal_contracts/active", "vassal_contracts/database"):
@@ -1318,11 +1352,8 @@ class Transplant:
         if "_orphans" in self._ent:
             return self._ent["_orphans"]
         tm = self.tr.spaces["title"]
-        ref_dj = {}
-        for r, e in self.entries(TITLES).items():
-            m = re.search(rb"\n\tde_jure_liege=(\d+)", self.ref[e.open:min(e.close, e.open + 4096)])
-            if m:
-                ref_dj[r] = int(m.group(1))
+        rv = self.ref_titles()
+        ref_dj = {r: rv.de_jure(r) for r in rv.ids() if rv.de_jure(r) is not None}
         present = lambda p: p in tm.join or p in self.carry["title"]  # noqa: E731
         out = {}
         for s, e in T.entries(self.save, TITLES):
@@ -1349,13 +1380,9 @@ class Transplant:
             return self._ent["_newduchy"]
         tm = self.tr.spaces["title"]
         keys = self.title_keys()
-        ref_dj = {}
-        for r, e in self.entries(TITLES).items():
-            if not keys.get(r, "").startswith("c_"):
-                continue
-            m = re.search(rb"\n\tde_jure_liege=(\d+)", self.ref[e.open:min(e.close, e.open + 4096)])
-            if m:
-                ref_dj[r] = int(m.group(1))
+        rv = self.ref_titles()
+        ref_dj = {r: rv.de_jure(r) for r in rv.ids()
+                  if keys.get(r, "").startswith("c_") and rv.de_jure(r) is not None}
         orphans = self.orphan_plan()
         out = {}
         for s, e in T.entries(self.save, TITLES):
@@ -1774,11 +1801,11 @@ class Transplant:
         tm = self.tr.spaces["title"]
         children: dict[int, list[int]] = defaultdict(list)       # save parent id -> ids appended
         removed: dict[int, set[int]] = defaultdict(set)          # save parent id -> ids taken out
+        rv = self.ref_titles()
         for t in sorted(self.carry["title"]):
-            e = self.entries(TITLES)[t]
-            m = re.search(rb"\n\tde_jure_liege=(\d+)", self.ref[e.open:min(e.close, e.open + 4096)])
-            if m and int(m.group(1)) in tm.join:
-                children[tm.join[int(m.group(1))]].append(tm.translate(t))
+            p = rv.de_jure(t)
+            if p is not None and p in tm.join:
+                children[tm.join[p]].append(tm.translate(t))
                 self.report.seams += 1
         for (side, s), p in sorted(self.orphan_plan().items()):
             if side == "save" and p in tm.join:         # S3: a campaign parent lists its re-parented orphan
@@ -1793,12 +1820,11 @@ class Transplant:
         # S4: a county moving into a new duchy leaves its old duchy's list (the new duchy lists it: ``keep``)
         newduchy = self.newduchy_plan()
         if newduchy:
-            stitles = dict(T.entries(self.save, TITLES))
+            sv = self.save_titles()
             for s in newduchy:
-                m = re.search(rb"\n\tde_jure_liege=(\d+)", self.save[stitles[s].open:min(stitles[s].close,
-                                                                                        stitles[s].open + 4096)])
-                if m:
-                    removed[int(m.group(1))].add(s)
+                p = sv.de_jure(s)
+                if p is not None:
+                    removed[p].add(s)
         parents = set(children) | set(removed)
         if not parents:
             return
@@ -1832,15 +1858,9 @@ class Transplant:
         held by a copied ruler who also holds land outside that county, goes with its county to the campaign
         holder on load (re-save of e2e_1c5: 4, the Chinese emperor's baronies in campaign counties). Named."""
         tm = self.tr.spaces["title"]
-        ref_dj, ref_holder = {}, {}
-        for r, e in self.entries(TITLES).items():
-            b = self.ref[e.open:min(e.close, e.open + 4096)]
-            m = re.search(rb"\n\tde_jure_liege=(\d+)", b)
-            h = re.search(rb"\n\tholder=(\d+)", b)
-            if m:
-                ref_dj[r] = int(m.group(1))
-            if h:
-                ref_holder[r] = int(h.group(1))
+        rv = self.ref_titles()
+        ref_dj = {r: rv.de_jure(r) for r in rv.ids() if rv.de_jure(r) is not None}
+        ref_holder = {r: rv.holder(r) for r in rv.ids() if rv.holder(r) is not None}
         held: dict[int, list[int]] = defaultdict(list)
         for r, h in ref_holder.items():
             held[h].append(r)
