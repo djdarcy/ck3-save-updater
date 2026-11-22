@@ -42,6 +42,8 @@ def transplant_of(save: CK3Save, ctx) -> Transplant:
     if "transplant" not in ctx.state:
         ref = reference_gamestate(ctx)
         ctx.state["transplant"] = Transplant(save.gamestate, ref)
+        if save.source is not None:          # a save read from a file: its sections must be there (X1b)
+            ctx.state["transplant"].require("save")
         ctx.state["transplant"].game_dir = ctx.game_dir   # attach_plan reads common/governments from it
         # to_1_20 writes a 1.20-stamped save; a reference from 1.21 on gives 1.21-shaped rows, shaped back to 1.20 as
         # they are rendered so the game's 1.20 conversion meets the rows it expects (K7, goal F2, 2026-11-18)

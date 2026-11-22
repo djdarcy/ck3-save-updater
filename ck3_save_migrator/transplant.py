@@ -261,8 +261,17 @@ def _set_title_field(text: bytes, key: bytes, value: int | None) -> bytes:
     return text[:at] + b"\n\t" + key + b"=" + str(value).encode() + text[at:]
 
 
-_VIEW_WINDOW = 4096                       # the planners always read a title's own fields from its first 4,096 bytes
-_VIEW_FIELDS = (re.compile(rb"\n\tholder=(\d+)"), re.compile(rb"\n\tde_jure_liege=(\d+)"),
+# How far into a title's entry a reader looks for its own fields (X1b, the director's decision 2026-11-22 18:19).
+# Three windows are in use, each kept as it was: the planners read the first 4,096 bytes (TitleView); reparent_plan's
+# capital check reads 2,048; the three editors that rewrite a field in place search the whole entry (None). Nobody
+# has measured whether a real title holds a field beyond 4,096 bytes (HOLD, the audit's list).
+WINDOW_PLANNERS = 4096
+WINDOW_CAPITAL_CHECK = 2048
+WINDOW_WHOLE = None
+_VIEW_WINDOW = WINDOW_PLANNERS
+# the sections the transplant reads from a real save and from the reference; a save read from a file must have them
+REQUIRED_SECTIONS = (TITLES, "living")
+_VIEW_FIELDS =(re.compile(rb"\n\tholder=(\d+)"), re.compile(rb"\n\tde_jure_liege=(\d+)"),
                 re.compile(rb"\n\tde_facto_liege=(\d+)"))
 
 
@@ -276,8 +285,10 @@ class TitleView:
     The realm is not computed here: a game-written save omits ``de_facto_liege`` on many vassal-held counties (track
     row E15), so a realm test must go by holder, which needs characters; that is the caller's."""
 
-    def __init__(self, data: bytes, entries: dict[int, gs.Block]):
-        self._data, self._entries = data, entries
+    def __init__(self, data: bytes, entries: dict[int, gs.Block], present: bool = True,
+                 window: int = WINDOW_PLANNERS):
+        self._data, self._entries, self._window = data, entries, window
+        self.present = present              # False: the save has no title section at all (not merely an empty one)
         self._rows: dict[int, tuple] = {}
 
     def _row(self, i: int) -> tuple:
@@ -287,7 +298,7 @@ class TitleView:
             if e is None:
                 r = (None, None, None, False)
             else:
-                b = self._data[e.open:min(e.close, e.open + _VIEW_WINDOW)]
+                b = self._data[e.open:min(e.close, e.open + self._window)]
                 r = tuple(int(m.group(1)) if (m := rx.search(b)) else None for rx in _VIEW_FIELDS) \
                     + (b"\n\tcapital_barony=yes" in b,)
             self._rows[i] = r
@@ -339,17 +350,36 @@ class Transplant:
             self._ent[kind] = dict(T.entries(self.ref, kind))
         return self._ent[kind]
 
+    @staticmethod
+    def _has(data: bytes, path: str) -> bool:
+        try:
+            gs.locate(data, path)
+            return True
+        except gs.GamestateError:
+            return False
+
     def ref_titles(self) -> TitleView:
-        """The reference's titles, read once (X1)."""
+        """The reference's titles, read once (X1). ``present`` tells an absent section from an empty one (X1b)."""
         if "_ref_view" not in self._ent:
-            self._ent["_ref_view"] = TitleView(self.ref, self.entries(TITLES))
+            self._ent["_ref_view"] = TitleView(self.ref, self.entries(TITLES), self._has(self.ref, TITLES))
         return self._ent["_ref_view"]
 
     def save_titles(self) -> TitleView:
-        """The campaign's titles, read once (X1)."""
+        """The campaign's titles, read once (X1). ``present`` as for ``ref_titles``."""
         if "_save_view" not in self._ent:
-            self._ent["_save_view"] = TitleView(self.save, dict(T.entries(self.save, TITLES)))
+            self._ent["_save_view"] = TitleView(self.save, dict(T.entries(self.save, TITLES)),
+                                                self._has(self.save, TITLES))
         return self._ent["_save_view"]
+
+    def require(self, side: str, sections=REQUIRED_SECTIONS) -> None:
+        """Fail, naming the section, when a save read from a file lacks one the transplant reads (X1b). An absent
+        section and an empty one read the same through ``T.entries`` (both {}), so the caller that knows it holds a
+        real save asks here; synthetic test saves, built in memory, are not asked."""
+        data = self.save if side == "save" else self.ref
+        missing = [p for p in sections if not self._has(data, p)]
+        if missing:
+            raise gs.GamestateError(f"the {side} has no {', '.join(missing)} section: not a whole save, or not one "
+                                    "this tool can read")
 
     def character(self, i: int) -> tuple[str, gs.Block] | None:
         for kind in ("living", "dead_unprunable"):
@@ -659,8 +689,8 @@ class Transplant:
             if case == "baron only":
                 r = from_save.get(s)
                 re_ = self.entries(TITLES).get(r) if r is not None else None
-                if re_ is not None and re.search(rb"\n\tcapital_barony=yes", self.ref[re_.open:min(re_.close,
-                                                                                                    re_.open + 2048)]):
+                if re_ is not None and re.search(rb"\n\tcapital_barony=yes", self.ref[re_.open:min(
+                        re_.close, re_.open + WINDOW_CAPITAL_CHECK)]):
                     case = "capital"
             out[s] = (dj, want, case)
         self._ent["_reparent"] = out

@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.62] - 2026-11-22
+
+### Changed
+- A save file that lacks the titles or the characters section is refused when the new-map transplant runs, with a message naming the missing section. Before, it read as a save with no titles and failed later, less clearly. Whole saves are unaffected and come out byte for byte as before; this was checked on two campaigns.
+
 ## [0.6.61] - 2026-11-22
 
 ### Changed
@@ -1311,7 +1316,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.61...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.62...HEAD
+[0.6.62]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.61...v0.6.62
 [0.6.61]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.60...v0.6.61
 [0.6.60]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.59...v0.6.60
 [0.6.59]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.58...v0.6.59
