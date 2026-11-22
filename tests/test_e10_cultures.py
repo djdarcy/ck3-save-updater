@@ -53,6 +53,33 @@ def test_the_first_reference_that_places_a_person_wins():
     assert cultures_without_a_head(save, [ref, other]).written == 1
 
 
+def _differing_saves(same_head: bool = False):
+    """Person 5 (history 217207) has no culture= and a head, 6 (greek). In the source reference the same person's head
+    is 31 (karluk). With same_head, our head 6 and the source head 31 are the same history person (the head changed
+    culture in play, not the transplant's doing)."""
+    lookup = "\t217207=5\n" + ("\tbalian_1=6\n" if same_head else "")
+    save = gamestate(living=char(5, "\tdynasty_house=1\n\trite=0\n") + char(6, "\tculture=1\n\tdynasty_house=1\n"),
+                     houses="1={\n\tkey=\"house_uz\"\n\thead_of_house=6\n}\n", cultures=CULTURES, lookup=lookup)
+    ref = gamestate(living=char(30, "\tdynasty_house=7\n\trite=0\n") + char(31, "\tculture=0\n\tdynasty_house=7\n"),
+                    houses="7={\n\tkey=\"house_uz\"\n\thead_of_house=31\n}\n", cultures=culture(0, "karluk"),
+                    lookup="\t217207=30\n" + ("\tbalian_1=31\n" if same_head else ""))
+    return save, ref
+
+
+def test_a_carried_person_resolved_to_another_culture_gets_the_source_heads():
+    save, ref = _differing_saves()
+    r = cultures_without_a_head(save, [ref], source=ref)
+    assert r.differing == 1 and r.written == 0
+    assert b"5={\n\tfirst_name=\"P5\"\n\tdynasty_house=1\n\tculture=0\n\trite=0\n" in r.gamestate
+
+
+def test_a_head_that_changed_culture_in_play_is_not_reverted():
+    save, ref = _differing_saves(same_head=True)
+    r = cultures_without_a_head(save, [ref], source=ref)
+    assert r.differing == 0 and r.gamestate == save
+    assert cultures_without_a_head(*_differing_saves(), ).differing == 0      # without a source: never
+
+
 COUNTIES = ("county_manager={\n\tcounties={\n\t\tc_sobrarbe={\n\t\t\tculture=%s\n\t\t}\n"
             "\t\tc_jaca={\n\t\t\tculture=1\n\t\t}\n\t}\n}\n")
 

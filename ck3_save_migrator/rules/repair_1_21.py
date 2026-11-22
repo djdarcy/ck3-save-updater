@@ -246,11 +246,14 @@ def r51_cultures_without_a_head(save: CK3Save, ctx, rule):
         refs.append(ctx.state["source_reference_gamestate"])
     if ctx.reference is not None:
         refs.append(reference_gamestate(ctx))
-    r = cultures_without_a_head(save.gamestate, refs)
-    if r.written:
+    source = ctx.state.get("source_reference_gamestate")       # the 82's source, and the 11's (decision 5)
+    r = cultures_without_a_head(save.gamestate, refs, source=source)
+    if r.written or r.differing:
         save.set_gamestate(r.gamestate)
-    return rule.result(matched=r.written + sum(r.unresolved.values()), edited=r.written,
-                       extra={"written": r.written, "left (no source; never guessed)": dict(r.unresolved)})
+    return rule.result(matched=r.written + r.differing + sum(r.unresolved.values()), edited=r.written + r.differing,
+                       extra={"written": r.written,
+                              "written where the head's culture differed from the source head's": r.differing,
+                              "left (no source; never guessed)": dict(r.unresolved)})
 
 
 def r52_null_county_cultures(save: CK3Save, ctx, rule):

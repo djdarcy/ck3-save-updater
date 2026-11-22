@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.56] - 2026-11-21
+
+### Fixed
+- R51, with `--source-reference`, now also repairs the people an earlier update brought in who joined a house whose head has another culture. They logged no error, but the game gave them that head's culture instead of their own. On the founding campaign: 11 people. A person whose head is the same person in both saves is left alone, since that head may have changed culture in play.
+
+### Changed
+- Development tools only: a script that puts the player's autosaves back from a run's backup, for a game left open after a test run.
+
 ## [0.6.55] - 2026-11-21
 
 ### Fixed
@@ -1278,7 +1286,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.55...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.56...HEAD
+[0.6.56]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.55...v0.6.56
 [0.6.55]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.54...v0.6.55
 [0.6.54]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.53...v0.6.54
 [0.6.53]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.52...v0.6.53

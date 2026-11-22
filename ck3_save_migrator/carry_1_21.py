@@ -1105,9 +1105,10 @@ class HeadCultureResult:
     gamestate: bytes = b""
     written: int = 0
     unresolved: collections.Counter = field(default_factory=collections.Counter)   # reason -> people left as they are
+    differing: int = 0          # carried people whose head resolved them to another culture than their source head's
 
 
-def cultures_without_a_head(g: bytes, ref: bytes | list[bytes]) -> HeadCultureResult:
+def cultures_without_a_head(g: bytes, ref: bytes | list[bytes], source: bytes | None = None) -> HeadCultureResult:
     """Write ``culture=`` for each living person whose culture cannot resolve (E10, 2026-11-21).
 
     The game writes a person's culture only when it differs from the culture of their house's head, and restores it
@@ -1119,6 +1120,12 @@ def cultures_without_a_head(g: bytes, ref: bytes | list[bytes]) -> HeadCultureRe
     transplant copied them from places all 82 on the founding campaign; the 1.21 reference alone places 79 (its
     history moved two to arpitan, which the campaign lacks, and one is absent). A person no reference places is left
     unwritten and counted: no culture is guessed.
+
+    With ``source`` (the 1.20 reference the transplant copied people from; the Director's decision 5), a person with
+    no ``culture=`` who does resolve, but through a head of another culture than their head there, gets the source
+    head's culture written too (``differing``; 11 on the founding campaign, silently wrong, no error logged). Skipped
+    when our head is the same history person as the source head: then the difference is that head changing culture
+    in play, not the transplant's doing.
     """
     from .translate import character_lookup
     res = HeadCultureResult(gamestate=g)
@@ -1163,9 +1170,33 @@ def cultures_without_a_head(g: bytes, ref: bytes | list[bytes]) -> HeadCultureRe
     for k, t in tmpl.items():
         by_template.setdefault(t, k)
     hist = {str(v).encode(): h for h, v in character_lookup(g).items()}
+    src = (source, index(source), character_lookup(source)) if source is not None else None
     edits = []
     for k, e in living.items():
-        if resolved(g, living, heads, dead, e) is not None:
+        got = resolved(g, living, heads, dead, e)
+        if got is not None:
+            if src is None or own(g, e) is not None or hist.get(k) is None:
+                continue
+            s, (sl, sh, sd, st), slook = src
+            se = sl.get(str(slook.get(hist[k])).encode()) if hist[k] in slook else None
+            if se is None:
+                continue
+            sc = resolved(s, sl, sh, sd, se)
+            want = by_template.get(st.get(sc)) if sc is not None else None
+            if want is None or tmpl.get(got) == st.get(sc):
+                continue
+            # the same head on both sides means the head changed culture in play: not the transplant's doing
+            hm = re.search(rb"\n\tdynasty_house=(\d+)", g[e.open:e.close])
+            shm = re.search(rb"\n\tdynasty_house=(\d+)", s[se.open:se.close])
+            ours_head, src_head = (heads.get(hm.group(1)) if hm else None), (sh.get(shm.group(1)) if shm else None)
+            src_hist = {str(v).encode(): x for x, v in slook.items()}
+            if ours_head is not None and src_head is not None and hist.get(ours_head) is not None \
+                    and hist.get(ours_head) == src_hist.get(src_head):
+                continue
+            body = g[e.open:e.close]
+            r = body.find(b"\n\trite=")
+            edits.append((e.open + (r if r >= 0 else body.find(b"\n", 1)), b"\n\tculture=" + want))
+            res.differing += 1
             continue
         h = hist.get(k)
         mine, why = None, "no history id" if h is None else "not in the reference"
@@ -1193,7 +1224,7 @@ def cultures_without_a_head(g: bytes, ref: bytes | list[bytes]) -> HeadCultureRe
         last = at
     out.append(g[last:])
     res.gamestate = b"".join(out)
-    res.written = len(edits)
+    res.written = len(edits) - res.differing
     return res
 
 
