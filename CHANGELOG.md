@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.60] - 2026-11-22
+
+### Changed
+- Development only: the ten slow tests, which read real saves or build a large one, are marked `slow`. `pytest -m "not slow"` runs the rest, over 1,750 tests, in about a minute. Plain `pytest` is still the full suite, and the pre-push hook runs it. A test that takes over 10 seconds without the mark now fails, naming itself, so the fast set stays fast. `python tests/which_slow.py` says which slow tests directly cover a change.
+
 ## [0.6.59] - 2026-11-22
 
 ### Fixed
@@ -1301,7 +1306,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.59...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.60...HEAD
+[0.6.60]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.59...v0.6.60
 [0.6.59]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.58...v0.6.59
 [0.6.58]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.57...v0.6.58
 [0.6.57]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.56...v0.6.57

@@ -369,6 +369,7 @@ def test_reference_counts_1_20():
     assert count("rites/database") == 152
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not OLD_GS.exists(), reason="extracted 1.8.1 gamestate not present (gitignored)")
 def test_reference_counts_1_8_1():
     data = OLD_GS.read_bytes()

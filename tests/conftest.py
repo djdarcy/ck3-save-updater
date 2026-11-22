@@ -2,6 +2,22 @@
 
 import pytest
 
+# a test, or its setup, that takes longer than this without @pytest.mark.slow fails, naming itself: an unmarked slow
+# test would quietly make the fast set (`pytest -m "not slow"`) slow again (the director's condition, 2026-11-22).
+# Mark it, and add it to tests/which_slow.py's table
+SLOW_LIMIT_S = 10.0
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    rep = outcome.get_result()
+    if (rep.when in ("setup", "call") and rep.passed and rep.duration > SLOW_LIMIT_S
+            and item.get_closest_marker("slow") is None):
+        rep.outcome = "failed"
+        rep.longrepr = (f"{item.nodeid}: its {rep.when} took {rep.duration:.1f} s, over {SLOW_LIMIT_S:.0f} s, without "
+                        "@pytest.mark.slow. Mark it slow and add it to tests/which_slow.py, or make it faster")
+
 
 @pytest.fixture(autouse=True)
 def hermetic_discovery(monkeypatch):

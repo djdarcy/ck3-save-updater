@@ -120,6 +120,7 @@ def _lookup_r11(d: bytes) -> int:
     return n + len(gs.child_at(d, [m.start(1) for m in re.finditer(rb'(?m)^\t*(type)=""', d)]))
 
 
+@pytest.mark.slow                                           # a 21 MB synthetic gamestate, timed best of three
 def test_the_globstar_patches_on_a_big_gamestate_match_and_keep_their_speed(capsys):
     body = big_gamestate()
     assert len(body) > 20 * 1024 * 1024

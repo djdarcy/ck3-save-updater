@@ -21,8 +21,9 @@ from ck3_save_migrator.district_lint import province_facts, stage_two_facts
 SAVES = Path(os.environ.get("USERPROFILE", "~")) / "Documents/Paradox Interactive/Crusader Kings III/save games"
 CAND, V17 = SAVES / "MIGRATE_TEST__1.21-phase2-update6__v19-candidate.ck3", SAVES / "MIGRATE_TEST__v17.ck3"
 GAME = Path(r"E:\SteamLibrary\steamapps\common\Crusader Kings III\game")
-pytestmark = pytest.mark.skipif(not (CAND.exists() and V17.exists() and GAME.is_dir()),
-                                reason="needs the v19 candidate, the v17 witness and the 1.21 game")
+pytestmark = [pytest.mark.skipif(not (CAND.exists() and V17.exists() and GAME.is_dir()),
+                                 reason="needs the v19 candidate, the v17 witness and the 1.21 game"),
+              pytest.mark.slow]                     # the founding campaign: out of the fast set
 
 
 @pytest.fixture(scope="module")

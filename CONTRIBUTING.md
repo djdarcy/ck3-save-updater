@@ -38,7 +38,7 @@ Name each tool or model, and what it did: wrote code, wrote tests, suggested a d
 
 At the least:
 - you read every changed line;
-- the full test suite passes (`python -m pytest -q`);
+- the full test suite passes (`python -m pytest -q`). While you work, `python -m pytest -q -m "not slow"` runs everything but the ten slow tests in about a minute. Those read real saves you may not have, and skip when they are missing;
 - every new test fails without your change, and passes with it. Show it once, by reverting the behaviour (not the function signature) and running the test.
 
 For a change to what the tool writes into a save, also:

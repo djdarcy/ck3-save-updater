@@ -80,6 +80,7 @@ REF_SAVE = Path(__file__).resolve().parents[1] / "private/data/originals/referen
 GAME = Path(r"E:\SteamLibrary\steamapps\common\Crusader Kings III\game")
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not (V19.exists() and REF_SAVE.exists() and GAME.is_dir()), reason="needs the v19 golden, the 1.21 reference and the game")
 def test_on_the_founding_campaign_every_culture_lists_what_a_fresh_game_lists():
     from ck3_save_migrator.savefile import read_save
@@ -113,6 +114,7 @@ OURS_1_20 = Path(os.environ.get("USERPROFILE", "~")) / "Documents/Paradox Intera
 REF_1_20 = Path(__file__).resolve().parents[1] / "private/data/originals/reference-1.20/ref_1_20_987_10_27.ck3"
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not (OURS_1_20.exists() and REF_1_20.exists() and GAME.is_dir()), reason="needs djdarcy's 1.20 re-save, the 1.20 reference and the game")
 def test_r49_on_the_founding_campaign_in_1_20_fills_the_three_innovations_1_8_never_listed():
     """ours-1.20 (djdarcy's 1.20 re-save of our output, read only) lacked Pole Vault on 228 cultures and Legacy of

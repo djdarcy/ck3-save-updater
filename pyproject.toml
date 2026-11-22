@@ -87,6 +87,9 @@ pythonpath = ["."]
 python_files = "test_*.py"
 python_functions = "test_*"
 python_classes = "Test*"
+# `pytest -m "not slow"` is the fast set run per commit (about a minute); plain `pytest`, which the pre-push hook
+# runs, is the full suite. tests/which_slow.py says which slow tests a change needs (djdarcy, 2026-11-22)
+markers = ["slow: takes over about 5 s (reads the founding campaign, or builds a big gamestate); left out of the fast set"]
 
 [tool.repokit-common]
 version-source = "ck3_save_migrator/_version.py"
