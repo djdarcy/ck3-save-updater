@@ -410,7 +410,8 @@ def make_plan(args, *, writes: bool = False, display_checks: bool = True):
                            face_changes=face_changes_arg(args),
                            use_record=not args.no_record, in_place=getattr(args, "in_place", False),
                            detect=not args.no_detect, progress=sp.update, display_checks=display_checks,
-                           dangerous=getattr(args, "dangerous", False), witness=getattr(args, "witness", None))
+                           dangerous=getattr(args, "dangerous", False), witness=getattr(args, "witness", None),
+                           source_reference=getattr(args, "source_reference", None))
 
 
 # this run's settings the output helpers read: --plain, and when main() started (the verdict's wall time)
@@ -1349,8 +1350,11 @@ def _patch_help(p, pack_id: str, rule=None) -> list[str]:
             "run": "a program run over the save"}[p.kind]
     out.append(f"  kind      : {kind}")
     needs = list(p.run["needs_help"].items()) if p.run else []
-    if p.id in _NEEDS_REFERENCE():
+    if "reference" in p.needs:
         needs.insert(0, ("reference", "a save written by the game's version at the save's date (--reference)"))
+    elif "reference_or_source" in p.needs:
+        needs.insert(0, ("reference", "a save written by the game's version at the save's date (--reference), or "
+                                      "the 1.20 reference the save was converted from (--source-reference)"))
     for name, text in needs:
         out.append(f"  needs     : {name}" + (f" -- {text}" if text else ""))
     if p.id in ("R14", "R15", "R16", "R17") and rule is not None:
@@ -1367,11 +1371,6 @@ def _patch_help(p, pack_id: str, rule=None) -> list[str]:
     else:
         out.append("  done when : none of its edits would change the save")
     return out
-
-
-def _NEEDS_REFERENCE():
-    from .plan import NEEDS_REFERENCE
-    return NEEDS_REFERENCE
 
 
 def _pack_help(pack, state: str, folder: str) -> list[str]:

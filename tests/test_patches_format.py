@@ -130,6 +130,14 @@ def test_a_badly_formed_script_is_refused(tmp_path):
     assert "field 'script'" in msg
 
 
+def test_a_patch_declares_its_needs_from_the_known_words_only(tmp_path):
+    assert load(tmp_path / "a", GOOD.replace('since = "1.20"', 'since = "1.20"\nneeds = ["reference", "witness"]')
+                ).needs == ("reference", "witness")
+    assert load(tmp_path / "b", GOOD).needs == ()
+    msg = refused(tmp_path / "c", GOOD.replace('since = "1.20"', 'since = "1.20"\nneeds = ["refrence"]'))
+    assert "field 'needs' takes reference, reference_or_source, witness, old_game, not 'refrence'" in msg
+
+
 def test_a_patch_with_edits_and_a_script_is_refused(tmp_path):
     msg = refused(tmp_path, GOOD.replace("[[edit]]", 'script = "m:f"\n\n[[edit]]'))
     assert "exactly one of" in msg

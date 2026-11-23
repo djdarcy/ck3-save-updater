@@ -5,5 +5,6 @@ title = "write the culture of each person the game cannot resolve one for (no cu
 since = "1.21<=v<1.22"
 default = true
 requires = []
+needs = ["reference_or_source"]
 tested = { origin = ["1.21.0"], target = ["1.21.0"] }
 script = "ck3_save_migrator.rules.repair_1_21:r51_cultures_without_a_head"

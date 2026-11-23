@@ -5,6 +5,7 @@ title = "add the duchies 1.21 added, with the counties a new 1.21 game puts in t
 since = "1.20<=v<1.21"
 default = true
 requires = []
+needs = ["reference"]
 tested = { origin = ["1.20.1.2"], target = ["1.21.0"] }
 script = "ck3_save_migrator.rules.to_1_21:r50_new_duchies"
 

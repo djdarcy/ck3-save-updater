@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.65] - 2026-11-22
+
+### Changed
+- What a built-in rule cannot run without (a reference save, your last save from before 1.21, the old game's map) is now written once, in the rule's own `patch.toml` as `needs = [...]`. Before, it was kept in separate lists inside the tool. `docs/writing-a-patch.md` describes the field. An unknown word in it is refused when the pack is read. Updated saves come out byte for byte as before.
+
+### Fixed
+- `status` and `update` no longer hold back the rule that repairs people left without a culture (R51) when you give `--source-reference` without `--reference`. That rule reads each person's culture from either save. Before, the plan skipped it as "needs a reference save" and could report a converted save as already current. `ck3update rule R51` now says it takes either one.
+
 ## [0.6.64] - 2026-11-22
 
 ### Changed
@@ -1326,7 +1334,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.64...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.65...HEAD
+[0.6.65]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.64...v0.6.65
 [0.6.64]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.63...v0.6.64
 [0.6.63]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.62...v0.6.63
 [0.6.62]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.61...v0.6.62

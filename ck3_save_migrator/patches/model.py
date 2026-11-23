@@ -57,6 +57,13 @@ class EditSpec:
     need_path: bool = False         # fail the patch when the path addresses no block at all
 
 
+# What a patch can declare it needs, at its top level (`needs = [...]`): a reference save (--reference); either that
+# or the 1.20 reference a converted save was made from (--source-reference); the player's last save before 1.21
+# (--witness); the old game's map (--old-game-dir, else the built-in table). A run patch's own variables stay in
+# run.needs.
+NEEDS = ("reference", "reference_or_source", "witness", "old_game")
+
+
 @dataclass(frozen=True)
 class Patch:
     id: str
@@ -65,6 +72,7 @@ class Patch:
     since: str
     default: bool
     requires: tuple[str, ...]
+    needs: tuple[str, ...]          # the inputs it cannot run without (NEEDS); the plan reads them
     tested: dict
     issue: str
     source: str                     # where it was read from, for messages
@@ -285,8 +293,8 @@ def load_patch(folder, *, from_disk: bool, context_fields: set[str]) -> Patch:
         raise PatchError(f"{where}: missing (every patch folder holds a patch.toml)")
     d = _read(entry, where)
     fmt = _format(d, where)
-    known = {"format", "id", "name", "title", "since", "default", "requires", "tested", "issue", "edit", "done",
-             "script", "run", "matched", "kind", "params", "help"}
+    known = {"format", "id", "name", "title", "since", "default", "requires", "needs", "tested", "issue", "edit",
+             "done", "script", "run", "matched", "kind", "params", "help"}
     extra = set(d) - known
     if extra:
         raise PatchError(f"{where}: unknown field '{sorted(extra)[0]}'")
@@ -318,10 +326,14 @@ def load_patch(folder, *, from_disk: bool, context_fields: set[str]) -> Patch:
         since=_need(d, "since", str, where, **({} if role == "fix" else {"default": ""})),
         default=_need(d, "default", bool, where, default=True),
         requires=tuple(_need(d, "requires", list, where, default=[])),
+        needs=tuple(_need(d, "needs", list, where, default=[])),
         tested=_need(d, "tested", dict, where, default={}), issue=_need(d, "issue", str, where, default=""),
         source=where, folder=folder, from_disk=from_disk, role=role, params=params, help=help_text)
     if not all(isinstance(r, str) for r in common["requires"]):
         raise PatchError(f"{where}: field 'requires' must be a list of patch ids")
+    bad = [n for n in common["needs"] if n not in NEEDS]
+    if bad:
+        raise PatchError(f"{where}: field 'needs' takes {', '.join(NEEDS)}, not {bad[0]!r}")
     if "script" in d:
         script = _need(d, "script", str, where)
         if _SCRIPT_MODULE.match(script) and not _SCRIPT_FILE.match(script):

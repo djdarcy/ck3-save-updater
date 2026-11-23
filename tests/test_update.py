@@ -686,8 +686,25 @@ def test_the_rules_the_plan_says_need_a_reference_do_nothing_without_one(tmp_pat
     from ck3_save_migrator.patches.pack import rules_from_pack
     res.update({r.id: r for r in run_rules(save, rules_from_pack("to_1_21"), RuleContext(reference=None))})
     res.update({r.id: r for r in run_rules(save, rules_from_pack("repair_1_21"), RuleContext(reference=None))})
-    for rid in PL.NEEDS_REFERENCE + PL.NEEDS_OLD_GAME:
+    # what each rule declares it needs (its patch.toml's `needs`): with no reference of either kind, it does nothing
+    from ck3_save_migrator.rules import REGISTRY
+    declared = {r.id: r.needs for r in REGISTRY + rules_from_pack("to_1_21") + rules_from_pack("repair_1_21")}
+    wants = [rid for rid, n in declared.items() if PL.wants_reference(n, False) or "old_game" in n]
+    assert {"R8", "R14", "R15", "R34", "R51", "R52"} <= set(wants) and len(wants) == 17, wants   # 16 + R15
+    for rid in wants:
         assert res[rid].edited == 0 and res[rid].extra.get("skipped"), rid
+
+
+def test_r51_wants_no_reference_when_the_source_reference_is_given():
+    # R51 places each person's culture from either reference (rules/repair_1_21.py), so the plan must not hold it
+    # back for want of --reference when --source-reference is given; every other rule's need is unchanged by it
+    from ck3_save_migrator.rules import REGISTRY
+    from ck3_save_migrator.patches.pack import rules_from_pack
+    declared = {r.id: r.needs for r in REGISTRY + rules_from_pack("to_1_21") + rules_from_pack("repair_1_21")}
+    assert declared["R51"] == ("reference_or_source",)
+    assert PL.wants_reference(declared["R51"], False) and not PL.wants_reference(declared["R51"], True)
+    changed = [rid for rid, n in declared.items() if PL.wants_reference(n, False) != PL.wants_reference(n, True)]
+    assert changed == ["R51"]
 
 
 # --------------------------------------------------------------------------- the span syntax

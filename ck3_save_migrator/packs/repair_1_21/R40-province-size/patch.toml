@@ -5,5 +5,6 @@ title = "raise the province sizes the game's 1.21 conversion left at the smalles
 since = "1.21<=v<1.22"
 default = true
 requires = []
+needs = ["reference"]
 tested = { origin = ["1.21.0"], target = ["1.21.0"] }
 script = "ck3_save_migrator.rules.repair_1_21:r40_province_size"

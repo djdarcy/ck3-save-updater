@@ -5,5 +5,6 @@ title = "write back the wonders the game's conversion dropped, read from your la
 since = "1.21<=v<1.22"
 default = true
 requires = []
+needs = ["witness"]
 tested = { origin = ["1.21.0"], target = ["1.21.0"] }
 script = "ck3_save_migrator.rules.repair_1_21:r35_wonders_from_witness"

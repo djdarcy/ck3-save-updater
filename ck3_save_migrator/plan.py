@@ -45,12 +45,14 @@ _SEED = re.compile(rb"(?m)^random_seed=(\d+)")
 _DATE = re.compile(rb"(?m)^\s*meta_date=\"?(-?\d+\.\d+\.\d+)\"?")
 _MOD = re.compile(rb'"(mod/[^"]+\.mod)"')
 
-# The built-in rules that do nothing without a reference save, and the one that needs the old game's map (the old
-# game folder, or the built-in table for the save's version line: deadtitles.old_map). Each
-# says so itself when it runs (its "skipped" note); the plan says so beforehand. A test checks the two agree.
-NEEDS_REFERENCE = ("R8", "R10", "R9", "R12", "R14", "R16", "R17", "R34", "R36", "R38", "R40", "R47", "R49", "R50", "R51", "R52")    # R34, R36: the roads come from it
-NEEDS_WITNESS = ("R35", "R36", "R37", "R44", "R45", "R46", "R42")   # repair_1_21 (phase two): only with the player's last 1.20 save
-NEEDS_OLD_GAME = ("R15",)
+# What a built-in rule cannot run without is declared once, in its patch.toml (`needs = [...]`, the words in
+# patches.model.NEEDS): a reference save, the old game's map (the old game folder, or the built-in table for the
+# save's version line: deadtitles.old_map), the player's last save before 1.21. Each rule says so itself when it
+# runs (its "skipped" note); the plan says so beforehand. A test checks the two agree.
+def wants_reference(needs, source_given: bool) -> bool:
+    """Whether a rule declaring ``needs`` wants a --reference on this run: "reference" always, and
+    "reference_or_source" (R51) only when no --source-reference was given."""
+    return "reference" in needs or ("reference_or_source" in needs and not source_given)
 NOT_KNOWABLE = "not knowable before running (update --dry-run runs the patches in memory and counts)"
 REFERENCE_STEPS = (
     "ck3update reference-mod --save \"{save}\" --out \"<the game's mod folder>\"",
@@ -700,7 +702,8 @@ def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str
                 detect: bool = False, progress=None, no_dna: bool = False,
                 portrait_mods: list[str] | None = None, old_portrait_mods: list[str] | None = None,
                 face_changes: list[str] | None = None, display_checks: bool = True,
-                dangerous: bool = False, witness: str | None = None) -> UpdatePlan:
+                dangerous: bool = False, witness: str | None = None,
+                source_reference: str | None = None) -> UpdatePlan:
     """The plan for updating ``save`` (see the module docstring). Refusals are collected in ``refusals`` (the
     caller exits 1); a bad option (an unknown rule, a broken pack) raises ValueError as ``migrate`` does.
 
@@ -733,6 +736,7 @@ def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str
     refusals: list[str] = []
     notes: list[str] = []
     fixes: dict = {}
+    source_given = source_reference not in (None, "")     # R51 runs on it alone (wants_reference)
     if game is None:
         refusals.append("no game install found")
         fixes["no game install found"] = {"fix": "give --game-dir \"<the game's 'game' folder>\""}
@@ -929,7 +933,7 @@ def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str
             reason, run = ("opt-in: not in --rules" if not r.default else "not selected by --rules"), False
         elif r.id in off and r.id not in named:
             reason, run = "turned off in your config (`ck3update enable` turns it back on)", False
-        elif r.id in NEEDS_OLD_GAME:
+        elif "old_game" in r.needs:
             # the old game's map, else the built-in table for the save's line (2026-11-07 19:52 DWP)
             from .deadtitles import old_map
             folder, source = old_map(old_game_dir, sv["version"])
@@ -939,7 +943,8 @@ def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str
                 map_notes[r.id] = f"{r.id}'s old map: {source}"          # said only if it still runs (below)
         steps.append(Step(r.id, r.name, shipped.id, run, reason))
         rules[r.id] = r
-        info[r.id] = {"needs_ref": r.id in NEEDS_REFERENCE, "patch": None, "requires": tuple(r.requires)}
+        info[r.id] = {"needs_ref": wants_reference(r.needs, source_given), "patch": None,
+                      "requires": tuple(r.requires)}
 
     def pack_info(p, may_run: bool, pvars: dict) -> dict:
         needs = p.run["needs"] if p.run else ()
@@ -961,9 +966,10 @@ def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str
                                            "turned off in your config (`ck3update enable` turns it back on)"
                                            if p.id in off and p.id not in later_named else
                                            "needs --witness (your last save from before 1.21; phase two)"
-                                           if p.id in NEEDS_WITNESS and not witness else "runs")
+                                           if "witness" in p.needs and not witness else "runs")
             own.append(Step(p.id, p.name, pk.id, reason == "runs", reason))
-            info[p.id] = {"needs_ref": p.id in NEEDS_REFERENCE, "patch": None, "requires": tuple(p.requires)}
+            info[p.id] = {"needs_ref": wants_reference(p.needs, source_given), "patch": None,
+                          "requires": tuple(p.requires)}
             if p.id in built:
                 rules[p.id] = built[p.id]
         extra.append((pk, own))

@@ -72,10 +72,11 @@ issue = ""
 - `since`: the game version that made the patch necessary, as text (it can be a range or a note: `"1.18.0 (map rework)"`).
 - `default`: whether the patch runs when its pack runs (`true` unless you say otherwise).
 - `requires`: ids of patches that must run with this one; a selection without them is refused, naming them.
+- `needs`: the inputs the patch cannot run without, from `reference` (a reference save, `--reference`), `reference_or_source` (that, or the 1.20 reference a converted save was made from, `--source-reference`), `witness` (your last save from before 1.21, `--witness`) and `old_game` (the old game's map). Any other word is refused. The built-in rules declare it, and `status` and `update` hold a rule back, saying why, when its input is missing. In a pack of your own the field is checked but not yet acted on; a program's inputs go in `run.needs`.
 - `tested`: the game versions you saw it work on. This is for information only: a patch never refuses a save because of its version.
 - `issue`: optional, a link to where the problem is discussed.
 
-`format`, `id`, `name`, `title` and `since` are required; `default` (true), `requires` (none), `tested` and `issue` are optional. The folder name `<id>-<name>` is a convention for people reading the pack; the tool reads the id and name from the file.
+`format`, `id`, `name`, `title` and `since` are required; `default` (true), `requires` (none), `needs` (none), `tested` and `issue` are optional. The folder name `<id>-<name>` is a convention for people reading the pack; the tool reads the id and name from the file.
 
 Then come the edits (or `script =`, or `[run]`).
 

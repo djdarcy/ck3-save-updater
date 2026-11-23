@@ -59,6 +59,8 @@ class Rule:
     # the rules whose ctx.state this one reads, and R8 for a rule that writes a faith or rite id (director
     # 2026-10-26 00:45, S1): a selection without them is refused before any work
     requires: tuple[str, ...] = ()
+    # the inputs it cannot run without, from its patch.toml's `needs` (patches.model.NEEDS); the plan reads them
+    needs: tuple[str, ...] = ()
 
     def result(self, **kw) -> RuleResult:
         return RuleResult(self.id, self.name, self.since, self.description, **kw)

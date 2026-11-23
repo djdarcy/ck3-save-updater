@@ -146,7 +146,8 @@ def rules_from_pack(source=None, *, allow_run: bool = False) -> list[Rule]:
             apply = _runner(p)
         else:
             apply = _declarative(p)
-        rules.append(Rule(p.id, p.name, p.since, p.title, apply, default=p.default, requires=p.requires))
+        rules.append(Rule(p.id, p.name, p.since, p.title, apply, default=p.default, requires=p.requires,
+                          needs=p.needs))
     return rules
 
 

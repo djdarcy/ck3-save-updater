@@ -5,5 +5,6 @@ title = "rename the save's dead and moved titles to their 1.20 successors where 
 since = "1.13 to 1.20 (titles the map rework removed or moved)"
 default = false
 requires = ["R14", "R16"]
+needs = ["old_game"]
 tested = { origin = ["1.8.1"], target = ["1.20.1.2"] }
 script = "ck3_save_migrator.rules.transplant_1_20:r15_dead_titles"
