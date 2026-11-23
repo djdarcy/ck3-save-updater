@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.72] - 2026-11-23
+
+### Changed
+- Development tools only: the two measurement scripts the next checks rely on now read titles through the tool's own title reader instead of a copy of it. They count new duchies, redrawn borders and realm land, and find baronies that change hands. Their output is unchanged on the same saves; the earlier copies stay as the record of the runs they made.
+
 ## [0.6.71] - 2026-11-23
 
 ### Added
@@ -1372,7 +1377,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.71...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.72...HEAD
+[0.6.72]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.71...v0.6.72
 [0.6.71]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.69...v0.6.70
 [0.6.69]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.68...v0.6.69
