@@ -153,14 +153,18 @@ def r14_new_titles(save: CK3Save, ctx, rule):
         tiers[ref_keys[i][0]] = tiers.get(ref_keys[i][0], 0) + 1
     # S4: the campaign counties a new duchy takes, as a fresh game has them; asked once (the `duchies` question)
     moving = t.newduchy_plan()
+    redrawn = t.redrawn_plan()                       # B4: counties whose duchy the current game redrew
     duchies = "none"
-    if moving:
+    if moving or redrawn:
         from ..choices import Asker
         asker = ctx.state.get("asker") or Asker()
         n_d = len(set(moving.values()))
+        also = (f"; and {len(redrawn)} counties into the duchy a fresh game puts them in, which your campaign already "
+                f"has" if redrawn else "")
         a = asker.ask("duchies", f"{len(moving)} counties into {n_d} duchies the current game added "
-                                 f"(each would otherwise have no counties of its own, or fewer than a fresh game)")
-        duchies = {"f": f"fix: {len(moving)} counties into {n_d} duchies", "l": "left as the campaign had them"}[a]
+                                 f"(each would otherwise have no counties of its own, or fewer than a fresh game){also}")
+        fix = f"fix: {len(moving)} counties into {n_d} duchies" + (f", {len(redrawn)} redrawn" if redrawn else "")
+        duchies = {"f": fix, "l": "left as the campaign had them"}[a]
         if a == "l":
             t.decline_new_duchies()
     return rule.result(matched=len(new) + len(provinces),

@@ -67,9 +67,15 @@ Some patches ask what you want where your old save and the new game disagree. Th
 - `k` (keep): keep the game's district and add nothing.
 - `r` (replace): put your old district back in place of the game's. It is offered only when the game's district holds nothing but its own building.
 
-`duchies` comes up once per update, when your save has counties in an old duchy that a newer game moved into a duchy of its own. Going to 1.20, those duchies are written but would be empty. Going to 1.21, the game's own conversion leaves the duchies 1.21 added out altogether. Either way, such a duchy gets no market in 1.21. Nobody is given the new duchy: it is created unheld, as in a new game. But its old duke's de jure claim no longer covers those counties. The answers are:
+`duchies` comes up once per update, when a newer game has split some of your counties off into a duchy of their own.
 
-- `f` (fix): move the counties into the duchies a new game puts them in. This is the default.
+By default the tool moves those counties into the new duchy, as a new game has them.
+
+If you answer "leave", your counties stay in their old duchy. Going to 1.20, the new duchy then exists with no counties in it. Going to 1.21, the game's own conversion never adds the duchies that 1.21 introduced, so they are absent from your save. In 1.21 a duchy needs counties to get a market, so either way that duchy has none.
+
+When the tool moves the counties, the new duchy is created unheld, as in a new game, unless one ruler in your realm held the old duchy and all of those counties. Then he gets it. The same question covers counties a new game puts in a different duchy your campaign already has. The answers are:
+
+- `f` (fix): move the counties into the duchies a new game puts them in. This is the default. The report names each county moved into a duchy your campaign already had. It also says when that duchy is held outside your realm.
 - `l` (leave): keep them where your campaign had them, as the game itself would. The new duchies stay empty.
 
 At a terminal the `resources` question is asked for each province. Answering `a` followed by a letter (`am`, `ak`, `ar`) gives that answer to every remaining province. Without a terminal, with `--no-ask`, or with `--dry-run`, every question takes its default and nothing is asked.

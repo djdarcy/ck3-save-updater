@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.76] - 2026-11-23
+
+### Changed
+- A county the current game puts in a different duchy your campaign already has now moves into that duchy, when you answer the `duchies` question with fix (the default). Before, such a county stayed where your campaign drew it. 1.21 itself redrew five counties this way (Canavese, Ingolstadt, Mantua, Parma and Tortona), so every 1.20 save has them, and the game's own conversion leaves them where they were. Saves made with older versions of this tool can have more. On the founding campaign's 1.20 save, 60 counties move, and afterwards none differs from a new 1.21 game's duchies. The report names each one, and says when the duchy it joins is held outside your realm. Answering "leave" changes nothing.
+
+### Fixed
+- Updating a save older than 1.20 straight to 1.21 could write a broken save. In 1.21's own step, the rule that adds 1.21's new duchies reused a plan made before the earlier step wrote, and could place its edits at the wrong positions. It had never run that far on such an update until this release gave it something to do. It now plans on the save it is given, and does nothing when the earlier step already did the work.
+
 ## [0.6.75] - 2026-11-23
 
 ### Added
@@ -1395,7 +1403,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.75...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.76...HEAD
+[0.6.76]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.75...v0.6.76
 [0.6.75]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.74...v0.6.75
 [0.6.74]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.73...v0.6.74
 [0.6.73]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.72...v0.6.73

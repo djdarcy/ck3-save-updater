@@ -118,6 +118,7 @@ class Report:
     orphans_reparented: list = field(default_factory=list)     # S3: "<title> -> <its 1.20 de jure parent>"
     counties_to_new_duchies: list = field(default_factory=list)  # S4: "<county> -> <the new duchy it joins>"
     duchy_holders: list = field(default_factory=list)            # B1: "<new duchy> -> <its old duke> (from ...)"
+    counties_redrawn: list = field(default_factory=list)         # B4: "<county>: <old duchy> -> <the fresh game's>"
     expansion_orders: list[str] = field(default_factory=list)  # holy orders added onto campaign land
     collisions: Counter = field(default_factory=Counter)       # space -> copied slots already used by the save
     leases_added: list[str] = field(default_factory=list)      # "<campaign title key> -> <order title key>"
@@ -147,6 +148,7 @@ class Report:
                 "orphans_reparented": self.orphans_reparented,
                 "counties_to_new_duchies": self.counties_to_new_duchies,
                 "duchy_holders": self.duchy_holders,
+                "counties_redrawn": self.counties_redrawn,
                 "collisions": sum(self.collisions.values()), "collisions_by_space": dict(self.collisions),
                 "expansion_content_added": {"holy_orders": self.expansion_orders, "leases": self.leases_added},
                 "seams": self.seams, "seam_parents": self.seam_parents,
@@ -1494,10 +1496,39 @@ class Transplant:
         self._ent["_newduchy"] = out
         return out
 
+    def redrawn_plan(self) -> dict[int, tuple[int, int]]:
+        """B4 (the S5 design's 7.1, as addendum A8 words it: one rule): a campaign county takes the fresh game's
+        duchy when that duchy exists in the save and differs from the county's own. save county id -> (save duchy
+        id, reference duchy id). It is ``newduchy_plan``'s other half: that one moves a county into a duchy the
+        transplant adds, this one into a duchy the campaign already has, which G10 had left as the campaign drew it.
+        An orphan (S3 gives it a parent) and a county with no de jure liege in the save are not moved. Predicted on
+        the founding campaign (the S5 design, M2): 6 on the 1.8 route; about 60 on the v17 1.20 save, 38 of them
+        steppe counties an older version of the tool left in their 1.20 duchies."""
+        if "_redrawn" in self._ent:
+            return self._ent["_redrawn"]
+        tm = self.tr.spaces["title"]
+        rv, sv = self.ref_titles(), self.save_titles()
+        orphans = self.orphan_plan()
+        out = {}
+        for s in sv.ids():
+            if not self.save_title_key(s).startswith("c_") or ("save", s) in orphans:
+                continue
+            r = self._ref_of(s)
+            p = rv.de_jure(r) if r is not None else None
+            if p is None or p not in tm.join:
+                continue
+            d, cur = tm.join[p], sv.de_jure(s)
+            if cur is not None and cur != d and self.save_title_key(d).startswith("d_"):
+                out[s] = (d, p)
+        self._ent["_redrawn"] = out
+        return out
+
     def decline_new_duchies(self) -> None:
-        """The player answered "leave" to the ``duchies`` question: no campaign county moves into a new duchy (S4).
-        Replaces R14's write into the private cache (X2)."""
+        """The player answered "leave" to the ``duchies`` question: no campaign county moves into a new duchy (S4),
+        nor into the fresh game's duchy when the campaign already has it (B4). Replaces R14's write into the private
+        cache (X2)."""
         self._ent["_newduchy"] = {}
+        self._ent["_redrawn"] = {}
         self._ent.pop("_title_moves", None)
         self._ent.pop("_moved_titles", None)
 
@@ -1512,7 +1543,8 @@ class Transplant:
         note's row 2). Each is (kind, save title, old save parent or None, new save parent or None, new parent).
         The new save parent is None when the new parent is a copied title, which lists the title itself (``keep``).
         The order is the one the child lists were always built in: S3 orphans by key, then 1c baronies, then S4
-        counties. ``keep``, ``_seams`` and ``_reparent`` read this list instead of the three plans each."""
+        counties; B4's redrawn counties (S7) come last. ``keep``, ``_seams`` and ``_reparent`` read this list instead
+        of the plans each."""
         if "_title_moves" in self._ent:
             return self._ent["_title_moves"]
         tm = self.tr.spaces["title"]
@@ -1528,6 +1560,11 @@ class Transplant:
             sv = self.save_titles()
             for s, p in sorted(newduchy.items()):
                 out.append(("S4", s, sv.de_jure(s), None, p))
+        redrawn = self.redrawn_plan()
+        if redrawn:
+            sv = self.save_titles()
+            for s, (d, p) in sorted(redrawn.items()):
+                out.append(("S7", s, sv.de_jure(s), d, p))
         self._ent["_title_moves"] = out
         self._ent["_moved_titles"] = {m[1] for m in out}
         return out
@@ -2058,6 +2095,26 @@ class Transplant:
             ep.add(gs.Edit(e.open + m.start(1), e.open + m.end(1), str(tmo.translate(p)).encode(), "transplant",
                            "S4 new-duchy de jure"))
             rep.counties_to_new_duchies.append(f"{self.save_title_key(s)} -> {self.title_keys().get(p, '')}")
+        # B4: a campaign county takes the fresh game's duchy where the campaign already has it (S7); the report marks
+        # each that moves into a duchy held outside the player's realm (the realm by holder: land.Land, E15)
+        s7 = [(s, old, d) for kind, s, old, d, _ in moves if kind == "S7"]
+        if s7:
+            from .land import Land
+            if not stitles:
+                stitles = dict(T.entries(self.save, TITLES))
+            realm, sv = Land(self.save).realm(), self.save_titles()
+            for s, old, d in s7:
+                e = stitles[s]
+                m = re.search(rb"\n\tde_jure_liege=(\d+)", self.save[e.open:min(e.close, e.open + 4096)])
+                if m is None:
+                    continue
+                ep.add(gs.Edit(e.open + m.start(1), e.open + m.end(1), str(d).encode(), "transplant",
+                               "S7 redrawn de jure"))
+                h = sv.holder(d)
+                outside = "; the duchy is held outside the realm" if h is not None and str(h).encode() not in realm \
+                    else ""
+                rep.counties_redrawn.append(f"{self.save_title_key(s)}: {self.save_title_key(old)} -> "
+                                            f"{self.save_title_key(d)}{outside}")
         self._name_mirror_cases(head)
         # campaign characters' entries, each edited once: contract lists, domains, court (1c and 1c-bis)
         ops: dict[int, dict] = defaultdict(lambda: {"vc_drop": set(), "vc_add": [], "dom_drop": set(),

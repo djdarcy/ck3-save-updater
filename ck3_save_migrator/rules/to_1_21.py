@@ -181,7 +181,12 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
         return rule.result(extra={"skipped": "needs a 1.21 reference save (the duchies come from it)"})
     if why := transplant_refusal(save, ctx):
         return rule.result(extra={"skipped": why})
-    t = transplant_of(save, ctx)
+    cached = ctx.state.get("transplant")
+    # the route's R14-R17 plan, made on the save before R17 wrote: its offsets point into older bytes, so R50 never
+    # edits with it (2026-11-23: with B4's redrawn counties in the stale plan, R50 spliced its edits at the old offsets
+    # into the route's output). Its reference side is unchanged, so it still says which duchies the save lacks
+    stale = cached is not None and cached.save is not save.gamestate
+    t = cached if stale else transplant_of(save, ctx)
     ref_keys = t.title_keys()
     save_keys = {k.decode() for k in TR.keyed(save.gamestate, TITLES)}
     want = set()
@@ -194,13 +199,29 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
         counties = [ref_keys.get(int(x), "") for x in (v.group(1).split() if v else [])]
         if lg and ref_keys.get(int(lg.group(1)), "") in save_keys and any(c in save_keys for c in counties):
             want.add(i)
-    if not want:
+    if stale:
+        if not want:
+            # R17 wrote this reference's new duchies and redrawn counties, or the player declined them (the duchies
+            # question is asked once): nothing is left, and no fresh plan is built (the route's speed, v0.4.31)
+            return rule.result(extra={"new_duchies": 0})
+        # something to do after all: plan afresh on this save. The route's plan goes back afterwards: R41 reads its
+        # down-shaper's copied provinces
+        del ctx.state["transplant"]
+        try:
+            t = transplant_of(save, ctx)
+        finally:
+            ctx.state["transplant"] = cached
+    redrawn = t.redrawn_plan()                       # B4: counties whose duchy 1.21 redrew, into one the save has
+    if not want and not redrawn:
         return rule.result(extra={"new_duchies": 0})
-    t.add("title", want, "R50")
+    if want:
+        t.add("title", want, "R50")
     moving = t.newduchy_plan()
     asker = ctx.state.get("asker") or Asker()
+    also = (f"; and {len(redrawn)} of your counties into the duchy a new 1.21 game puts them in, which your save "
+            f"already has" if redrawn else "")
     a = asker.ask("duchies", f"{len(want)} duchies 1.21 added, with {len(moving)} of your counties a new 1.21 game "
-                             f"puts in them (without them the game's conversion leaves those duchies out)")
+                             f"puts in them (without them the game's conversion leaves those duchies out){also}")
     names = sorted(ref_keys[i] for i in want)
     if a == "l":
         return rule.result(matched=len(want), extra={"new_duchies": names, "answer": "left: the game's conversion "
@@ -223,6 +244,7 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
                        extra={"new_duchies": names, "counties_to_new_duchies": rep["counties_to_new_duchies"],
                               "duchy_holders": rep["duchy_holders"], "baronies_moved": baronies_moved,
                               "reparent_left": rep["reparent_left"],      # B3: the land check reads it, as R17's
+                              "counties_redrawn": rep["counties_redrawn"],  # B4
                               "inserted": rep["inserted"]})
 
 

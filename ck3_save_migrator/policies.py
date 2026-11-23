@@ -41,6 +41,7 @@ POLICIES = (
            "game's district", "--auto resources=keep|minor|replace (mygame: replace, newgame: keep)"),
     Policy("new-duchies", "R50, R14", "counties still in an old duchy while a duchy the current game added has none",
            "a question", "fix: moved into the new duchy, as a fresh game has them; the duchy goes to the old duke "
-           "when he held the old duchy and all its counties in your realm (B1)",
+           "when he held the old duchy and all its counties in your realm (B1); a county a fresh game puts in another "
+           "duchy your save has moves there too (B4)",
            "--auto duchies=fix|leave (both poles leave them)"),
 )

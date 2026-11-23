@@ -44,6 +44,10 @@ COVERS = {
     "tests/test_gamestate.py": (
         "the gamestate reader's counts on the real 1.8.1 save",
         ("ck3_save_migrator/gamestate.py",)),
+    "tests/test_redrawn_borders.py": (
+        "the counties 1.21 redrew between existing duchies (B4): the fresh 1.20 game's five, the fresh 1.21 game's "
+        "none. Run it when Transplant.redrawn_plan changes (transplant.py itself is incidental: every rule reads it)",
+        ()),
 }
 SLOW_FILES = tuple(COVERS)
 # files that hold several behaviours: the change decides which slow test, if any, is direct

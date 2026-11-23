@@ -37,7 +37,7 @@ Where your save already has the same thing, the copy points at yours instead of 
 
 A match only redirects the reference's links to your object; nothing from the reference is written into it. People alive in 1.20's history but dead in your campaign stay exactly as your campaign has them. A ruler of 1.20's history whose land your campaign already holds comes in without land, at the court of the one who holds it. A copied title whose runtime name your campaign already uses is renumbered, so no name points at two titles. Links to things that are not brought along are removed rather than left pointing at nothing.
 
-Your campaign's own titles keep their structure. A new title is added under an existing one where 1.20's map puts it there, and nothing of your realm is given to a copied ruler. Titles left without a de jure parent, because the title above them in 1.8.1 is gone, get the parent 1.20's map gives them.
+Your campaign's own titles keep their structure, with one exception. A county the new map puts in a different duchy your campaign already has moves into that duchy, when you answer the `duchies` question with fix (the default). A new title is added under an existing one where 1.20's map puts it there, and nothing of your realm is given to a copied ruler. Titles left without a de jure parent, because the title above them in 1.8.1 is gone, get the parent 1.20's map gives them.
 
 The copied cultures, history dynasties and history houses are added to the game's start-of-game lists, and copied coats of arms keep their names; a name your campaign already has keeps your campaign's coat.
 
