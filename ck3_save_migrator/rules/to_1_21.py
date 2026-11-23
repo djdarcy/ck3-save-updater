@@ -16,13 +16,24 @@ from ..savefile import CK3Save, read_save
 _EMPTY_ROADS = b"roads={\n\tdatabase={\n\t}\n}\n"
 
 
-def r33_wonders(save: CK3Save, ctx, rule):
-    """Each holding's built wonder, great work and duchy-capital building, written as its 1.21 district."""
+# Three pairs of rules carry the same 1.20 buildings into 1.21 districts, once in each phase: R33, R41 and R48 read
+# the save's own buildings before the game converts it (phase one); R35, R42 and R45 read the witness, the player's
+# last 1.20 save, and write into a save the game already converted (phase two). Each pair has one body below, and
+# the source is its argument: ``witness`` None is phase one. What else differs between the phases follows from that,
+# and is said where it happens. The phase-two rules keep their date guard (repair_1_21._same_date) in front.
+
+def _no_districts(ctx) -> bool:
+    return ctx.game_dir is None or not (Path(ctx.game_dir) / "common" / "districts").is_dir()
+
+
+def carry_wonders_rule(save: CK3Save, ctx, rule, witness: bytes | None):
+    """R33 and R35: each holding's built wonder, great work and duchy-capital building, written as its 1.21 district,
+    from the save itself (``witness`` None) or from the witness."""
     from ..carry_1_21 import carry_wonders
     from ..host_rules import load
-    if ctx.game_dir is None or not (Path(ctx.game_dir) / "common" / "districts").is_dir():
+    if _no_districts(ctx):
         return rule.result(extra={"skipped": f"no 1.21 game data at {ctx.game_dir}"})
-    r = carry_wonders(save.gamestate, load(str(ctx.game_dir)))
+    r = carry_wonders(save.gamestate, load(str(ctx.game_dir)), witness=witness)
     if r.carried:
         save.set_gamestate(r.gamestate)
     return rule.result(matched=len(r.carried) + len(r.unmapped) + len(r.skipped), edited=len(r.carried),
@@ -31,66 +42,102 @@ def r33_wonders(save: CK3Save, ctx, rule):
                               "refused": sorted({b for _, b, _ in r.skipped})})
 
 
-def r41_districts(save: CK3Save, ctx, rule):
-    """The save's own regular buildings, written as 1.21 regular districts before the game converts it (phase one of
-    the built-state carry; the same rule body as R42, which works from the witness after the conversion)."""
+def carry_districts_rule(save: CK3Save, ctx, rule, witness: bytes | None):
+    """R41 and R42: the regular buildings, written as 1.21 regular districts where the game's rules allow them, from
+    the save itself before the conversion (``witness`` None) or from the witness into the districts the conversion left
+    empty; every building not written is named (open, refused, dropped)."""
     import collections
     import re
     from ..carry_1_21 import carry_districts, load_successors
     from ..district_lint import Facts, province_facts
     from ..host_rules import load
-    if ctx.game_dir is None or not (Path(ctx.game_dir) / "common" / "districts").is_dir():
+    if _no_districts(ctx):
         return rule.result(extra={"skipped": f"no 1.21 game data at {ctx.game_dir}"})
     host = load(str(ctx.game_dir))
     g = save.gamestate
-    # a 1.20 save has no province sizes yet; the conversion sets every province to size 1, two regular slots (R40
-    # raises sizes after the load, in phase two)
-    # and its county capitals are 1.21's (the map moved some: province 3204 lost its capital, and its walls with it)
-    facts = {k: Facts(v.place, 1) for k, v in province_facts(g, str(ctx.game_dir), capitals="game").items()}
-    r = carry_districts(g, host, g, facts, load_successors(), tier_policy="raise", insert=True)
+    before = witness is None
+    if before:
+        # a 1.20 save has no province sizes yet; the conversion sets every province to size 1, two regular slots (R40
+        # raises sizes after the load, in phase two)
+        # and its county capitals are 1.21's (the map moved some: province 3204 lost its capital, and its walls with
+        # it); the districts do not exist yet, so they are inserted
+        facts = {k: Facts(v.place, 1) for k, v in province_facts(g, str(ctx.game_dir), capitals="game").items()}
+        r = carry_districts(g, host, g, facts, load_successors(), tier_policy="raise", insert=True)
+    else:
+        # the converted save has its sizes and capitals, and the districts the conversion left empty. "raise": the
+        # district's primary goes to the level its buildings need (the recommended answer; djdarcy's choice between
+        # raise and cap is pending, HOLD 2026-11-19 13:49)
+        r = carry_districts(g, host, witness, province_facts(g, str(ctx.game_dir)), load_successors(),
+                            tier_policy="raise")
     if r.written:
         save.set_gamestate(r.gamestate)
-    # the route from an old save fed a 1.21 reference: provinces the transplant copied keep the reference's own
-    # districts, which the down-shaper stripped (R41 on the K7 route; 3,814 holdings on v17's chain)
-    from ..carry_1_21 import carry_reference_districts
-    t = ctx.state.get("transplant")
-    down = getattr(t, "down", None)
     copied = []
-    if down is not None and getattr(down, "copied", None):
-        g = save.gamestate
-        rc = carry_reference_districts(g, getattr(down, "ref", None) or t.ref, host, facts, down.copied)
-        copied = rc.written
-        if rc.written:
-            save.set_gamestate(rc.gamestate)
-        r.refused.extend(rc.refused)
-        r.dropped.extend(rc.dropped)
+    if before:
+        # the route from an old save fed a 1.21 reference: provinces the transplant copied keep the reference's own
+        # districts, which the down-shaper stripped (R41 on the K7 route; 3,814 holdings on v17's chain)
+        from ..carry_1_21 import carry_reference_districts
+        t = ctx.state.get("transplant")
+        down = getattr(t, "down", None)
+        if down is not None and getattr(down, "copied", None):
+            g = save.gamestate
+            rc = carry_reference_districts(g, getattr(down, "ref", None) or t.ref, host, facts, down.copied)
+            copied = rc.written
+            if rc.written:
+                save.set_gamestate(rc.gamestate)
+            r.refused.extend(rc.refused)
+            r.dropped.extend(rc.dropped)
     fam = lambda k: re.sub(r"_\d+$", "", k)   # noqa: E731
+    extra = {"districts": len(r.written), "buildings": sum(len(k) for _, _, k, _ in r.written)}
+    if before:
+        extra["copied_provinces_districts"] = len(copied)
+    extra.update({"open": dict(collections.Counter(fam(k) for _, k, _ in r.open).most_common()),
+                  "refused": dict(collections.Counter(fam(k) for _, k, _ in r.refused).most_common()),
+                  "dropped": dict(collections.Counter(w for _, _, w in r.dropped).most_common())})
     return rule.result(matched=len(r.written) + len(copied) + len(r.open) + len(r.refused) + len(r.dropped),
-                       edited=len(r.written) + len(copied),
-                       extra={"districts": len(r.written), "buildings": sum(len(k) for _, _, k, _ in r.written),
-                              "copied_provinces_districts": len(copied),
-                              "open": dict(collections.Counter(fam(k) for _, k, _ in r.open).most_common()),
-                              "refused": dict(collections.Counter(fam(k) for _, k, _ in r.refused).most_common()),
-                              "dropped": dict(collections.Counter(w for _, _, w in r.dropped).most_common())})
+                       edited=len(r.written) + len(copied), extra=extra)
+
+
+def carry_duchy_capitals_rule(save: CK3Save, ctx, rule, witness: bytes | None):
+    """R48 and R45: the duchy-capital buildings, written as 1.21 duchy-capital districts where the province may hold
+    one, from the save itself before the conversion (``witness`` None) or from the witness. The facts (holders, de
+    jure chain, governments, the province's culture) come from the save being written."""
+    from ..carry_1_21 import carry_duchy_capitals
+    from ..district_lint import province_facts, stage_two_facts
+    from ..host_rules import load
+    if _no_districts(ctx):
+        return rule.result(extra={"skipped": f"no 1.21 game data at {ctx.game_dir}"})
+    g, game = save.gamestate, str(ctx.game_dir)
+    before = witness is None
+    # before the conversion the county capitals are 1.21's (as in R41); after it, the save's own
+    facts = stage_two_facts(g, game, province_facts(g, game, capitals="game") if before else province_facts(g, game))
+    r = carry_duchy_capitals(g, load(game), g if before else witness, facts)
+    if r.written:
+        save.set_gamestate(r.gamestate)
+    written = [f"{p} {k} -> {d}" for p, k, d, _, _ in r.written]
+    named = [f"{p} {k}: {w}" for p, k, w in r.named]
+    if before:            # R48 has always reported its lists sorted and R45 in the carry's order; kept as they were
+        written, named = sorted(written), sorted(named)
+    return rule.result(matched=len(r.written) + len(r.named), edited=len(r.written),
+                       extra={"written": written, "named": named})
+
+
+def r33_wonders(save: CK3Save, ctx, rule):
+    """Each holding's built wonder, great work and duchy-capital building, written as its 1.21 district (the same
+    body as R35, which works from the witness after the conversion)."""
+    return carry_wonders_rule(save, ctx, rule, None)
+
+
+def r41_districts(save: CK3Save, ctx, rule):
+    """The save's own regular buildings, written as 1.21 regular districts before the game converts it (phase one of
+    the built-state carry; the same rule body as R42, which works from the witness after the conversion)."""
+    return carry_districts_rule(save, ctx, rule, None)
 
 
 def r48_duchy_capitals(save: CK3Save, ctx, rule):
     """The save's own duchy-capital buildings, written as 1.21 duchy-capital districts before the game converts it
     (S3's phase one, goal 2026-11-19__22-43-27; the same carry as R45, which works from the witness after the
     conversion). The facts come from the 1.20 save itself: holders, de jure chain, governments, the province's culture."""
-    from ..carry_1_21 import carry_duchy_capitals
-    from ..district_lint import province_facts, stage_two_facts
-    from ..host_rules import load
-    if ctx.game_dir is None or not (Path(ctx.game_dir) / "common" / "districts").is_dir():
-        return rule.result(extra={"skipped": f"no 1.21 game data at {ctx.game_dir}"})
-    g, game = save.gamestate, str(ctx.game_dir)
-    facts = stage_two_facts(g, game, province_facts(g, game, capitals="game"))
-    r = carry_duchy_capitals(g, load(game), g, facts)
-    if r.written:
-        save.set_gamestate(r.gamestate)
-    return rule.result(matched=len(r.written) + len(r.named), edited=len(r.written),
-                       extra={"written": sorted(f"{p} {k} -> {d}" for p, k, d, _, _ in r.written),
-                              "named": sorted(f"{p} {k}: {w}" for p, k, w in r.named)})
+    return carry_duchy_capitals_rule(save, ctx, rule, None)
 
 
 def r53_prosperity_rename(save: CK3Save, ctx, rule):

@@ -12,7 +12,6 @@ it reads only the save and the 1.21 reference, and fills only what the conversio
 from __future__ import annotations
 
 import collections
-import re
 from pathlib import Path
 
 from ..savefile import CK3Save, read_save
@@ -39,20 +38,13 @@ def _same_date(save: CK3Save, ctx) -> str | None:
 
 
 def r35_wonders_from_witness(save: CK3Save, ctx, rule):
-    """The witness's built wonders, written as 1.21 districts into a save the game converted."""
-    from ..carry_1_21 import carry_wonders
-    from ..host_rules import load
+    """The witness's built wonders, written as 1.21 districts into a save the game converted (R33's body,
+    to_1_21.carry_wonders_rule, with the witness as its source)."""
+    from .to_1_21 import carry_wonders_rule
     why = _same_date(save, ctx)
     if why:
         return rule.result(extra={"skipped": why})
-    if ctx.game_dir is None or not (Path(ctx.game_dir) / "common" / "districts").is_dir():
-        return rule.result(extra={"skipped": f"no 1.21 game data at {ctx.game_dir}"})
-    r = carry_wonders(save.gamestate, load(str(ctx.game_dir)), witness=_witness(ctx).gamestate)
-    if r.carried:
-        save.set_gamestate(r.gamestate)
-    return rule.result(matched=len(r.carried) + len(r.unmapped) + len(r.skipped), edited=len(r.carried),
-                       extra={"carried": len(r.carried), "unmapped": sorted({b for _, b, _ in r.unmapped}),
-                              "refused": sorted({b for _, b, _ in r.skipped})})
+    return carry_wonders_rule(save, ctx, rule, _witness(ctx).gamestate)
 
 
 def r44_holding_tiers_from_witness(save: CK3Save, ctx, rule):
@@ -75,29 +67,13 @@ def r44_holding_tiers_from_witness(save: CK3Save, ctx, rule):
 
 def r42_districts_from_witness(save: CK3Save, ctx, rule):
     """The witness's regular buildings, written into the regular districts the conversion left empty, legal by the
-    game's own gates; every building not written is named (open, refused, dropped)."""
-    from ..carry_1_21 import carry_districts, load_successors
-    from ..district_lint import province_facts
-    from ..host_rules import load
+    game's own gates; every building not written is named (open, refused, dropped). R41's body
+    (to_1_21.carry_districts_rule), with the witness as its source."""
+    from .to_1_21 import carry_districts_rule
     why = _same_date(save, ctx)
     if why:
         return rule.result(extra={"skipped": why})
-    if ctx.game_dir is None or not (Path(ctx.game_dir) / "common" / "districts").is_dir():
-        return rule.result(extra={"skipped": f"no 1.21 game data at {ctx.game_dir}"})
-    host = load(str(ctx.game_dir))
-    g = save.gamestate
-    # "raise": the district's primary goes to the level its buildings need (the recommended answer; djdarcy's choice
-    # between raise and cap is pending, HOLD 2026-11-19 13:49)
-    r = carry_districts(g, host, _witness(ctx).gamestate, province_facts(g, str(ctx.game_dir)), load_successors(),
-                        tier_policy="raise")
-    if r.written:
-        save.set_gamestate(r.gamestate)
-    fam = lambda k: re.sub(r"_\d+$", "", k)   # noqa: E731
-    return rule.result(matched=len(r.written) + len(r.open) + len(r.refused) + len(r.dropped), edited=len(r.written),
-                       extra={"districts": len(r.written), "buildings": sum(len(k) for _, _, k, _ in r.written),
-                              "open": dict(collections.Counter(fam(k) for _, k, _ in r.open).most_common()),
-                              "refused": dict(collections.Counter(fam(k) for _, k, _ in r.refused).most_common()),
-                              "dropped": dict(collections.Counter(w for _, _, w in r.dropped).most_common())})
+    return carry_districts_rule(save, ctx, rule, _witness(ctx).gamestate)
 
 
 def r37_baronies_from_witness(save: CK3Save, ctx, rule):
@@ -153,24 +129,14 @@ def r45_duchy_capitals_from_witness(save: CK3Save, ctx, rule):
     1.20's 17 families under the same key, in districts a province may hold where its barony is the duchy's capital
     barony and the county's holder holds the duchy. Written only where every gate the save answers holds (the district
     enabled, its own building and the old one legal); the rest are named. On the founding campaign: 7 written, the 2 tax
-    assessors named (1.21 has no tax assessor). --rules -R45 leaves it out.
+    assessors named (1.21 has no tax assessor). --rules -R45 leaves it out. R48's body
+    (to_1_21.carry_duchy_capitals_rule), with the witness as its source.
     """
-    from ..carry_1_21 import carry_duchy_capitals
-    from ..district_lint import province_facts, stage_two_facts
-    from ..host_rules import load
+    from .to_1_21 import carry_duchy_capitals_rule
     why = _same_date(save, ctx)
     if why:
         return rule.result(extra={"skipped": why})
-    if ctx.game_dir is None or not (Path(ctx.game_dir) / "common" / "districts").is_dir():
-        return rule.result(extra={"skipped": f"no 1.21 game data at {ctx.game_dir}"})
-    g = save.gamestate
-    facts = stage_two_facts(g, str(ctx.game_dir), province_facts(g, str(ctx.game_dir)))
-    r = carry_duchy_capitals(g, load(str(ctx.game_dir)), _witness(ctx).gamestate, facts)
-    if r.written:
-        save.set_gamestate(r.gamestate)
-    return rule.result(matched=len(r.written) + len(r.named), edited=len(r.written),
-                       extra={"written": [f"{p} {k} -> {d}" for p, k, d, _, _ in r.written],
-                              "named": [f"{p} {k}: {w}" for p, k, w in r.named]})
+    return carry_duchy_capitals_rule(save, ctx, rule, _witness(ctx).gamestate)
 
 
 def r46_resource_districts_from_witness(save: CK3Save, ctx, rule):

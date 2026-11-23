@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.66] - 2026-11-22
+
+### Changed
+- The rules that carry 1.20 buildings into 1.21 districts come in pairs: one runs before the game converts the save, the other repairs a save the game already converted, from your last 1.20 save (`--witness`). Each pair (wonders R33 and R35, regular districts R41 and R42, duchy capitals R48 and R45) now shares one body, with the save the buildings are read from as its argument. A fix to one now reaches both. Updated saves come out byte for byte as before, with and without `--witness`.
+
 ## [0.6.65] - 2026-11-22
 
 ### Changed
@@ -1334,7 +1339,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.65...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.66...HEAD
+[0.6.66]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.65...v0.6.66
 [0.6.65]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.64...v0.6.65
 [0.6.64]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.63...v0.6.64
 [0.6.63]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.62...v0.6.63
