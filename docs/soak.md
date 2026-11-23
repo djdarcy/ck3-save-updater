@@ -23,8 +23,8 @@ ck3update soak "My_Old_Campaign.migrated.ck3" --minutes 30 --speed 3 --mods mod/
 
 ## What it does
 
-1. **It refuses to start** if another soak is running (a lock file in the tool's cache folder), if the game is already running, if the save's staging name (below) is taken by a different file, or if a mod you named has no descriptor. A refused soak changes nothing.
-2. **It backs up your autosaves.** Every `autosave*.ck3` in your save folder is copied into the run folder with its checksum. A long run makes the game write its yearly autosave, which would otherwise replace yours.
+1. **It refuses to start** if another soak is running (it holds a lock on a file in the tool's cache folder; the lock goes with the process, so a soak that crashed does not block the next one), if the game is already running, if the save's staging name (below) is taken by a different file, or if a mod you named has no descriptor. A refused soak changes nothing.
+2. **It backs up your autosaves.** Every `autosave*.ck3` in your save folder is checksummed and kept in `autosave-guard-store`, beside the run folders. Each different autosave is stored once, so repeated runs on the same autosaves add nothing. The run folder's `autosave-guard/MANIFEST.json` lists each file, its checksum and where its copy is. A long run makes the game write its yearly autosave, which would otherwise replace yours.
 3. **It backs up `dlc_load.json`**, the file that says which mods the game loads. With `--mods` it then lists exactly those mods in it for this run.
 4. **It stages the save.** The save is copied into your save folder as `MIGRATE_TEST__<name>.ck3`, so the game can load it, and the game is started with `-debug_mode -loadsave=MIGRATE_TEST__<name>.ck3`.
 5. **It runs the game.** It watches the game's logs. Once the game is in game, it presses space (to unpause) and the speed key. If the date in the corner stops moving, it presses space once; the game pauses itself for some messages.

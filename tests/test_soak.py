@@ -146,7 +146,17 @@ def assert_put_back(world):
     assert (games / "My_Campaign.ck3").read_bytes() == b"a save the soak must not touch"
     assert not list(games.glob("MIGRATE_TEST__*"))
     assert (world["docs"] / "dlc_load.json").read_bytes() == DLC
-    assert not (world["base"] / "soak.lock").exists()
+    assert lock_is_free(world)
+
+
+def lock_is_free(world) -> bool:
+    """The soak's lock can be taken at once: released, whether or not its file is still there."""
+    from dazzle_filekit.locking import LockTimeoutError, exclusive_lock
+    try:
+        with exclusive_lock(world["base"] / "soak.lock", timeout=0):
+            return True
+    except LockTimeoutError:
+        return False
 
 
 # --------------------------------------------------------------------------- runs
@@ -251,16 +261,27 @@ def refused(world, match, **kw):
 
 
 def test_a_second_soak_is_refused_while_one_holds_the_lock(world):
+    from dazzle_filekit.locking import exclusive_lock
+    with exclusive_lock(world["base"] / "soak.lock", timeout=0):     # another soak, holding it
+        refused(world, "another soak is running")
+        assert not lock_is_free(world)                                 # theirs, still held
+    assert lock_is_free(world)
+
+
+def test_a_lock_file_left_by_a_crashed_soak_does_not_block_the_next(world, monkeypatch):
+    # the old lock was a file made with O_EXCL: a crash left it, and every later soak was refused until someone
+    # deleted it by hand. An operating-system lock dies with its process, so a file alone means nothing
     world["base"].mkdir()
     (world["base"] / "soak.lock").write_text("123\n", encoding="utf-8")
-    refused(world, "another soak is running")
-    assert (world["base"] / "soak.lock").read_text(encoding="utf-8") == "123\n"     # someone else's lock kept
+    monkeypatch.setattr(sk, "game_running", lambda: True)              # the first check after the lock
+    refused(world, "already running")
+    assert lock_is_free(world)
 
 
 def test_a_running_game_is_refused_and_the_lock_released(world, monkeypatch):
     monkeypatch.setattr(sk, "game_running", lambda: True)
     refused(world, "already running")
-    assert not (world["base"] / "soak.lock").exists()
+    assert lock_is_free(world)
 
 
 def test_a_different_file_in_the_staging_name_is_refused(world):
@@ -279,6 +300,27 @@ def test_a_missing_game_is_refused(world):
 
 def test_a_bad_speed_is_refused(world):
     refused(world, "--speed is 1 to 5", speed=9)
+
+
+# --------------------------------------------------------------------------- the documents folder, where Windows has it
+def test_the_default_documents_folder_follows_a_redirected_documents_folder(tmp_path, monkeypatch):
+    # a OneDrive profile moves Documents; the game keeps its folder there, and so must the harness that guards it
+    from ck3_save_migrator import discover
+    moved = tmp_path / "OneDrive" / "Documents"
+    monkeypatch.setattr(discover.sys, "platform", "win32")
+    monkeypatch.setattr(discover, "documents_dir", lambda: moved)
+    assert sk.default_docs() == moved / "Paradox Interactive" / "Crusader Kings III"
+
+
+def test_no_documents_folder_is_refused_before_anything_changes(world, monkeypatch):
+    from ck3_save_migrator import discover
+    monkeypatch.setattr(discover.sys, "platform", "win32")
+    monkeypatch.setattr(discover, "documents_dir", lambda: None)
+    before = snapshot(world["docs"])
+    with pytest.raises(sk.SoakRefused, match="name it with --docs"):
+        sk.soak(world["save"], install=world["install"], say=lambda m: None)
+    assert snapshot(world["docs"]) == before
+    assert not world["base"].exists() or not any(world["base"].iterdir())
 
 
 # --------------------------------------------------------------------------- the command line

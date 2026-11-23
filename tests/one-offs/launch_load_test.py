@@ -266,13 +266,15 @@ def main(run_name: str, args: list[str]) -> int:
     crashes_before = {p.name for p in CRASHES.iterdir()} if CRASHES.exists() else set()
     saves_dir = DOCS / "save games"
     guarded: dict[str, str] = {}
+    # each autosave's content kept once, in the store beside the runs (djdarcy 2026-11-22: "NEW backups when the SHAs
+    # don't match"); the run's guard folder holds a MANIFEST.json naming each file and its store copy
+    store = PROJECT / "private" / "data" / "autosave-guard-store"
     if guard:
-        import hashlib
-        (run / "autosave-guard").mkdir()
-        for f in saves_dir.glob("autosave*.ck3"):
-            shutil.copy2(f, run / "autosave-guard" / f.name)
-            guarded[f.name] = hashlib.sha256(f.read_bytes()).hexdigest()
-        note(f"autosave guard: {len(guarded)} file(s) copied and hashed")
+        if str(PROJECT) not in sys.path:
+            sys.path.insert(0, str(PROJECT))                     # run with python -I: the package from the project
+        from ck3_save_migrator import guard_store
+        guarded = guard_store.take(saves_dir, run / "autosave-guard", store)
+        note(f"autosave guard: {len(guarded)} file(s) hashed, contents in {store}")
     # a wedged GPU driver makes ck3.exe die at "Failed creating DX11 device" before touching any save
     probe = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("d3d11_probe.py"))],
                            capture_output=True, text=True)
@@ -535,7 +537,8 @@ def main(run_name: str, args: list[str]) -> int:
                 time.sleep(2)
             if proc.poll() is None:
                 note(f"autosave guard: NOT RESTORED -- the game is still running; ask djdarcy to close ck3.exe "
-                     f"(pid {proc.pid}), then restore autosave*.ck3 from {run / 'autosave-guard'}")
+                     f"(pid {proc.pid}), then restore autosave*.ck3 with tests/one-offs/thinking/"
+                     f"e10_restore_autosaves.py {run} \"{saves_dir}\" (it reads the guard's manifest and the store)")
                 guard = False
         if guard:
             import hashlib
@@ -547,18 +550,18 @@ def main(run_name: str, args: list[str]) -> int:
                     note(f"autosave guard: new {f.name} moved to the run folder")
                 elif h != guarded[f.name]:
                     shutil.copy2(f, run / f"soak__{f.name}")            # keep the game's version too
-                    shutil.copy2(run / "autosave-guard" / f.name, f)    # and restore the user's
+                    guard_store.restore(guard_store.stored(store, guarded[f.name]), guarded[f.name], f)   # the user's
                     note(f"autosave guard: {f.name} changed; the game's copy kept as soak__{f.name}, the user's restored")
             # a guarded file the game renamed away (it rotates autosave -> _1 -> _2) is gone, not changed: put the
             # user's back too (2026-11-04: a batch of runs lost autosave.ck3 and autosave_2.ck3 this way)
             for name in guarded:
                 if not (saves_dir / name).exists():
-                    shutil.copy2(run / "autosave-guard" / name, saves_dir / name)
+                    guard_store.restore(guard_store.stored(store, guarded[name]), guarded[name], saves_dir / name)
                     note(f"autosave guard: {name} had vanished; the user's restored")
             for name, h in guarded.items():
                 cur = saves_dir / name
                 ok = cur.exists() and hashlib.sha256(cur.read_bytes()).hexdigest() == h
-                note(f"autosave guard: {name} {'verified' if ok else 'NOT VERIFIED -- restore from ' + str(run / 'autosave-guard')}")
+                note(f"autosave guard: {name} {'verified' if ok else 'NOT VERIFIED -- restore from ' + str(guard_store.stored(store, h))}")
         timeline.close()
         print(f"run folder: {run}")
     return 0 if rc in (None, 0) else 1

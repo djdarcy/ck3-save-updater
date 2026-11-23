@@ -4,36 +4,36 @@ autosave.ck3, _1 and _2 at 18:57-19:01). Does what the launcher's guard does on 
 in the run folder as soak__<name>, the player's original is restored, and each is verified by sha256. Copies only;
 nothing is deleted.
 
+Since 2026-11-22 a guard folder holds a MANIFEST.json and each content is kept once in the store
+(ck3_save_migrator.guard_store); this reads the manifest, or an older guard folder's own copies, and restores each
+through guard_store.restore, which checks the copy's sha256 before writing.
+
 Usage: python -I tests/one-offs/thinking/e10_restore_autosaves.py <run folder> <save games folder>
 """
-import hashlib
 import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))          # python -I: the package from the project
+from ck3_save_migrator import guard_store                               # noqa: E402
 
-def sha(p: Path) -> str:
-    h = hashlib.sha256()
-    with p.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+sha = guard_store.sha256
 
 
 def main(run, saves):
     guard, live = Path(run) / "autosave-guard", Path(saves)
-    for g in sorted(guard.glob("autosave*.ck3")):
-        cur = live / g.name
-        if cur.exists() and sha(cur) == sha(g):
-            print(f"{g.name}: already the player's (unchanged)")
+    for name, (h, source) in sorted(guard_store.read(guard).items()):
+        cur = live / name
+        if cur.exists() and sha(cur) == h:
+            print(f"{name}: already the player's (unchanged)")
             continue
-        if cur.exists():
-            kept = Path(run) / f"soak__{g.name}"
-            shutil.copy2(cur, kept)
-            assert sha(kept) == sha(cur), f"{g.name}: the kept copy differs"
-        shutil.copy2(g, cur)
-        ok = sha(cur) == sha(g)
-        print(f"{g.name}: the game's copy kept as soak__{g.name}; the player's restored; sha256 match {ok}")
+        kept = cur.exists()
+        if kept:
+            shutil.copy2(cur, Path(run) / f"soak__{name}")
+            assert sha(Path(run) / f"soak__{name}") == sha(cur), f"{name}: the kept copy differs"
+        ok = guard_store.restore(source, h, cur)
+        print(f"{name}: {'the game copy kept as soak__' + name + '; ' if kept else ''}the player's restored from "
+              f"{source}; sha256 match {ok}")
         assert ok
 
 

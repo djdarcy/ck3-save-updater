@@ -1822,8 +1822,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("save", help=SAVE_HELP)
     p.add_argument("--game", help="the CK3 install folder, the one holding 'binaries' and 'game' (default: the "
                                   "newest install found, as 'inspect' lists them)")
-    p.add_argument("--docs", help="the game's documents folder (default: ~/Documents/Paradox Interactive/"
-                                  "Crusader Kings III)")
+    p.add_argument("--docs", help="the game's documents folder (default: Paradox Interactive/Crusader Kings III in "
+                                  "your Documents folder, wherever Windows has it, OneDrive included)")
     p.add_argument("--minutes", type=float, default=10, help="how long the game runs once it is in game (default 10)")
     p.add_argument("--exit-after", type=int, metavar="SECONDS",
                    help="the same in seconds; overrides --minutes")

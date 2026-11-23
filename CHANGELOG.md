@@ -4,6 +4,16 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.68] - 2026-11-22
+
+### Changed
+- `soak` keeps each of your autosaves once, in `autosave-guard-store` beside its run folders, instead of copying all of them into every run. Each run's `autosave-guard` folder now holds a `MANIFEST.json` naming each file, its checksum and its stored copy. Putting an autosave back reads the stored copy and checks its checksum before writing. It writes through a temporary file, checks that file too, and only then replaces your autosave, with its original timestamps. Repeated runs on the same autosaves no longer use most of a gigabyte each. `docs/soak.md` describes it.
+- The hashing, the atomic writes and the lock come from `dazzle-filekit`, which now needs version 0.5.3 or later.
+
+### Fixed
+- `soak` finds the game's documents folder where Windows keeps it, including a Documents folder moved to OneDrive. Before, it assumed your user folder's `Documents`, which on a moved profile is not where the game's saves are. If it cannot find the folder, it stops before changing anything and asks for `--docs`.
+- A soak that crashed no longer blocks the next one. Its lock is now one the operating system releases when the process ends; before, a leftover lock file refused every later soak until someone deleted it.
+
 ## [0.6.67] - 2026-11-22
 
 ### Changed
@@ -1344,7 +1354,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.67...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.68...HEAD
+[0.6.68]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.67...v0.6.68
 [0.6.67]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.66...v0.6.67
 [0.6.66]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.65...v0.6.66
 [0.6.65]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.64...v0.6.65

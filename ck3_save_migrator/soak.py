@@ -40,6 +40,10 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from dazzle_filekit.locking import LockTimeoutError, exclusive_lock
+
+from . import guard_store
+
 STAGED_PREFIX = "MIGRATE_TEST__"
 LOAD_TIMEOUT = 15 * 60          # seconds to reach 'In Game' before the run is called "did not load"
 KEYS_DELAY = 8                  # seconds after 'In Game' before the keys (the harness's wait)
@@ -249,8 +253,11 @@ class Result:
         return self.outcome == "clean exit" and all(ok for _, ok in self.checks)
 
 
-def default_docs() -> Path:
-    return Path.home() / "Documents" / "Paradox Interactive" / "Crusader Kings III"
+def default_docs() -> Path | None:
+    """The game's documents folder, where the game itself keeps it: on Windows the Documents folder the profile points
+    at, which may be redirected (to OneDrive, say), not always ``~/Documents``. None when it cannot be found."""
+    from .discover import game_documents_dir
+    return game_documents_dir()
 
 
 def default_base() -> Path:
@@ -289,6 +296,8 @@ def soak(save: Path, *, install: Path, docs: Path | None = None, base: Path | No
          exit_after: int = 600, speed: int = 5, mods: list[str] | None = None, say=print) -> Result:
     """Run the soak; see the module docstring. Raises SoakRefused before changing anything when it cannot start."""
     docs = docs or default_docs()
+    if docs is None:
+        raise SoakRefused("cannot find the game's documents folder; name it with --docs")
     base = base or default_base()
     save = Path(save)
     if not save.is_file():
@@ -306,19 +315,20 @@ def soak(save: Path, *, install: Path, docs: Path | None = None, base: Path | No
     if staged.exists() and staged.read_bytes() != save.read_bytes():
         raise SoakRefused(f"{staged} exists and is not this save; not overwriting it")
     base.mkdir(parents=True, exist_ok=True)
+    # an operating-system lock (dazzle-filekit), released when this process ends however it ends, so a crashed soak
+    # leaves nothing to delete by hand; the lock file itself stays, as a lock file should
     lock = base / "soak.lock"
+    held = exclusive_lock(lock, timeout=0)
     try:
-        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        raise SoakRefused(f"another soak is running (lock {lock}; delete it if none is)") from None
-    with os.fdopen(fd, "w") as f:
-        f.write(f"{os.getpid()}\n")
+        held.__enter__()
+    except LockTimeoutError:
+        raise SoakRefused(f"another soak is running (it holds {lock})") from None
     try:
         if game_running():
             raise SoakRefused("the game is already running; close it first")
         return _run(save, exe, docs, saves_dir, staged, base, run_dir, exit_after, speed, mods, say)
     finally:
-        lock.unlink(missing_ok=True)
+        held.__exit__(None, None, None)
 
 
 def _run(save, exe, docs, saves_dir, staged, base, run_dir, exit_after, speed, mods, say) -> Result:
@@ -334,15 +344,16 @@ def _run(save, exe, docs, saves_dir, staged, base, run_dir, exit_after, speed, m
         timeline.flush()
         say(msg)
 
-    # 1. backups: every autosave, and dlc_load.json (or the fact that there is none)
-    guarded = {}
-    for f in sorted(saves_dir.glob("autosave*.ck3")):
-        shutil.copy2(f, run / "autosave-guard" / f.name)
-        guarded[f.name] = _sha(f)
-        if _sha(run / "autosave-guard" / f.name) != guarded[f.name]:
-            timeline.close()
-            raise SoakRefused(f"the backup of {f.name} did not verify; nothing changed")
-    note(f"autosave guard: {len(guarded)} file(s) backed up and hashed in {run / 'autosave-guard'}")
+    # 1. backups: every autosave (each content kept once, in the store beside the runs), and dlc_load.json (or the
+    # fact that there is none)
+    store = base / "autosave-guard-store"
+    try:
+        guarded = guard_store.take(saves_dir, run / "autosave-guard", store)
+    except guard_store.GuardError as e:
+        timeline.close()
+        raise SoakRefused(f"{e}; nothing changed") from None
+    note(f"autosave guard: {len(guarded)} file(s) hashed, their contents in {store} "
+         f"(listed in {run / 'autosave-guard' / guard_store.MANIFEST})")
     dlc = docs / "dlc_load.json"
     dlc_before = dlc.read_bytes() if dlc.is_file() else None
     if dlc_before is not None:
@@ -390,13 +401,13 @@ def _run(save, exe, docs, saves_dir, staged, base, run_dir, exit_after, speed, m
                 note(f"autosave guard: the game's new {f.name} moved to the run folder")
             elif _sha(f) != guarded[f.name]:
                 shutil.copy2(f, run / f"soak__{f.name}")
-                shutil.copy2(run / "autosave-guard" / f.name, f)
+                guard_store.restore(guard_store.stored(store, guarded[f.name]), guarded[f.name], f)
                 note(f"autosave guard: {f.name} changed; the game's copy kept as soak__{f.name}, yours restored")
         for name, h in guarded.items():
             cur = saves_dir / name
             ok = cur.exists() and _sha(cur) == h
             res.checks.append((f"autosave {name}", ok))
-            note(f"autosave guard: {name} {'verified' if ok else 'NOT VERIFIED: restore it from ' + str(run / 'autosave-guard')}")
+            note(f"autosave guard: {name} {'verified' if ok else 'NOT VERIFIED: restore it from ' + str(guard_store.stored(store, h))}")
         if created_stage and staged.exists():
             staged.unlink()
             note(f"removed the staged {staged.name}")
