@@ -210,7 +210,7 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
     rep = t.report.as_dict()
     return rule.result(matched=len(want), edited=len(ep.edits),
                        extra={"new_duchies": names, "counties_to_new_duchies": rep["counties_to_new_duchies"],
-                              "inserted": rep["inserted"]})
+                              "duchy_holders": rep["duchy_holders"], "inserted": rep["inserted"]})
 
 
 def r34_roads(save: CK3Save, ctx, rule):

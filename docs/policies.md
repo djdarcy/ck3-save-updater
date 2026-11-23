@@ -12,7 +12,7 @@ The questions the tool can ask you are read along the same line. `--auto all=myg
 | title-type | R38 | a title type the game's conversion left empty | the new game | what decides that type in a fresh 1.21 game | no |
 | province-size | R40 | a province's size | the larger | a fresh 1.21 game's size where it is larger; never lowered | no |
 | resource-district | R46 | a province whose old resource building has a district, while the game placed another one in its slot | a question | minor: the old building as a small one inside the game's district | `--auto resources=keep\|minor\|replace` (mygame: replace, newgame: keep) |
-| new-duchies | R50, R14 | counties still in an old duchy while a duchy the current game added has none | a question | fix: moved into the new duchy, as a fresh game has them | `--auto duchies=fix\|leave` (both preferences leave them) |
+| new-duchies | R50, R14 | counties still in an old duchy while a duchy the current game added has none | a question | fix: moved into the new duchy, as a fresh game has them; the duchy goes to the old duke when he held the old duchy and all its counties in your realm | `--auto duchies=fix\|leave` (both preferences leave them) |
 
 ## Where they disagree
 

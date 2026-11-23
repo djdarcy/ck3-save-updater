@@ -117,6 +117,7 @@ class Report:
     kept_skipped: list = field(default_factory=list)           # successors not given (not carried, settled, contested)
     orphans_reparented: list = field(default_factory=list)     # S3: "<title> -> <its 1.20 de jure parent>"
     counties_to_new_duchies: list = field(default_factory=list)  # S4: "<county> -> <the new duchy it joins>"
+    duchy_holders: list = field(default_factory=list)            # B1: "<new duchy> -> <its old duke> (from ...)"
     expansion_orders: list[str] = field(default_factory=list)  # holy orders added onto campaign land
     collisions: Counter = field(default_factory=Counter)       # space -> copied slots already used by the save
     leases_added: list[str] = field(default_factory=list)      # "<campaign title key> -> <order title key>"
@@ -145,6 +146,7 @@ class Report:
                 "attach_skipped": self.attach_skipped, "contracts_created": self.contracts_created,
                 "orphans_reparented": self.orphans_reparented,
                 "counties_to_new_duchies": self.counties_to_new_duchies,
+                "duchy_holders": self.duchy_holders,
                 "collisions": sum(self.collisions.values()), "collisions_by_space": dict(self.collisions),
                 "expansion_content_added": {"holy_orders": self.expansion_orders, "leases": self.leases_added},
                 "seams": self.seams, "seam_parents": self.seam_parents,
@@ -269,6 +271,7 @@ WINDOW_PLANNERS = 4096
 WINDOW_CAPITAL_CHECK = 2048
 WINDOW_WHOLE = None
 _VIEW_WINDOW = WINDOW_PLANNERS
+_MAX_DUCHIES = 2        # the game's MAX_DUCHIES_BEFORE_PENALTY (common/defines/00_defines.txt), for a king or above
 # the sections the transplant reads from a real save and from the reference; a save read from a file must have them
 REQUIRED_SECTIONS = (TITLES, "living")
 _VIEW_FIELDS =(re.compile(rb"\n\tholder=(\d+)"), re.compile(rb"\n\tde_jure_liege=(\d+)"),
@@ -1401,6 +1404,68 @@ class Transplant:
         self._ent["_orphans"] = out
         return out
 
+    def duchy_holders(self) -> dict[int, dict]:
+        """B1 (the consolidate goal; the S5 design's held reading, addendum A1; djdarcy 2026-11-22): a duchy this
+        transplant adds goes to the realm ruler who held the old duchy that all its campaign counties were in, when
+        each of those counties was held by him or his vassals (its de facto chain reaches a title he holds). Anywhere
+        else the new duchy stays unheld, as before. A duke given one over the two-duchy limit still gets it, and the
+        report says so (djdarcy: give Sudovia to Sisuile and report it).
+
+        ref duchy -> {"holder": save character, "liege": save title or None (the old duchy's de facto liege, the same
+        holder's), "old": the save's old duchy, "duchies": how many duchies the holder has afterwards}. A broken de
+        facto chain (a game-written save leaves the field off many vassal-held counties, track row E15) is followed
+        once through the holder of its top."""
+        if "_duchy_holders" in self._ent:
+            return self._ent["_duchy_holders"]
+        out: dict[int, dict] = {}
+        self._ent["_duchy_holders"] = out
+        sv = self.save_titles()
+        held: dict[int, set[int]] = defaultdict(set)
+        for i in sv.ids():
+            h = sv.holder(i)
+            if h is not None:
+                held[h].add(i)
+        pm = re.search(rb"currently_played_characters=\{\s*(\d+)", self.save)
+        player = int(pm.group(1)) if pm else None
+
+        def chain(i):
+            up, seen, k = [i], {i}, sv.de_facto(i)
+            while k is not None and k not in seen:
+                up.append(k)
+                seen.add(k)
+                k = sv.de_facto(k)
+            return up
+
+        def reaches(i, h, again=True):           # a title held by h on i's de facto chain
+            ch = chain(i)
+            if any(sv.holder(k) == h for k in ch):
+                return True
+            top = sv.holder(ch[-1])
+            return again and top is not None and any(reaches(t, h, False) for t in held.get(top, ()) if t != ch[-1])
+
+        by_duchy: dict[int, list[int]] = defaultdict(list)
+        for c, d in self.newduchy_plan().items():
+            by_duchy[d].append(c)
+        given: Counter = Counter()
+        for d, cs in sorted(by_duchy.items()):
+            olds = {sv.de_jure(c) for c in cs}
+            if len(olds) != 1 or None in olds:
+                continue                          # its counties came from more than one old duchy
+            od = olds.pop()
+            h = sv.holder(od)
+            if h is None or player is None or not reaches(od, player) or not all(reaches(c, h) for c in cs):
+                continue
+            out[d] = {"holder": h, "liege": sv.de_facto(od), "old": od}
+            given[h] += 1
+        for info in out.values():
+            h = info["holder"]
+            keys = [self.save_title_key(t) for t in held.get(h, ())]
+            info["duchies"] = sum(k.startswith("d_") for k in keys) + given[h]
+            # the game's limit counts for a king or above only (MAX_DUCHIES_BEFORE_PENALTY = 2, common/defines/
+            # 00_defines.txt; "If you're a duke, they don't care"; the S5 design's addendum A2)
+            info["over_limit"] = info["duchies"] > _MAX_DUCHIES and any(k[:2] in ("k_", "e_", "h_") for k in keys)
+        return out
+
     def newduchy_plan(self) -> dict[int, int]:
         """S4 (djdarcy 2026-11-20: "yes we can do the fix for the 9"; DWP 2026-11-20__21-28-20, addendum 22:26): a
         campaign county whose reference de jure duchy is a title this transplant adds (a duchy new since the save's
@@ -1550,6 +1615,9 @@ class Transplant:
         hp = self.holdings_plan()
         for r, (holder, liege, set_liege) in hp["titles"].items():
             title_set[r] = (holder, liege, set_liege)
+        # B1: a new duchy goes to its old duke (duchy_holders), answering to what his old duchy answered to
+        for d, info in self.duchy_holders().items():
+            title_set[d] = (info["holder"], info["liege"], True)
         for x, lost in hp["x_drop"].items():
             x_drop[x] |= lost
             x_new.setdefault(x, hp["x_new"][x])
@@ -2006,6 +2074,11 @@ class Transplant:
             ops[x]["vc_add"].extend(cids)
         self._settle_save_side(ep, stitles, head, ops)
         self._kept_save_side(ep, ops)
+        for d, info in self.duchy_holders().items():  # B1: the new duchy joins its duke's domain, and is reported
+            ops[info["holder"]]["dom_add"].append(tmo.translate(d))
+            limit = f"; over the duchy limit: holds {info['duchies']} duchies" if info["over_limit"] else ""
+            rep.duchy_holders.append(f"{self.title_keys().get(d, '')} -> {info['holder']} (from "
+                                     f"{self.save_title_key(info['old'])}){limit}")
         chars = self._save_chars()
         for c, op in ops.items():
             ent = chars.get(c)

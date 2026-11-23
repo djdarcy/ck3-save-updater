@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.73] - 2026-11-23
+
+### Changed
+- When the update adds a duchy the current game has and your campaign lacks, and you answer the duchies question with "fix" (the default), the duchy now goes to the ruler in your realm who held the old duchy its counties were in, provided he or his vassals held each of those counties. It joins his titles and answers to whoever his old duchy answered to. Before, every new duchy came in unheld. The report names each grant, and says when a king goes over the game's two-duchy limit; dukes have no such limit. Answering "leave" changes nothing. On the founding campaign six duchies go to their dukes (Sudovia's king goes over the limit), and six stay unheld. `docs/policies.md` lists the decision.
+
 ## [0.6.72] - 2026-11-23
 
 ### Changed
@@ -1377,7 +1382,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.72...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.73...HEAD
+[0.6.73]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.72...v0.6.73
 [0.6.72]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.71...v0.6.72
 [0.6.71]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.69...v0.6.70

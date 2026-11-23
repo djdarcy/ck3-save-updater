@@ -972,8 +972,9 @@ def test_s4_a_campaign_county_joins_the_new_duchy_a_fresh_game_puts_it_in_and_no
     """S4 (djdarcy 2026-11-20: "yes we can do the fix for the 9"): a duchy new since the save's version comes with
     its counties, as a fresh game has them, so it is not an empty title (and gets a market in 1.21). c_moves leaves
     d_old for the new d_new. c_drift sits in a different duchy than the reference puts it, but that duchy (d_camp)
-    is the campaign's own: the campaign's de jure stays (G10; c_langres on the founding campaign). Unheld, as the
-    fresh game has it: nobody is given the new title."""
+    is the campaign's own: the campaign's de jure stays (G10; c_langres on the founding campaign). Unheld here, as the
+    fresh game has it: this save names no played character, so no duke is in the player's realm (B1 gives a new
+    duchy to its old duke only then; the test_b1_* tests below)."""
     save_body = gamestate(
         living=char(40),
         titles=title(0, "d_old", "\tholder=40\n\tde_jure_vassals={ 1 2 4 }\n")
@@ -1009,6 +1010,70 @@ def test_s4_a_campaign_county_joins_the_new_duchy_a_fresh_game_puts_it_in_and_no
     assert res3["R14"].extra["new_duchies_given_their_counties"] == "left as the campaign had them"
     assert not res3["R17"].extra.get("counties_to_new_duchies")
     assert b"de_jure_liege=0" in titles_by_key(save3.gamestate)["c_moves"][1]
+
+
+def _b1(tmp_path, *, moves_holder=40, player=40, second_old=False, duke_duchies=""):
+    """B1's fixture: the S4 shape with a played character and a duke whose domain is written. The new d_new takes
+    c_moves (and c_other when ``second_old``) from the campaign's d_old (and d_other)."""
+    dom = "0 1" + (" " + duke_duchies if duke_duchies else "")
+    living = char(40, f"\tlanded_data={{\n\t\tdomain={{ {dom} }}\n\t}}\n") + char(50) + char(99)
+    titles = (title(0, "d_old", "\tholder=40\n\tde_jure_vassals={ 1 2 }\n")
+              + title(1, "c_moves", f"\tholder={moves_holder}\n\tde_jure_liege=0\n")
+              + title(2, "c_stays", "\tde_jure_liege=0\n"))
+    ref_titles = (title(0, "d_old", "\tde_jure_vassals={ 2 }\n") + title(1, "c_moves", "\tde_jure_liege=5\n")
+                  + title(2, "c_stays", "\tde_jure_liege=0\n"))
+    new_vassals = "1 6" if second_old else "1"
+    if second_old:
+        titles += title(3, "d_other", "\tholder=40\n\tde_jure_vassals={ 6 }\n") + title(6, "c_other",
+                                                                                     "\tholder=40\n\tde_jure_liege=3\n")
+        ref_titles += title(3, "d_other", "") + title(6, "c_other", "\tde_jure_liege=5\n")
+    for i, k in ((7, "d_more"), (8, "d_most"), (4, "k_realm")):
+        if str(i) in duke_duchies.split():
+            titles += title(i, k, "\tholder=40\n")
+            ref_titles += title(i, k, "")
+    save_body = gamestate(living=living, titles=titles, title_index=9,
+                          extra=f"currently_played_characters={{ {player} }}\nprovinces={{\n1={{\n}}\n}}\n")
+    ref_body = gamestate(living=char(9), titles=ref_titles + title(5, "d_new", f"\tde_jure_vassals={{ {new_vassals} }}"
+                                                                             "\n\tcapital=1\n"),
+                         extra="provinces={\n1={\n}\n}\n")
+    return migrate(tmp_path, save_body, ref_body)
+
+
+def test_b1_a_new_duchy_goes_to_the_realm_duke_who_held_its_old_duchy_and_its_counties(tmp_path):
+    """B1 (the S5 design's held reading, addendum A1; djdarcy 2026-11-22): d_new's only campaign county, c_moves, was
+    in d_old and held by d_old's duke, who is in the player's realm (here the player himself). So d_new goes to him:
+    its holder, his domain, and a line in the report."""
+    save, res = _b1(tmp_path)
+    assert res["R17"].extra["duchy_holders"] == ["d_new -> 40 (from d_old)"]
+    t = titles_by_key(save.gamestate)
+    new_id, d_new = t["d_new"]
+    assert b"\n\tholder=40" in d_new and b"de_facto_liege" not in d_new     # d_old answers to nobody, so neither
+    duke = save.gamestate[save.gamestate.index(b"\n40={"):]
+    assert str(new_id).encode() in re.search(rb"domain=\{([^}]*)\}", duke).group(1).split()
+
+
+def test_b1_the_duchy_stays_unheld_when_its_county_is_held_outside_the_dukes_realm(tmp_path):
+    _, res = _b1(tmp_path, moves_holder=50)                  # c_moves held by 50, who answers to nobody
+    assert not res["R17"].extra.get("duchy_holders")
+
+
+def test_b1_the_duchy_stays_unheld_when_its_counties_came_from_two_old_duchies(tmp_path):
+    _, res = _b1(tmp_path, second_old=True)                  # c_moves from d_old, c_other from d_other
+    assert not res["R17"].extra.get("duchy_holders")
+
+
+def test_b1_nobody_outside_the_players_realm_is_given_a_duchy(tmp_path):
+    _, res = _b1(tmp_path, player=99)                         # the player holds nothing; the duke is not his
+    assert not res["R17"].extra.get("duchy_holders")
+
+
+def test_b1_a_king_given_one_over_the_duchy_limit_still_gets_it_and_the_report_says_so(tmp_path):
+    # djdarcy: give Sudovia to Sisuile, a king who held two duchies, and report it; the game's limit counts for a
+    # king or above only, so a duke with as many duchies is not flagged (the S5 design's addendum A2)
+    _, res = _b1(tmp_path, duke_duchies="7 8 4")
+    assert res["R17"].extra["duchy_holders"] == ["d_new -> 40 (from d_old); over the duchy limit: holds 4 duchies"]
+    _, res = _b1(tmp_path, duke_duchies="7 8")
+    assert res["R17"].extra["duchy_holders"] == ["d_new -> 40 (from d_old)"]
 
 
 def test_r50_adds_the_new_duchies_that_have_counties_and_a_kingdom_and_nothing_else(tmp_path):
