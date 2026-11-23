@@ -1130,39 +1130,23 @@ def cultures_without_a_head(g: bytes, ref: bytes | list[bytes], source: bytes | 
     from .translate import character_lookup
     res = HeadCultureResult(gamestate=g)
 
+    from .cultures import ALL_CHARACTERS, Cultures, own_culture
+
     def index(s: bytes):
-        living = {e.key: e for e in gs.iter_entries(s, *gs.locate(s, "living").body) if e.key}
-        heads = {}
-        for e in gs.iter_entries(s, *gs.locate(s, "dynasties/dynasty_house").body):
-            if e.key:
-                m = re.search(rb"head_of_house=(\d+)", s[e.open:e.close])
-                heads[e.key] = m.group(1) if m else None
-        dead = {}
-        for sec in ("dead_unprunable", "characters/dead_prunable"):
-            try:
-                for e in gs.iter_entries(s, *gs.locate(s, sec).body):
-                    if e.key:
-                        dead.setdefault(e.key, e)
-            except gs.GamestateError:
-                pass
+        # the culture rule is cultures.Cultures (X6): a head is looked up among the living, then the dead
+        cu = Cultures(s, heads_from=ALL_CHARACTERS)
         tmpl = {}
         for e in gs.iter_entries(s, *gs.locate(s, "culture_manager/cultures").body):
             t = re.search(rb'culture_template="([^"]+)"', s[e.open:e.close])
             if e.key and t:
                 tmpl[e.key] = t.group(1)
-        return living, heads, dead, tmpl
+        return cu.living, cu.heads, cu, tmpl
 
     def own(s, e):
-        m = re.search(rb"\n\tculture=(\d+)", s[e.open:e.close]) if e is not None else None
-        return m.group(1) if m else None
+        return own_culture(s, e)
 
-    def resolved(s, living, heads, dead, e):
-        c = own(s, e)
-        if c is not None:
-            return c
-        h = re.search(rb"\n\tdynasty_house=(\d+)", s[e.open:e.close])
-        head = heads.get(h.group(1)) if h else None
-        return own(s, living.get(head) or dead.get(head)) if head else None
+    def resolved(s, living, heads, cu, e):
+        return cu.of(e)[0]
 
     living, heads, dead, tmpl = index(g)
     refs = [(r, index(r), character_lookup(r)) for r in (ref if isinstance(ref, list) else [ref])]

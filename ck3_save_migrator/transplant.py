@@ -381,6 +381,14 @@ class Transplant:
             raise gs.GamestateError(f"the {side} has no {', '.join(missing)} section: not a whole save, or not one "
                                     "this tool can read")
 
+    def _cultures(self, side: str):
+        """The culture index (cultures.Cultures) of the reference or the save, built once per transplant."""
+        key = f"_cultures_{side}"
+        if key not in self._ent:
+            from .cultures import LIVING_AND_UNPRUNABLE, Cultures
+            self._ent[key] = Cultures(self.ref if side == "ref" else self.save, heads_from=LIVING_AND_UNPRUNABLE)
+        return self._ent[key]
+
     def character(self, i: int) -> tuple[str, gs.Block] | None:
         for kind in ("living", "dead_unprunable"):
             e = self.entries(kind).get(i)
@@ -407,30 +415,24 @@ class Transplant:
         if hm is None:
             return text
         rh = int(hm.group(1))
-        rhe = self.entries("dynasties/dynasty_house").get(rh)
-        head = re.search(rb"head_of_house=(\d+)", self.ref[rhe.start:rhe.end]) if rhe else None
-        hc = self.character(int(head.group(1))) if head else None
-        cul = re.search(rb"\n\tculture=(\d+)", self.ref[hc[1].start:hc[1].end]) if hc else None
+        # the culture rule is cultures.Cultures (X6); a head is looked up among the living and dead_unprunable,
+        # on both sides, as the transplant always has
+        ref_cu, save_cu = self._cultures("ref"), self._cultures("save")
+        cul = ref_cu.head_culture(hm.group(1))
         if cul is None:
             self.report.culture_kept["no source"] += 1
             return text
-        rc = int(cul.group(1))
+        rc = int(cul)
         cs, hs = self.tr.spaces["culture"], self.tr.spaces["house"]
         if rc not in cs.join and rc not in self.carry.get("culture", set()):
             self.report.culture_kept["not carried"] += 1
             return text
         want = cs.translate(rc)
         if rh in hs.join:                       # our house of the same key: does its head carry that culture?
-            if "_save_houses" not in self._ent:
-                self._ent["_save_houses"] = dict(T.entries(self.save, "dynasties/dynasty_house"))
-            she = self._ent["_save_houses"].get(hs.join[rh])
-            sh = re.search(rb"head_of_house=(\d+)", self.save[she.start:she.end]) if she else None
-            sc = self._save_chars().get(int(sh.group(1))) if sh else None
-            m = re.search(rb"\n\tculture=(\d+)", self.save[sc.start:sc.end]) if sc else None
-            got = int(m.group(1)) if m else None
-            if got == want:
+            got = save_cu.head_culture(str(hs.join[rh]).encode())
+            if got is not None and int(got) == want:
                 return text
-        elif int(head.group(1)) in self.carry["character"]:
+        elif int(ref_cu.heads[hm.group(1)]) in self.carry["character"]:
             return text                         # a carried house whose head comes too: resolves as in the reference
         r = text.find(b"\n\trite=")
         at = r if r >= 0 else text.find(b"\n", 1)

@@ -418,28 +418,20 @@ def check_culture_resolves(g: bytes, rep: LintReport, idx: SectionIndex | None =
     lb, hb = idx.block("living"), idx.block("dynasties/dynasty_house")
     if lb is None or hb is None:
         return
-    heads = {}
-    for e in gs.iter_entries(g, *hb.body):
-        if e.key and e.key.isdigit():
-            m = re.search(rb"head_of_house=(\d+)", g[e.open:e.close])
-            heads[e.key] = m.group(1) if m else None
-    cult, house = {}, {}
-    for e in gs.iter_entries(g, *lb.body):
-        if e.key and e.key.isdigit():
-            body = g[e.open:e.close]
-            c, h = re.search(rb"\n\tculture=(\d+)", body), re.search(rb"\n\tdynasty_house=(\d+)", body)
-            cult[e.key], house[e.key] = (c.group(1) if c else None), (h.group(1) if h else None)
+    from .cultures import Cultures
+    cu = Cultures(g, heads_from=("living",))          # lint asks only whether a head exists, never its culture
     bad, headless = [], set()
-    for k, c in cult.items():
-        h = house[k]
-        if h is not None and heads.get(h) is None:
+    for k, e in cu.living.items():
+        if not k.isdigit():
+            continue
+        c, how, h = cu.of(e)
+        if h is not None and cu.heads.get(h) is None:
             headless.add(h.decode())
         # only the observed defect is an error: a culture-less member of a house with no head (the transplant's 82).
         # Two neighbouring cases no game-written save has (0 in five) are not checked, because the minimal test saves
         # are full of them: a character with neither a culture nor a house, and a house head with no culture
-        if c is not None or h is None or h not in heads or heads[h] is not None:
-            continue
-        bad.append(f"{k.decode()}: house {h.decode()} has no head")
+        if how == "no head":
+            bad.append(f"{k.decode()}: house {h.decode()} has no head")
     rep.add("a character without a culture field has a house head", "error", bad,
             gloss="Characters whose culture the game cannot resolve (null culture; script errors every month)")
     rep.add("a house with living members has a head", "warn", sorted(headless, key=int),

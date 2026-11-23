@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.69] - 2026-11-22
+
+### Changed
+- The rule for a person's culture is now written once: a living person keeps their own culture, or else takes their house head's, as the game does on load. The save check that names people whose culture cannot resolve uses it, and so do the 1.21 repair that writes those cultures and the new-map transplant. Each still looks for a house head where it did before. Updated saves come out byte for byte as before, with and without `--witness`, and the save check names the same people.
+
 ## [0.6.68] - 2026-11-22
 
 ### Changed
@@ -1354,7 +1359,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.68...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.69...HEAD
+[0.6.69]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.68...v0.6.69
 [0.6.68]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.67...v0.6.68
 [0.6.67]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.66...v0.6.67
 [0.6.66]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.65...v0.6.66
