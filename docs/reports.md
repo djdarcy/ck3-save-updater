@@ -26,6 +26,7 @@ When a custom faith gives two outputs, each gets its own report: `My_Old_Campaig
 | `lost` | everything a rule could not carry, and why, gathered from all rules |
 | `rules` | one entry per rule that ran, in order (below) |
 | `lint` | the checks' findings for this output, or `null` with `--no-lint` (below) |
+| `land_check` | the realm's land, the save you gave against this output, or `null` with `--no-lint` (below) |
 
 ### Each rule
 
@@ -41,6 +42,18 @@ What `extra` holds depends on the rule. The rules written as plain `patch.toml` 
 ### The checks
 
 `lint` holds the same findings as the `.lint.json` file written next to the output: the counts of `errors`, `warnings`, `reject` (kinds of line the game will log) and `info`, then `findings`, each with its `check`, `severity`, `count`, a plain-words `gloss`, a few `examples` and a `note`; `stats` (how many characters, titles, faiths and so on the save has); and `skipped` (checks that could not run, and why). See [Checking a save](lint.md).
+
+### The land check
+
+`land_check` compares the save you gave with this output.
+
+- `realm_titles_held_outside` lists every title someone in your realm held before that someone outside your realm holds now. Each entry has the `title`, who `held by` it before, and who it is `now held by`. It should be empty. A title that is now unheld is not listed, and neither is a title the output no longer has.
+- `baronies_at_load` covers the baronies the update left in their old county. The current game puts each of them in a different county, and moves it there when it first loads the save. The barony then answers to that county's holder. Each barony has its `holder`, the `county` it moves to, who `gets` it, and whether that `leaves the realm`.
+  - `change_hands`: the game gives these to the county's holder.
+  - `stay`: these stay with their holder, because each is his realm capital.
+  - `game_decides`: no rule we know of predicts these. Some change hands at load and some do not.
+
+Your realm is you and everyone whose vassal contract, or whose main title's liege, leads up to you. Run `ck3update lint <the game's save> --before <the output>` to make the same title check on a save the game wrote back. See [Checking a save](lint.md).
 
 ## Example
 

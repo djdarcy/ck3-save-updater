@@ -226,7 +226,21 @@ def branch_path(path: Path, shape: str) -> Path:
     return path.with_name(f"{path.stem}__wos-{shape}{path.suffix}")
 
 
-def _emit(args, save, results, out: Path, report_path: str | None, ctx, in_sha: str, lint_rep=None) -> None:
+def print_land(rep: dict, level: int = DEFAULT) -> None:
+    """B3's land check: the summary line, then each realm title now held outside the realm and each left barony
+    that goes to someone outside it, by name."""
+    from .land import summary
+    say(level, f"  land check    : {summary(rep)}", "lint")
+    for x in rep["realm_titles_held_outside"]:
+        say(level, f"    {x['title']}: held by {x['held by']}, now by {x['now held by']} (outside the realm)", "lint")
+    for x in rep.get("baronies_at_load", {}).get("change_hands", []):
+        if x["leaves the realm"]:
+            say(level, f"    {x['barony']}: the game gives it to {x['gets']} at load, outside the realm "
+                       f"(held by {x['holder']})", "lint")
+
+
+def _emit(args, save, results, out: Path, report_path: str | None, ctx, in_sha: str, lint_rep=None,
+          land_rep=None) -> None:
     t = time.perf_counter()
     with spin(args) as sp:
         sp.update(f"{'building' if args.dry_run else 'writing'} {out.name}")
@@ -262,6 +276,8 @@ def _emit(args, save, results, out: Path, report_path: str | None, ctx, in_sha: 
             atomic_write(lint_path, json.dumps(lint_rep.as_dict(), indent=2, ensure_ascii=False))
             if ".ck3update-tmp" not in out.name:          # --in-place: said once it has its final name
                 say(DEFAULT, f"  lint report   : {lint_path}", "io")
+    if land_rep is not None:
+        print_land(land_rep)
     if report_path:
         lost, recovered = report_losses(results)
         report = {
@@ -283,6 +299,7 @@ def _emit(args, save, results, out: Path, report_path: str | None, ctx, in_sha: 
             "recovered": recovered,
             "rules": [r.as_dict() for r in results],
             "lint": lint_rep.as_dict() if lint_rep is not None else None,
+            "land_check": land_rep,
         }
         atomic_write(Path(report_path), json.dumps(report, indent=2, ensure_ascii=False))
         say(DEFAULT, f"  report        : {report_path}", "io")
@@ -740,6 +757,7 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
     with spin(args) as sp:
         sp.update("reading the save")
         save = read_save_logged(args.save)
+    source_gamestate = save.gamestate      # bytes: the rules replace it, never change it, so this stays the source
     for w in save.warnings:
         say(WARNING, f"WARNING: {w}", "io", err=True)
     # one output per custom-faith shape only when there is a custom faith to shape; otherwise one plain output
@@ -800,6 +818,15 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
         lint_errors += rep.errors
         return rep
 
+    def land_of(s, results):
+        """B3's land check: the source against this output (``land.land_check``); skipped with the other checks."""
+        if args.no_lint:
+            return None
+        from .land import land_check
+        with spin(args) as sp:
+            sp.update("checking the realm's land (source against output)")
+            return land_check(source_gamestate, s.gamestate, results)
+
     def failed(results) -> bool:
         """A patch that failed (an ``expect`` that did not hold, a run command that failed) stops the migration:
         each is printed with its message and nothing is written (exit 5)."""
@@ -835,7 +862,7 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
             return 5
         if nothing_to_write(results):
             return 0
-        _emit(args, save, results, out, args.report, ctx, in_sha, lint_of(save))
+        _emit(args, save, results, out, args.report, ctx, in_sha, lint_of(save), land_of(save, results))
     else:
         # both shapes: run the shared rules once, branch at R10
         total = split + len(shapes) * (len(rules) - split)
@@ -862,7 +889,8 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
             if nothing_to_write(results):
                 continue
             _emit(args, s2, results, branch_path(out, shape),
-                  str(branch_path(Path(args.report), shape)) if args.report else None, c2, in_sha, lint_of(s2))
+                  str(branch_path(Path(args.report), shape)) if args.report else None, c2, in_sha, lint_of(s2),
+                  land_of(s2, results))
     if lint_errors:
         say(ERROR, f"ERROR: lint found {lint_errors} error(s) in the output; it was written so it can be inspected "
                    "(see the lint lines above)", "lint", err=True)
@@ -1045,8 +1073,21 @@ def cmd_lint(args) -> int:
     rep = run_lint(save, args, find_reference(args.reference))
     say(MINIMAL, f"lint: {save.source}", "lint")
     print_lint(rep, level=MINIMAL)
+    land = None
+    if getattr(args, "before", None):
+        # B3: the land check on a save the game wrote back, against the save it loaded (report only: the exit code
+        # stays lint's)
+        from .land import Land, land_lost
+        before = read_save_logged(args.before)
+        land = {"before": str(args.before), "realm_titles_held_outside": land_lost(Land(before.gamestate),
+                                                                                   Land(save.gamestate)),
+                "baronies_at_load": {"change_hands": [], "stay": [], "game_decides": []}}
+        print_land(land, level=MINIMAL)
     if args.json:
-        atomic_write(Path(args.json), json.dumps(rep.as_dict(), indent=2, ensure_ascii=False))
+        data = rep.as_dict()
+        if land is not None:
+            data["land_check"] = land
+        atomic_write(Path(args.json), json.dumps(data, indent=2, ensure_ascii=False))
         say(DEFAULT, f"  report        : {args.json}", "io")
     return 4 if rep.errors else 0
 
@@ -1682,7 +1723,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="R14: leave out the target version's new holy orders that would lease the save's own land "
                         "(by default they are added as the target game has them, and reported)")
     p.add_argument("--no-lint", action="store_true",
-                   help="skip the checks run on each output before it is written (see the lint command)")
+                   help="skip the checks run on each output before it is written (see the lint command), the land "
+                        "check among them")
     p.add_argument("--lint-mods", choices=("save", "none"), default="save",
                    help="which mods the lint assumes will be active when the save loads: the Workshop mods the "
                         "save lists (default; those installed), or none (a vanilla load)")
@@ -1801,6 +1843,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--face-changes", metavar="NAME,...", help="R19 changes beyond 0.4.0's, by name: renames (genes renamed between portrait-mod builds, carried under their new name); merges (genes folded into another gene, carried where that gene is unset); fallback (a template a mod removed goes to the closest-named one, never to one that draws nothing); known-genes (genes a later mod build appended to every face, from a names-only table shipped with the tool). Default: all of them; none keeps 0.4.0's faces"); p.add_argument("--portrait-mods", metavar="ID_OR_FOLDER,...",
                    help="the portrait mods the save will be loaded with, for the DNA length check (Workshop ids or "
                         "folders; default: the gene-shipping mods dlc_load.json enables; '' for vanilla)")
+    p.add_argument("--before", metavar="SAVE",
+                   help="the save this one was loaded from (an update's output, when this save is the game's "
+                        "re-save of it): also check that no title the player's realm held there is held outside "
+                        "the realm here, and name each one that is")
     p.add_argument("--json", help="write the findings to this JSON file")
     p.set_defaults(func=cmd_lint)
 

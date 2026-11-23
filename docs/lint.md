@@ -21,6 +21,7 @@ ck3update lint "My_Old_Campaign.migrated.ck3" --json "My_Old_Campaign.lint.json"
 | `--game-dir` | the game's `game` folder (default: `$CK3_GAME_DIR` or the usual Steam paths) |
 | `--no-keys` | skip the checks that need game data: key names and what the game will log (the installed game, whichever version it is) |
 | `--mods save` / `--mods none` | assume the save's own Workshop mods are active (the default, those installed), or none |
+| `--before` | the save this one was loaded from: use it when the game has re-saved an update's output. It also checks that no title your realm held there is held outside your realm here, and names each one that is ([the land check](reports.md)). Report only: the exit code is unchanged |
 | `--json` | write the findings to this JSON file |
 
 A check that cannot run, because there is no game folder or reference save to compare against, is listed as skipped rather than passed.

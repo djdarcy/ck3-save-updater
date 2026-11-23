@@ -222,6 +222,7 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
     return rule.result(matched=len(want), edited=len(ep.edits),
                        extra={"new_duchies": names, "counties_to_new_duchies": rep["counties_to_new_duchies"],
                               "duchy_holders": rep["duchy_holders"], "baronies_moved": baronies_moved,
+                              "reparent_left": rep["reparent_left"],      # B3: the land check reads it, as R17's
                               "inserted": rep["inserted"]})
 
 

@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.75] - 2026-11-23
+
+### Added
+- The land check. Every update report now has `land_check`, which compares the save you gave with the output. It lists any title someone in your realm held that someone outside your realm now holds; on the founding campaign there are none.
+- The land check also names the baronies the update left in their old county. The current game moves each one to its own county when it first loads the save, and the barony goes to that county's holder. For each, the report says who holds it, who gets it, and whether it leaves your realm. A barony that is its holder's realm capital stays with him. On the founding campaign, 9 change hands and 2 stay, matching what the game did when it loaded the output. One goes to a ruler outside the realm. The output prints a summary line, and names each such title and barony.
+- `ck3update lint <save> --before <output>` runs the same title check on a save the game wrote back. On the founding campaign's re-save it names the one barony the game gave to a ruler outside the realm. The exit code is unchanged.
+- `--no-lint` now skips the land check too, along with the other checks on the output.
+
 ## [0.6.74] - 2026-11-23
 
 ### Changed
@@ -1387,7 +1395,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.74...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.75...HEAD
+[0.6.75]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.74...v0.6.75
 [0.6.74]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.73...v0.6.74
 [0.6.73]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.72...v0.6.73
 [0.6.72]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.71...v0.6.72

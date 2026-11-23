@@ -1,0 +1,91 @@
+"""B3, the land check (``ck3_save_migrator/land.py``; goal 2026-11-22__18-03-08, the S5 design's unit 6.4): the
+player's realm read by holder, a realm title that ends up outside the realm named, and the fate at the game's load
+of each barony the update left behind."""
+from __future__ import annotations
+
+import json
+
+from ck3_save_migrator import cli
+from ck3_save_migrator import land as L
+from tests.fixtures.make_ck3 import DEFAULT_META, build_ck3
+from tests.test_translate import char, gamestate, title
+
+
+def ruler(i: int, *titles: int, capital: int | None = None) -> str:
+    cap = f"\t\trealm_capital={capital}\n" if capital is not None else ""
+    return char(i, f"\tlanded_data={{\n\t\tdomain={{ {' '.join(map(str, titles))} }}\n{cap}\t}}\n")
+
+
+def contracts(*pairs: tuple[int, int]) -> str:
+    body = "".join(f"{n}={{\n\tvassal={v}\n\tliege={lg}\n}}\n" for n, (v, lg) in enumerate(pairs))
+    return f"vassal_contracts={{\n\tactive={{\n{body}\t}}\n}}\n"
+
+
+def world(*, c_a_holder: int = 41, extra_titles: str = "", extra_living: str = "", extra_pairs=()) -> bytes:
+    """The player 40 holds k_k and c_cap; 41 holds c_a by a contract with him; 42 holds c_b with no contract, his
+    primary title's de facto liege being k_k (the E15 shape); 99 holds c_far and answers to nobody."""
+    titles = (title(0, "k_k", "\tholder=40\n") + title(1, "c_cap", "\tholder=40\n\tde_facto_liege=0\n")
+              + title(2, "c_a", f"\tholder={c_a_holder}\n\tde_facto_liege=0\n")
+              + title(3, "c_b", "\tholder=42\n\tde_facto_liege=0\n") + title(4, "c_far", "\tholder=99\n")
+              + extra_titles)
+    living = (ruler(40, 0, 1) + ruler(41, 2) + ruler(42, 3) + ruler(99, 4) + extra_living)
+    return gamestate(living=living, titles=titles,
+                     extra=contracts((41, 40), *extra_pairs) + "currently_played_characters={ 40 }\n")
+
+
+def test_the_realm_goes_by_contract_and_by_the_primary_titles_liege():
+    """A vassal is in the realm by a contract with the player, or with no contract when his primary title's de facto
+    liege is the player's (a fresh 1.21 save writes many so: E15). A ruler under neither is outside."""
+    assert L.Land(world()).realm() == {b"40", b"41", b"42"}
+
+
+def test_a_realm_county_given_to_someone_outside_the_realm_is_named_and_nothing_else():
+    """The goal's synthetic check: moving a realm county's holder out of the realm shows 1, named. Unchanged land,
+    land the realm gains, and a realm title that becomes unheld are not counted."""
+    before = L.Land(world())
+    assert L.land_lost(before, L.Land(world())) == []
+    assert L.land_lost(before, L.Land(world(c_a_holder=99))) == [
+        {"title": "c_a", "held by": "P41 (41)", "now held by": "P99 (99)"}]
+    unheld = world().replace(b"\tholder=41\n", b"")
+    assert L.land_lost(before, L.Land(unheld)) == []
+
+
+def test_each_left_barony_is_given_its_fate_at_the_load():
+    """From R17's ``reparent_left`` rows: a ``mixed`` barony goes to its county's holder unless it is its holder's
+    realm capital; a ``capital`` barony goes to its county's holder; a "goes with its county" row is the game's to
+    decide; a barony its county's holder already holds is in none. A barony going to someone outside the realm is
+    marked so."""
+    barons = (ruler(43, 5, capital=1)            # b_m1 is not his realm capital (title 1 is)
+              + ruler(44, 6, capital=6) + ruler(45, 7) + ruler(46, 8))
+    g = world(extra_titles=(title(5, "b_m1", "\tholder=43\n") + title(6, "b_m2", "\tholder=44\n")
+                            + title(7, "b_cap", "\tholder=45\n") + title(8, "b_g", "\tholder=46\n")
+                            + title(9, "b_own", "\tholder=41\n") + title(10, "b_out", "\tholder=45\n")),
+              extra_living=barons, extra_pairs=((43, 40), (44, 40), (45, 40), (46, 40)))
+    rows = [{"barony": "b_m1", "case": "mixed", "county in 1.20": "c_a"},
+            {"barony": "b_m2", "case": "mixed", "county in 1.20": "c_a"},
+            {"barony": "b_cap", "case": "capital", "county in 1.20": "c_a"},
+            {"barony": "b_g", "case": "goes with its county", "county in 1.20": "c_a"},
+            {"barony": "b_own", "case": "mixed", "county in 1.20": "c_a"},
+            {"barony": "b_out", "case": "capital", "county in 1.20": "c_far"}]
+    res = L.baronies_at_load(L.Land(g), rows)
+    moved = {x["barony"]: (x["gets"], x["leaves the realm"]) for x in res["change_hands"]}
+    assert moved == {"b_m1": ("P41 (41)", False), "b_cap": ("P41 (41)", False), "b_out": ("P99 (99)", True)}
+    assert [(x["barony"], x["why"]) for x in res["stay"]] == [("b_m2", "its holder's realm capital")]
+    assert [x["barony"] for x in res["game_decides"]] == ["b_g"]
+
+
+def test_lint_before_names_a_realm_title_lost_at_the_load_and_keeps_lints_exit_code(tmp_path, capsys):
+    """``lint SAVE --before OUTPUT``: the same check on a save the game wrote back. It names the title in the
+    output and in the JSON, and leaves lint's exit code as it was."""
+    before, after = tmp_path / "out.ck3", tmp_path / "resave.ck3"
+    before.write_bytes(build_ck3(meta=DEFAULT_META, body=world()))
+    after.write_bytes(build_ck3(meta=DEFAULT_META, body=world(c_a_holder=99)))
+    plain = cli.main(["lint", str(after), "--reference", "none", "--no-keys"])
+    capsys.readouterr()
+    j = tmp_path / "l.json"
+    code = cli.main(["lint", str(after), "--reference", "none", "--no-keys", "--before", str(before),
+                     "--json", str(j)])
+    out = capsys.readouterr().out
+    assert code == plain
+    assert "1 realm title(s) now held outside the realm" in out and "c_a: held by P41 (41), now by P99 (99)" in out
+    assert json.loads(j.read_text(encoding="utf-8"))["land_check"]["realm_titles_held_outside"][0]["title"] == "c_a"

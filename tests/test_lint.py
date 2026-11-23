@@ -371,6 +371,17 @@ class TestCLI:
         return cli.main(["migrate", str(old), "--rules", "all", "--reference", str(ref), "--custom-faith-as", "faith",
                          "-o", str(out), "--report", str(out.with_suffix(".json")), *extra])
 
+    def test_the_report_carries_the_land_check_and_no_lint_skips_it(self, paths, tmp_path, capsys):
+        """B3: every output's report holds the land check (source against output); --no-lint skips it with the
+        other checks."""
+        assert self.migrate(paths, tmp_path / "o.ck3") == 0
+        assert "land check    : 0 realm title(s) now held outside the realm" in capsys.readouterr().out
+        land = json.loads((tmp_path / "o.json").read_text(encoding="utf-8"))["land_check"]
+        assert land["realm_titles_held_outside"] == [] and set(land["baronies_at_load"]) == {
+            "change_hands", "stay", "game_decides"}
+        assert self.migrate(paths, tmp_path / "n.ck3", "--no-lint") == 0
+        assert json.loads((tmp_path / "n.json").read_text(encoding="utf-8"))["land_check"] is None
+
     def test_migrate_lints_by_default(self, paths, tmp_path, capsys):
         assert self.migrate(paths, tmp_path / "o.ck3") == 0
         assert "lint          : 0 error(s)" in capsys.readouterr().out

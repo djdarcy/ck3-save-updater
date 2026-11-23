@@ -1158,6 +1158,7 @@ def test_r50_names_each_barony_it_moves_to_another_county(tmp_path):
     ctx.state["asker"] = Asker(auto={"duchies": "f"})
     res = r50_new_duchies(save, ctx, Shim())
     assert res["extra"]["baronies_moved"] == ["b_moves: c_a -> c_b"]
+    assert res["extra"]["reparent_left"] == []          # B3's land check reads R50's left baronies too; none here
 
 
 def _lease_run(tmp_path, expansion: bool):
