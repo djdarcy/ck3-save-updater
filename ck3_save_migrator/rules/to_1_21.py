@@ -208,9 +208,21 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
     ep = t.edits()
     ep.apply_to(save)
     rep = t.report.as_dict()
+    # B2: every barony R50's edit pass moves to another county, named (the S5 design's unit 6.1: R50 reports what it
+    # does; it does not do less). Read from the one list of title moves (X2) the edit pass itself follows
+    keys = t.title_keys()
+
+    def _new_key(new, ref):              # the new parent: a campaign title, or a reference id (a pair for 1c moves)
+        if new is not None:
+            return t.save_title_key(new)
+        return keys.get(ref[1] if isinstance(ref, tuple) else ref, "?")
+    baronies_moved = sorted(
+        f"{t.save_title_key(s)}: {t.save_title_key(old) if old is not None else '-'} -> {_new_key(new, ref)}"
+        for _kind, s, old, new, ref in t.title_moves() if t.save_title_key(s).startswith("b_"))
     return rule.result(matched=len(want), edited=len(ep.edits),
                        extra={"new_duchies": names, "counties_to_new_duchies": rep["counties_to_new_duchies"],
-                              "duchy_holders": rep["duchy_holders"], "inserted": rep["inserted"]})
+                              "duchy_holders": rep["duchy_holders"], "baronies_moved": baronies_moved,
+                              "inserted": rep["inserted"]})
 
 
 def r34_roads(save: CK3Save, ctx, rule):

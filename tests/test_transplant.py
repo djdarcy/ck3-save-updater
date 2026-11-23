@@ -1123,6 +1123,43 @@ def test_r50_adds_the_new_duchies_that_have_counties_and_a_kingdom_and_nothing_e
     assert "d_new" not in titles_by_key(save_l.gamestate) and res_l["extra"]["new_duchies"] == ["d_new"]
 
 
+def test_r50_names_each_barony_it_moves_to_another_county(tmp_path):
+    """B2 (goal 2026-11-22__18-03-08; S5 design unit 6.1): R50 also moves baronies whose county differs in the current
+    game (33 on the 1.20 input), and its report names each one with its old and new county. A barony left where it
+    was is not named."""
+    from ck3_save_migrator.choices import Asker
+    from ck3_save_migrator.rules.to_1_21 import r50_new_duchies
+
+    class Shim:
+        def result(self, **kw):
+            return kw
+
+    save_body = gamestate(
+        living=char(40),
+        titles=title(0, "k_k", "\tde_jure_vassals={ 1 }\n") + title(1, "d_old", "\tholder=40\n\tde_jure_liege=0\n"
+                                                                    "\tde_jure_vassals={ 2 3 }\n")
+        + title(2, "c_a", "\tholder=40\n\tde_jure_liege=1\n\tde_jure_vassals={ 4 5 }\n")
+        + title(3, "c_b", "\tholder=40\n\tde_jure_liege=1\n")
+        + title(4, "b_moves", "\tholder=40\n\tde_jure_liege=2\n\tde_facto_liege=2\n")
+        + title(5, "b_stays", "\tholder=40\n\tde_jure_liege=2\n\tde_facto_liege=2\n"),
+        title_index=6, extra="provinces={\n1={\n}\n}\n")
+    ref_body = gamestate(
+        living=char(9),
+        titles=title(0, "k_k", "\tde_jure_vassals={ 1 6 }\n") + title(1, "d_old", "\tde_jure_liege=0\n"
+                                                                    "\tde_jure_vassals={ 3 }\n")
+        + title(2, "c_a", "\tde_jure_liege=6\n\tde_jure_vassals={ 5 }\n")
+        + title(3, "c_b", "\tde_jure_liege=1\n\tde_jure_vassals={ 4 }\n")
+        + title(4, "b_moves", "\tde_jure_liege=3\n") + title(5, "b_stays", "\tde_jure_liege=2\n")
+        + title(6, "d_new", "\tde_jure_liege=0\n\tde_jure_vassals={ 2 }\n\tcapital=2\n"),
+        extra="provinces={\n1={\n}\n}\n")
+    save = sf.parse_save(build_ck3(meta=DEFAULT_META, body=save_body))
+    ctx = R.RuleContext(reference=tmp_path / "ref.ck3")
+    ctx.state["reference_gamestate"] = DEFAULT_META + ref_body
+    ctx.state["asker"] = Asker(auto={"duchies": "f"})
+    res = r50_new_duchies(save, ctx, Shim())
+    assert res["extra"]["baronies_moved"] == ["b_moves: c_a -> c_b"]
+
+
 def _lease_run(tmp_path, expansion: bool):
     save_body = gamestate(
         living=char(40),

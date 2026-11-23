@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.74] - 2026-11-23
+
+### Changed
+- On a 1.20 save, the step that adds the duchies 1.21 split out also moves some baronies to the county a fresh 1.21 game puts them in. Its report now names each one, as `b_x: c_old -> c_new`, under `baronies_moved`; before, the report listed only the new duchies and the counties moved into them. The save is unchanged. On the founding campaign's 1.20 save it names 33 baronies, the same 33 an independent before-and-after comparison finds.
+
 ## [0.6.73] - 2026-11-23
 
 ### Changed
@@ -1382,7 +1387,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.73...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.74...HEAD
+[0.6.74]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.73...v0.6.74
 [0.6.73]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.72...v0.6.73
 [0.6.72]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.71...v0.6.72
 [0.6.71]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.70...v0.6.71
