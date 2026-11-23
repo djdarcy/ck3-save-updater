@@ -37,6 +37,7 @@ ck3-save-updater does two things. It brings an old Crusader Kings III save up to
 ## How it works
 
 - [Rules](rules.md): every built-in rule, what it changes, and why.
+- [Where a value comes from](policies.md): the decisions that take a value from your campaign or from the new game, and the questions you can answer either way.
 - [New-map regions](new-map-regions.md): how the regions the 1.20 map added are brought into an older save.
 - [Platform support](platform-support.md): what the tool is tested on.
 

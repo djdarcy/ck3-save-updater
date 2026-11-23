@@ -30,6 +30,7 @@ classifiers = [
 
 dependencies = [
     "dazzle-loglib>=0.3.3",
+    "dazzle-lib>=0.8.2",           # Groupable: the one preference the choices are read along (also filekit's dependency)
     "dazzle-filekit>=0.5.3",       # atomic writes, file hashing, the soak's lock (exclusive_lock is new in 0.5.3)
     "dazzlecmd-lib>=0.10.35a0",    # `ck3update setup` only (imported inside that command)
     "tomli>=1.1.0; python_version < \"3.11\"",

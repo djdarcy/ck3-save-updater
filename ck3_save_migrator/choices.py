@@ -21,14 +21,24 @@ from __future__ import annotations
 import sys
 from dataclasses import dataclass, field
 
+from dazzle_lib.groupable import Groupable
+
+# The one preference every choice is read along (the consolidate goal's X8; the director's ruling, 2026-11-22): take
+# what the new version's own game sets up, or keep what the campaign had. It is a dazzle-lib Groupable, so ``all=`` names
+# one of its two poles. Each kind maps the poles to its own answers and keeps its own default, because a kind's answers
+# need not lie on the axis: ``resources`` has a middle answer (minor) and ``duchies`` leaves at both poles and fixes by
+# default. The decisions inside rules that take one side or the other are listed in policies.py and docs/policies.md.
+PREFERENCE = Groupable(minus="newgame", plus="mygame",
+                       meaning="where a value comes from when the campaign and the new version's game differ")
+
 
 @dataclass(frozen=True)
 class Kind:
     name: str
     answers: dict              # letter -> word
     default: str               # letter taken without a terminal, and by ``all``
-    mygame: str                # letter for ``all=mygame``
-    newgame: str               # letter for ``all=newgame``
+    mygame: str                # letter for ``all=mygame`` (PREFERENCE.plus)
+    newgame: str               # letter for ``all=newgame`` (PREFERENCE.minus)
     question: str              # the prompt's question
 
 
@@ -58,8 +68,8 @@ def parse_auto(specs) -> dict[str, str]:
             key, _, val = item.partition("=")
             if key == "all":
                 pref = val or "default"
-                if pref not in ("default", "mygame", "newgame"):
-                    raise AutoError(f"all={val}: use all, all=mygame or all=newgame")
+                if pref not in ("default", PREFERENCE.plus, PREFERENCE.minus):
+                    raise AutoError(f"all={val}: use all, all={PREFERENCE.plus} or all={PREFERENCE.minus}")
                 for k in KINDS.values():
                     out[k.name] = getattr(k, pref)
                 continue

@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.71] - 2026-11-23
+
+### Added
+- `docs/policies.md` lists every decision where the tool takes a value either from your campaign or from the new version's own game, with the side each takes today and the questions you can answer either way. It shows one disagreement plainly: two counties take their rite from your campaign but their culture from the new game. Nothing changes what the tool does; the list makes the choices visible in one place.
+
+### Changed
+- `--auto all=mygame` and `--auto all=newgame` are now the two ends of one shared preference, which every question maps to its own answers. They behave exactly as before. The tool now names `dazzle-lib` as a dependency (it was already installed with `dazzle-filekit`).
+
 ## [0.6.70] - 2026-11-23
 
 ### Changed
@@ -1364,7 +1372,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.70...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.71...HEAD
+[0.6.71]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.69...v0.6.70
 [0.6.69]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.68...v0.6.69
 [0.6.68]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.67...v0.6.68
