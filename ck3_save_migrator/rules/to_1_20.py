@@ -1432,62 +1432,15 @@ def r30_asset_renames(save: CK3Save, ctx, rule) -> object:
 
 
 # --------------------------------------------------------------------------- R31
-_R31_DOMAIN = re.compile(rb"\n\t\tdomain=\{([^}]*)\}")
-
-
 def r31_found(d: bytes) -> list[tuple[int, str, str, int]]:
     """Read only: each living ruler whose primary title answers to a liege title held by someone else, and who has
     no vassal contract at all: (ruler, his primary title's key, the liege title's key, that title's holder).
 
     Left out: a character filed among the living with ``dead_data`` (the game moves him to the dead on load) and
     one whose first domain entry another character holds (a stale list; the founding save's Uilleam of Frisia,
-    45243, is both)."""
-    titles = {}
-    try:
-        lt = gs.locate(d, "landed_titles/landed_titles")
-    except gs.GamestateError:
-        return []
-    for e in gs.iter_entries(d, *lt.body):
-        if not (e.key and e.key.isdigit()):
-            continue
-        b = d[e.open:min(e.close, e.open + 4096)]
-        k = re.search(rb'\n\t' + gs.TITLE_KEY_PREFIX + rb'key="?([\w\-\']+)', b)
-        h, l = re.search(rb"\n\tholder=(\d+)", b), re.search(rb"\n\tde_facto_liege=(\d+)", b)
-        titles[int(e.key)] = (k.group(1).decode() if k else "?", int(h.group(1)) if h else None,
-                              int(l.group(1)) if l else None)
-    vassals = set()
-    for path in ("vassal_contracts/active", "vassal_contracts/database"):
-        try:
-            cb = gs.locate(d, path)
-        except gs.GamestateError:
-            continue
-        for e in gs.iter_entries(d, *cb.body):
-            v = re.search(rb"\n\t+vassal=(\d+)", d[e.open:e.close])
-            if v:
-                vassals.add(int(v.group(1)))
-    out = []
-    try:
-        liv = gs.locate(d, "living")
-    except gs.GamestateError:
-        return []
-    for e in gs.iter_entries(d, *liv.body):
-        if not (e.key and e.key.isdigit()) or int(e.key) in vassals:
-            continue
-        body = d[e.open:e.close]
-        dm = _R31_DOMAIN.search(body)
-        if not dm or b"dead_data={" in body:
-            continue
-        ids = dm.group(1).split()
-        if not ids:
-            continue
-        c, p = int(e.key), int(ids[0])
-        key, holder, tl = titles.get(p, ("?", None, None))
-        if holder != c or tl is None or tl not in titles:
-            continue
-        th = titles[tl][1]
-        if th is not None and th != c:
-            out.append((c, key, titles[tl][0], th))
-    return out
+    45243, is both). The reading is shared with lint's realm check (realms.uncontracted_rulers, X7)."""
+    from ..realms import uncontracted_rulers
+    return uncontracted_rulers(d)
 
 
 def r31_detect(d: bytes) -> tuple[int, list[str]]:

@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.70] - 2026-11-23
+
+### Changed
+- One reading now serves both places that look for vassal rulers without the contract the game expects: the rule that writes a missing contract, and the save check that reports one. The rule asks whether such a ruler has any contract at all; the check asks whether he has one with that very liege. Each keeps its own question. Updated saves and the save check's reports come out byte for byte as before. The rule now also reads a title's liege where the game writes it on the same line as the title's type, as 1.21 does for titles without a name. It found 23 such lieges in one converted save; the rule runs only on older saves, so its results there do not change.
+
 ## [0.6.69] - 2026-11-22
 
 ### Changed
@@ -1359,7 +1364,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.69...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.70...HEAD
+[0.6.70]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.69...v0.6.70
 [0.6.69]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.68...v0.6.69
 [0.6.68]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.67...v0.6.68
 [0.6.67]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.66...v0.6.67

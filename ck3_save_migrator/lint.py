@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_right
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -449,42 +449,22 @@ def check_realms(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> 
     lt, living = idx.block("landed_titles/landed_titles"), idx.block("living")
     if lt is None or living is None:
         return
-    titles: dict[bytes, dict] = {}
-    for m in _ENTRY_COL0.finditer(g, lt.open, lt.close):
-        end = g.find(b"\n}", m.end(), lt.close)             # the title's own body: a short title must not read the next
-        b = g[m.end():min(end if end > 0 else lt.close, m.end() + 4096)]
-        titles[m.group(1)] = {k: (x.group(1) if (x := _T_FIELD[k].search(b)) else None)
-                              for k in (b"key", b"holder", b"de_facto_liege")}
+    # the reading is shared with R31 (realms.Realms, X7); the question here is a contract with that very liege
+    from .realms import Realms, contracts_by_vassal
+    realms, lieges = Realms(g), contracts_by_vassal(g)
+    titles, doms = realms.titles, realms.domains
     key = lambda t: (titles.get(t, {}).get(b"key") or t).decode()       # noqa: E731
-    doms: dict[bytes, list[bytes]] = {}
-    filed_dead: set[bytes] = set()
-    for m in _ENTRY_COL0.finditer(g, living.open, living.close):
-        end = g.find(b"\n}", m.end(), living.close)
-        d = _DOMAIN.search(g, m.end(), end if end > 0 else living.close)
-        doms[m.group(1)] = d.group(1).split() if d else []
-        if g.find(b"\n\tdead_data=", m.end(), end if end > 0 else living.close) >= 0:
-            filed_dead.add(m.group(1))
-    lieges: dict[bytes, set[bytes]] = defaultdict(set)
-    for sec in ("vassal_contracts/active", "vassal_contracts/database"):
-        b = idx.block(sec)
-        for e in gs.iter_entries(g, *b.body) if b is not None else []:
-            body = g[e.open:e.close]
-            v, lg = re.search(rb"[\n\t ]vassal=(\d+)", body), re.search(rb"[\n\t ]liege=(\d+)", body)
-            if v and lg:
-                lieges[v.group(1)].add(lg.group(1))
     bad, barons, foreign, foreign_dead = [], [], [], []
     for c, ts in doms.items():
         rows = [f"{c.decode()} lists {key(t)}" for t in ts if titles.get(t, {}).get(b"holder") != c]
-        (foreign_dead if c in filed_dead else foreign).extend(rows)
-        if not ts or titles.get(ts[0], {}).get(b"holder") != c:
-            continue
-        lg = titles[ts[0]][b"de_facto_liege"]
-        lh = titles.get(lg, {}).get(b"holder") if lg else None
+        (foreign_dead if c in realms.filed_dead else foreign).extend(rows)
+    for v in realms.vassal_rulers():
+        c, lg, lh = v.ruler, v.liege_title, v.liege_holder
         if lh is None or lh == c or lh not in doms or lh in lieges.get(c, ()):
             continue
-        row = f"{c.decode()} ({key(ts[0])}) under {key(lg)} of {lh.decode()}, contracts with " \
+        row = f"{c.decode()} ({key(v.primary)}) under {key(lg)} of {lh.decode()}, contracts with " \
               f"{sorted(x.decode() for x in lieges.get(c, ())) or 'nobody'}"
-        (barons if _TIER_RANK.get(key(ts[0])[:1], 0) == 1 else bad).append(row)
+        (barons if _TIER_RANK.get(key(v.primary)[:1], 0) == 1 else bad).append(row)
     rep.add("a vassal ruler has a contract with his liege", "error", bad,
             gloss="A count or higher is a vassal of his primary title's de facto liege; without a contract with "
                   "that liege the game's realm code works on a contract that is not there (play5 crashed at 989.1.1)")
