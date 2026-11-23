@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.67] - 2026-11-22
+
+### Changed
+- Development tools only: the measurement scripts behind today's audit and design were added as they were run. They count title moves, baronies and claims between a campaign and a fresh game of the new version, and which story characters a migration would displace.
+
 ## [0.6.66] - 2026-11-22
 
 ### Changed
@@ -1339,7 +1344,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.66...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.67...HEAD
+[0.6.67]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.66...v0.6.67
 [0.6.66]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.65...v0.6.66
 [0.6.65]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.64...v0.6.65
 [0.6.64]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.63...v0.6.64
