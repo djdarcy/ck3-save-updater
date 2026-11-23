@@ -162,7 +162,7 @@ def r14_new_titles(save: CK3Save, ctx, rule):
                                  f"(each would otherwise have no counties of its own, or fewer than a fresh game)")
         duchies = {"f": f"fix: {len(moving)} counties into {n_d} duchies", "l": "left as the campaign had them"}[a]
         if a == "l":
-            t._ent["_newduchy"] = {}
+            t.decline_new_duchies()
     return rule.result(matched=len(new) + len(provinces),
                        extra={"titles_planned": len(new), "by_tier": dict(sorted(tiers.items())),
                               "unheld_titular_carried": len(unheld_titular),

@@ -1427,6 +1427,44 @@ class Transplant:
         self._ent["_newduchy"] = out
         return out
 
+    def decline_new_duchies(self) -> None:
+        """The player answered "leave" to the ``duchies`` question: no campaign county moves into a new duchy (S4).
+        Replaces R14's write into the private cache (X2)."""
+        self._ent["_newduchy"] = {}
+        self._ent.pop("_title_moves", None)
+        self._ent.pop("_moved_titles", None)
+
+    def moved_titles(self) -> set[int]:
+        """The save titles ``title_moves`` re-parents (X2)."""
+        if "_moved_titles" not in self._ent:
+            self.title_moves()
+        return self._ent["_moved_titles"]
+
+    def title_moves(self) -> list[tuple]:
+        """Every campaign title the transplant re-parents, in one list (goal 2026-11-22__18-03-08, X2; the refactor
+        note's row 2). Each is (kind, save title, old save parent or None, new save parent or None, new parent).
+        The new save parent is None when the new parent is a copied title, which lists the title itself (``keep``).
+        The order is the one the child lists were always built in: S3 orphans by key, then 1c baronies, then S4
+        counties. ``keep``, ``_seams`` and ``_reparent`` read this list instead of the three plans each."""
+        if "_title_moves" in self._ent:
+            return self._ent["_title_moves"]
+        tm = self.tr.spaces["title"]
+        out = []
+        for (side, s), p in sorted(self.orphan_plan().items()):
+            if side == "save":
+                out.append(("S3", s, None, tm.join[p] if p in tm.join else None, p))
+        for b, (old, want, case) in sorted(self.reparent_plan().items()):
+            if self.reparented(b):
+                out.append(("1c", b, old, want[1] if want[0] == "save" else None, want))
+        newduchy = self.newduchy_plan()
+        if newduchy:
+            sv = self.save_titles()
+            for s, p in sorted(newduchy.items()):
+                out.append(("S4", s, sv.de_jure(s), None, p))
+        self._ent["_title_moves"] = out
+        self._ent["_moved_titles"] = {m[1] for m in out}
+        return out
+
     def reparented(self, s: int) -> bool:
         """Is campaign barony ``s`` moved to its 1.20 county: a 1c case, or one step 1c-bis settles."""
         case = self.reparent_plan().get(s, (None, None, ""))[2]
@@ -1445,12 +1483,8 @@ class Transplant:
         if space in S.IDENTITY:
             return True
         if v in m.join:
-            if space == "title" and path.startswith("de_jure_vassals") and self.reparented(m.join[v]):
-                return True             # a campaign barony 1.20 put in this new county comes with it (step 1c)
-            if space == "title" and path.startswith("de_jure_vassals") and ("save", m.join[v]) in self.orphan_plan():
-                return True             # a campaign title whose old parent died joins its 1.20 parent (S3)
-            if space == "title" and path.startswith("de_jure_vassals") and m.join[v] in self.newduchy_plan():
-                return True             # a campaign county joins the new duchy a fresh game puts it in (S4)
+            if space == "title" and path.startswith("de_jure_vassals") and m.join[v] in self.moved_titles():
+                return True             # a re-parented campaign title (1c, S3 or S4) is listed by its new parent
             if space == "title" and path == "de_facto_liege" and self.save_title_key(m.join[v]).startswith("c_"):
                 return True             # a new barony in an existing county: the engine requires de facto = de jure
             if space == "title" and (path == "de_facto_liege" or path.startswith("de_jure_vassals")):
@@ -1837,24 +1871,13 @@ class Transplant:
             if p is not None and p in tm.join:
                 children[tm.join[p]].append(tm.translate(t))
                 self.report.seams += 1
-        for (side, s), p in sorted(self.orphan_plan().items()):
-            if side == "save" and p in tm.join:         # S3: a campaign parent lists its re-parented orphan
-                children[tm.join[p]].append(s)
-        for b, (old, want, case) in sorted(self.reparent_plan().items()):
-            if not self.reparented(b):
-                continue
+        # the campaign's own re-parented titles (X2: one list): each leaves its old parent's list where it had one,
+        # and joins its new parent's list when that parent is a campaign title (a copied parent lists it: ``keep``)
+        for kind, s, old, new, _ in self.title_moves():
             if old is not None:
-                removed[old].add(b)
-            if want[0] == "save":
-                children[want[1]].append(b)
-        # S4: a county moving into a new duchy leaves its old duchy's list (the new duchy lists it: ``keep``)
-        newduchy = self.newduchy_plan()
-        if newduchy:
-            sv = self.save_titles()
-            for s in newduchy:
-                p = sv.de_jure(s)
-                if p is not None:
-                    removed[p].add(s)
+                removed[old].add(s)
+            if new is not None:
+                children[new].append(s)
         parents = set(children) | set(removed)
         if not parents:
             return
@@ -1944,8 +1967,9 @@ class Transplant:
                     ep.add(gs.Edit(at, at, b"\t" + fld + b"=" + new + b"\n", "transplant", "1c " + fld.decode()))
         # S3: an orphan campaign title gets its 1.20 de jure parent
         tmo = self.tr.spaces["title"]
-        for (side, s), p in sorted(self.orphan_plan().items()):
-            if side != "save":
+        moves = self.title_moves()
+        for kind, s, _, _, p in moves:
+            if kind != "S3":
                 continue
             e = stitles.get(s) if stitles else dict(T.entries(self.save, TITLES)).get(s)
             if e is None:
@@ -1955,10 +1979,10 @@ class Transplant:
             ep.add(gs.Edit(at, at, f"\tde_jure_liege={new_p}\n".encode(), "transplant", "S3 de jure parent"))
             rep.orphans_reparented.append(f"{self.save_title_key(s)} -> {self.title_keys().get(p, '')}")
         # S4: a campaign county moving into a new duchy points at it
-        newduchy = self.newduchy_plan()
-        if newduchy and not stitles:
+        s4 = [(s, p) for kind, s, _, _, p in moves if kind == "S4"]
+        if s4 and not stitles:
             stitles = dict(T.entries(self.save, TITLES))
-        for s, p in sorted(newduchy.items()):
+        for s, p in s4:
             e = stitles[s]
             m = re.search(rb"\n\tde_jure_liege=(\d+)", self.save[e.open:min(e.close, e.open + 4096)])
             ep.add(gs.Edit(e.open + m.start(1), e.open + m.end(1), str(tmo.translate(p)).encode(), "transplant",
