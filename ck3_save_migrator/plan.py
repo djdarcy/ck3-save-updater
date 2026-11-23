@@ -35,7 +35,7 @@ from .config import transplant_mode
 from .discover import GameInstall, compare_versions, discover_games, parse_version, save_games_dir, save_versions
 from .patches import PatchError, read_pack, rules_from_pack
 from .patches.model import span_matches
-from .patches.pack import SHIPPED_AFTER, find_later_patch, run_verdict
+from .patches.pack import SHIPPED_AFTER, run_verdict
 from .patches.run import patch_vars
 from .rules import REGISTRY, select
 from .userpacks import _with_pack_vars, ensure_packs_dir, find_user_packs
@@ -616,9 +616,18 @@ CONTEXT_PRESENT = {"target_version", "target_save_game_version", "wos_shape", "e
 
 
 def _excluded_ids(spec: str) -> set[str]:
-    by = {k.lower(): r.id for r in REGISTRY for k in (r.id, r.name)}
-    return {by[t.strip()[1:].lower()] for t in spec.split(",") if t.strip().startswith("-")
-            and t.strip()[1:].lower() in by}
+    """The registry rules ``--rules`` leaves out (``-R21``), through the one lookup ``rules.find`` (X3)."""
+    from .rules import find, in_registry
+    return {find(t.strip()[1:]).id for t in spec.split(",")
+            if t.strip().startswith("-") and t.strip()[1:].strip() and in_registry(t.strip()[1:])}
+
+
+def _later_named(spec: str) -> set[str]:
+    """The later built-in packs' rules ``--rules`` names without ``-`` (``all,R47``): each runs even when the config
+    turned it off, as a named registry rule does (X3)."""
+    from .rules import _later_only, find
+    return {find(t.strip()).id for t in spec.split(",")
+            if t.strip() and not t.strip().startswith("-") and t.strip().lower() != "all" and _later_only(t.strip())}
 
 
 # built-in rules that belong to the one before them: a user pack placed after R17 (the transplant's write) runs after
@@ -668,18 +677,19 @@ def _split_later(spec: str) -> tuple[str, dict[str, str]]:
     keep, out = [], {}
     for tok in spec.split(","):
         t = tok.strip()
-        p = find_later_patch(t[1:]) if t.startswith("-") and t[1:].strip() else None
-        if p is not None and p.id not in {r.id for r in REGISTRY}:
-            out[p.id] = t
+        from .rules import _later_only, find
+        if t.startswith("-") and t[1:].strip() and _later_only(t[1:]):
+            out[find(t[1:]).id] = t
         elif t:
             keep.append(t)
     return (",".join(keep) if keep else "all"), out
 
 
 def _named_ids(spec: str) -> set[str]:
-    by = {k.lower(): r.id for r in REGISTRY for k in (r.id, r.name)}
-    return {by[t.strip().lower()] for t in spec.split(",")
-            if t.strip() and t.strip().lower() != "all" and not t.strip().startswith("-") and t.strip().lower() in by}
+    """The registry rules ``--rules`` names (``R21``, not ``-R21``), through ``rules.find`` (X3)."""
+    from .rules import find, in_registry
+    return {find(t.strip()).id for t in spec.split(",")
+            if t.strip() and t.strip().lower() != "all" and not t.strip().startswith("-") and in_registry(t.strip())}
 
 
 def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str | None = None,
@@ -834,6 +844,7 @@ def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str
     crosses = bool(sv["version"] and gv and compare_versions(sv["version"], REWORK) == -1
                    and compare_versions(gv, REWORK) != -1)
     spec = rules_spec if rules_spec is not None else "all"
+    later_named = _later_named(spec)                         # all,R47: a later pack's rule run despite the config
     spec, later_out = _split_later(spec)                     # -R47, -R50 ...: the later built-in packs' rules
     off, named = set(disabled_ids()), _named_ids(spec)
     if mode == "auto" and crosses:
@@ -948,7 +959,7 @@ def plan_update(save: str | Path, *, game_dir: str | None = None, reference: str
             reason = skip if not sel else (f"left out by --rules ({later_out[p.id]})" if p.id in later_out else
                                            "default = false" if not p.default else
                                            "turned off in your config (`ck3update enable` turns it back on)"
-                                           if p.id in off else
+                                           if p.id in off and p.id not in later_named else
                                            "needs --witness (your last save from before 1.21; phase two)"
                                            if p.id in NEEDS_WITNESS and not witness else "runs")
             own.append(Step(p.id, p.name, pk.id, reason == "runs", reason))

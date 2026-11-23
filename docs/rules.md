@@ -10,7 +10,7 @@ An update is a list of rules. Each rule is one named, numbered change to the sav
 - `--rules R1,title-names` runs only the rules named, by id or by name, in any order. They always run in the order `ck3update rules` lists.
 - `--rules all,R15,R14,R16` combines the two: every default rule, plus the ones named. This is how the opt-in rules for the new-map regions are added.
 - `--rules all,-R21`, or `--rules -R21` alone, runs every default rule but R21. [Turning rules off](writing-a-patch.md#turning-rules-off) has the details, and how to turn a rule off for every later run.
-- The same works for the rules of the later built-in packs, `to_1_21` and `repair_1_21`: `--rules -R50` leaves out the new duchies, and `ck3update disable R51` turns R51 off. `status` shows such a rule as "left out by --rules". `migrate` and `check` never run these packs, so there they accept the id and change nothing.
+- The same works for the rules of the later built-in packs, `to_1_21` and `repair_1_21`: `--rules -R50` leaves out the new duchies, and `ck3update disable R51` turns R51 off. `status` shows such a rule as "left out by --rules". `migrate` and `check` never run these packs, so there they accept the id and change nothing. Naming one without the `-`, as in `--rules all,R51`, runs it even when `disable` turned it off, as naming any other rule does. R47 and R49 share the name `missing-innovations`; by that name you get R49, so use R47 by its id.
 - An empty `--rules ""` is refused.
 
 `ck3update check <save>` says, for each rule, whether a save still needs it, without changing anything.

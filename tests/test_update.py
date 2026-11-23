@@ -381,6 +381,26 @@ def test_a_later_built_in_packs_rule_can_be_left_out(tmp_path, saves, capsys):
     assert steps["R51"].reason == "turned off in your config (`ck3update enable` turns it back on)"
 
 
+def test_a_later_packs_rule_can_be_named_and_then_runs_despite_the_config(tmp_path, saves, capsys):
+    # goal 2026-11-22__18-03-08, X3: one lookup (rules.find); naming a later pack's rule without "-" is accepted
+    # where it was refused as unknown, and, as for a named registry rule, it runs even when the config turned it off
+    from ck3_save_migrator.rules import find
+    assert find("R47").id == "R47" and find("cultures-without-a-head").id == "R51" and find("R21").id == "R21"
+    # R47 and R49 share the name "missing-innovations"; the registry's (R49) wins, as before X3 (HOLD, audit list)
+    assert find("missing-innovations").id == "R49"
+    assert find("R99") is None
+    assert [r.id for r in select("all,R47")] == [r.id for r in select("all")]      # not refused; nothing extra here
+    assert cli.main(["disable", "R51"]) == 0
+    capsys.readouterr()
+    c = ref_save(saves, "Converted.ck3", version=b"1.21.0")
+    g = str(game(tmp_path, "1.21.0"))
+    off = {x.id: x.reason for x in PL.plan_update(c, game_dir=g).steps if x.pack == "repair_1_21"}
+    named = {x.id: x.reason for x in PL.plan_update(c, game_dir=g, rules_spec="all,R51").steps
+             if x.pack == "repair_1_21"}
+    assert off["R51"].startswith("turned off in your config")
+    assert not named["R51"].startswith("turned off in your config")
+
+
 def _phase_one_row(output: Path, save_date: str = "987.10.27") -> None:
     from ck3_save_migrator import record
     record.append_update("222", "Florin", {"date": "2026-11-18T03:00:00", "output": str(output.resolve()),

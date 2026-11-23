@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.64] - 2026-11-22
+
+### Changed
+- One lookup now answers "which rule is this?" for every command, by id or name, across the built-in rules and the 1.21 packs' rules. Naming a 1.21 pack's rule without a `-`, as in `--rules all,R51`, is now accepted, and it runs even when `disable` turned it off. Before, it was refused as an unknown rule. Updated saves come out byte for byte as before.
+
 ## [0.6.63] - 2026-11-22
 
 ### Changed
@@ -1321,7 +1326,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.63...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.64...HEAD
+[0.6.64]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.63...v0.6.64
 [0.6.63]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.62...v0.6.63
 [0.6.62]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.61...v0.6.62
 [0.6.61]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.60...v0.6.61

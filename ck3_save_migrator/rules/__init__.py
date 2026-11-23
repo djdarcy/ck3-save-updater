@@ -55,13 +55,14 @@ def select(spec: str | None, *, include_off: tuple[str, ...] = ()) -> list[Rule]
         if tok.lower() == "all":
             chosen |= {r.id for r in REGISTRY if r.default}
             continue
+        if _later_only(tok):
+            continue                                    # a later built-in pack's rule: plan_update runs it (X3)
         rule = _find(tok)
         chosen.add(rule.id)
         named.add(rule.id)
     for tok in include_off:
-        rule = next((r for r in REGISTRY if tok.lower() in (r.id.lower(), r.name.lower())), None)
-        if rule is not None:
-            chosen.add(rule.id)
+        if in_registry(tok):
+            chosen.add(find(tok).id)
     # a later built-in pack's rule (to_1_21, repair_1_21) is not in this registry: "-R47" leaves it out of its own pack,
     # which plan_update reads (plan._split_later), and here it has nothing to leave out (goal 2026-11-22, S2)
     out = {_find(tok, "-").id for tok in minus if not _later_only(tok)}
@@ -86,18 +87,31 @@ def select(spec: str | None, *, include_off: tuple[str, ...] = ()) -> list[Rule]
 def _find(tok: str, prefix: str = "") -> Rule:
     """The registered rule ``tok`` names (its id or its name, any case); unknown ones are refused, listing the
     known ids."""
-    rule = next((r for r in REGISTRY if tok.lower() in (r.id.lower(), r.name.lower())), None)
+    rule = find(tok) if in_registry(tok) else None
     if rule is None:
         raise ValueError(f"unknown rule {prefix + tok!r}; known: all, "
                          f"{', '.join(f'{r.id}={r.name}' for r in REGISTRY)}")
     return rule
 
 
+def find(token: str):
+    """The one lookup of a built-in rule by id or name, any case (goal 2026-11-22__18-03-08, X3; the refactor note's
+    row 3): a rule of the registry (``to_1_20``) first, else a patch of a later built-in pack (``to_1_21``,
+    ``repair_1_21``), else None. The CLI, ``select`` and the plan all ask here."""
+    from ..patches.pack import find_later_patch
+    t = token.strip().lower()
+    r = next((r for r in REGISTRY if t in (r.id.lower(), r.name.lower())), None)
+    return r if r is not None else find_later_patch(token)
+
+
+def in_registry(token: str) -> bool:
+    x = find(token)
+    return x is not None and any(x is r for r in REGISTRY)
+
+
 def _later_only(tok: str) -> bool:
     """True when ``tok`` names no registered rule but a patch of a later built-in pack."""
-    from ..patches.pack import find_later_patch
-    t = tok.strip().lower()
-    return (not any(t in (r.id.lower(), r.name.lower()) for r in REGISTRY)) and find_later_patch(tok) is not None
+    return find(tok) is not None and not in_registry(tok)
 
 
 def missing_prerequisites(rules: list[Rule]) -> list[tuple[str, list[str]]]:

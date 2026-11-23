@@ -37,7 +37,7 @@ from .userpacks import ensure_packs_dir, find_user_packs, runs_what, user_rules
 from .discover import GameInstall, compare_versions, discover_games, find_save, game_documents_dir, save_versions
 from .patches import PatchError, read_pack, rules_from_pack, verdict
 from .patches.model import tomllib
-from .patches.pack import find_later_patch, later_patches, run_verdict
+from .patches.pack import later_patches, run_verdict
 from .refmod import NAMED_FLAGS, make_bookmark, meta_date, pick_ruler, resolve_names, write_mod
 from .rules import REGISTRY, RuleContext, missing_prerequisites, run_rules, select
 from .rules.religion_1_20 import custom_faith_names
@@ -1051,9 +1051,10 @@ def cmd_lint(args) -> int:
 
 
 def find_rule(token: str):
-    """The registered rule a token names (its id or its name, any case); unknown ones are refused, listing the
-    known ids."""
-    rule = next((r for r in REGISTRY if token.strip().lower() in (r.id.lower(), r.name.lower())), None)
+    """The built-in rule a token names (its id or its name, any case; the registry, then the later built-in packs:
+    ``rules.find``, X3); unknown ones are refused, listing the registry's ids."""
+    from .rules import find
+    rule = find(token)
     if rule is None:
         raise ValueError(f"unknown rule {token!r}; known: {', '.join(f'{r.id}={r.name}' for r in REGISTRY)}")
     return rule
@@ -1278,11 +1279,9 @@ def skipped_by_config(skipped: list[str]) -> str:
 def find_rule_or_user_patch(token: str):
     """A built-in rule (the registry, then the later built-in packs' patches), else a patch of the player's own
     packs (a fix or an edit), by id or name (any case); refused when none."""
+    from .rules import find
     t = token.strip().lower()
-    if not any(t in (r.id.lower(), r.name.lower()) for r in REGISTRY):
-        later = find_later_patch(token)            # the later built-in packs: to_1_21, repair_1_21
-        if later is not None:
-            return later
+    if find(token) is None:                        # not a built-in rule (registry or later pack, X3)
         for up in find_user_packs().packs:
             p = next((p for p in up.pack.patches.values() if t in (p.id.lower(), p.name.lower())), None)
             if p is not None:
