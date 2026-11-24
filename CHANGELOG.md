@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.85] - 2026-11-24
+
+### Fixed
+- `ck3update soak` no longer clicks blind when the game's Exit dialog needs a real click. It first checks that the game's window is in front and that the spot under the cursor belongs to the game. If either check fails, it sends no click and says so in its notes. Before, a click meant for the game could land in whatever window you had switched to.
+
+### Changed
+- The game-window helpers (finding the window, sending keys, clicking, reading the log) now live in one place inside the package. The test harness imports them instead of keeping its own copy, so a fix lands once.
+
 ## [0.6.84] - 2026-11-24
 
 ### Changed
@@ -1449,7 +1457,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.84...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.85...HEAD
+[0.6.85]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.84...v0.6.85
 [0.6.84]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.83...v0.6.84
 [0.6.83]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.82...v0.6.83
 [0.6.82]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.81...v0.6.82

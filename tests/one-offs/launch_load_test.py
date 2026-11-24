@@ -35,43 +35,12 @@ GIT_BASH = next((p for p in (r"C:\Program Files\Git\bin\bash.exe", r"C:\Program 
 TMP_SHOT = Path(os.environ.get("TEMP", str(Path.home()))) / "ck3_launch_last_shot.png"   # overwritten each shot
 POLL = 2
 
-# log lines worth timestamping as they appear
-WATCH = [
-    (re.compile(r"Could not load save game"), "LOAD-FAILED"),
-    (re.compile(r"jomini_savegame_load_failed"), "LOAD-FAILED"),
-    (re.compile(r"Total startup duration"), "FRONTEND-READY"),
-    (re.compile(r"Setting idler '([^']+)'"), "IDLER"),
-    (re.compile(r"\[E\]"), "ERROR"),
-    (re.compile(r"Loading save|LoadSave|load save|savegame", re.I), "SAVE"),
-    (re.compile(r"version", re.I), "VERSION"),
-    (re.compile(r"crash|exception|assert", re.I), "CRASH?"),
-]
-
-
-def find_main_window(pid: int) -> int:
-    """Top-level visible window owned by pid, or 0."""
-    import ctypes
-    from ctypes import wintypes
-    user32 = ctypes.windll.user32
-    result = []
-
-    @ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
-    def cb(h, _):
-        owner = wintypes.DWORD()
-        user32.GetWindowThreadProcessId(h, ctypes.byref(owner))
-        if owner.value == pid and user32.IsWindowVisible(h) and user32.GetWindow(h, 4) == 0:  # GW_OWNER
-            result.append(h)
-        return True
-
-    user32.EnumWindows(cb, 0)
-    return result[0] if result else 0
-
-
-def send_to_back(hwnd: int) -> None:
-    """Z-order the window to the bottom without activating it (user keeps working on top)."""
-    import ctypes
-    HWND_BOTTOM, SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 1, 0x0001, 0x0002, 0x0010
-    ctypes.windll.user32.SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE)
+# the window, key and click helpers have one home, the package's soak module (djdarcy, 2026-11-24: "I see we keep
+# reusing the class User32 is there a reason that we keep recreating it?"; the harness kept a copy of these, held
+# equal by a test, so every fix had to be made twice): WATCH, find_main_window, send_to_back, KEYS, post_key,
+# click_client (with its focus check), EXIT_TO_DESKTOP, tail_new
+from ck3_save_migrator.soak import (EXIT_TO_DESKTOP, KEYS, WATCH, click_client, find_main_window,  # noqa: E402,F401
+                                    post_key, send_to_back, tail_new)
 
 
 def post_console(hwnd: int, command: str, close_real=None) -> None:
@@ -112,72 +81,6 @@ def post_console(hwnd: int, command: str, close_real=None) -> None:
     if close_real is not None and close_real("console"):
         return
     key(VK_OEM_3)
-
-
-KEYS = {"space": 0x20, "plus": 0x6B, "minus": 0x6D, "1": 0x31, "2": 0x32, "3": 0x33, "4": 0x34, "5": 0x35,
-        "enter": 0x0D, "escape": 0x1B, "f1": 0x70, "f8": 0x77}   # F1 the character window, F8 culture (2026-11-04)
-
-
-def post_key(hwnd: int, name: str) -> None:
-    """One key press (down, char where printable, up) posted to the game window; no focus taken."""
-    import ctypes
-    import time as _t
-    user32 = ctypes.windll.user32
-    vk = KEYS[name]
-    scan = user32.MapVirtualKeyW(vk, 0)
-    user32.PostMessageW(hwnd, 0x0100, vk, 1 | (scan << 16))
-    if name in ("space", "1", "2", "3", "4", "5"):
-        user32.PostMessageW(hwnd, 0x0102, ord(" " if name == "space" else name), 1 | (scan << 16))
-    user32.PostMessageW(hwnd, 0x0101, vk, 1 | (scan << 16) | (0xC0 << 24))
-    _t.sleep(0.3)
-
-
-def click_client(hwnd: int, fx: float, fy: float, real: bool = False) -> str:
-    """Click at a fraction (fx, fy) of the window's client area. By posted messages (no focus taken), or with
-    real=True by moving the cursor there and sending a real click (takes focus: only when the machine is ours)."""
-    import ctypes
-    from ctypes import wintypes
-    user32 = ctypes.windll.user32
-    rc = wintypes.RECT()
-    user32.GetClientRect(hwnd, ctypes.byref(rc))
-    x, y = int(rc.right * fx), int(rc.bottom * fy)
-    if not real:
-        lp = (y << 16) | (x & 0xFFFF)
-        for msg, wp in ((0x0200, 0), (0x0201, 1), (0x0202, 0)):       # WM_MOUSEMOVE, LBUTTONDOWN, LBUTTONUP
-            user32.PostMessageW(hwnd, msg, wp, lp)
-            time.sleep(0.1)
-        return f"posted click at client ({x},{y}) of {rc.right}x{rc.bottom}"
-    pt = wintypes.POINT(x, y)
-    user32.ClientToScreen(hwnd, ctypes.byref(pt))
-    user32.SetForegroundWindow(hwnd)
-    time.sleep(0.5)
-    user32.SetCursorPos(pt.x, pt.y)
-    time.sleep(0.3)
-    user32.mouse_event(0x0002, 0, 0, 0, 0)                           # MOUSEEVENTF_LEFTDOWN
-    time.sleep(0.1)
-    user32.mouse_event(0x0004, 0, 0, 0, 0)                           # MOUSEEVENTF_LEFTUP
-    return f"real click at screen ({pt.x},{pt.y})"
-
-
-# "Exit to Desktop" in the Exit Game dialog that WM_CLOSE opens, as a fraction of the client area (measured on
-# a 3862x2216 window shot, 2026-10-27: the button's centre at 1930,1270 with a 44 px title bar)
-EXIT_TO_DESKTOP = (0.4997, 0.5645)
-
-
-def tail_new(path: Path, pos: dict) -> list[str]:
-    if not path.exists():
-        return []
-    size = path.stat().st_size
-    last = pos.get(path, 0)
-    if size < last:
-        last = 0  # file was rotated/truncated
-    if size == last:
-        return []
-    with path.open("rb") as f:
-        f.seek(last)
-        data = f.read(size - last)
-    pos[path] = size
-    return data.decode("utf-8", errors="replace").splitlines()
 
 
 def main(run_name: str, args: list[str]) -> int:

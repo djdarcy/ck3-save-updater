@@ -9,7 +9,6 @@ installs a fake game in their place. The documents folder, the install folder, t
 
 from __future__ import annotations
 
-import ast
 import json
 from pathlib import Path
 
@@ -348,21 +347,5 @@ def test_the_command_says_it_starts_the_game_in_its_help(capsys):
     assert "START THE GAME" in capsys.readouterr().out.split("positional arguments:")[0]
 
 
-# --------------------------------------------------------------------------- copied, not rewritten
-COPIED = ["find_main_window", "send_to_back", "KEYS", "post_key", "click_client", "EXIT_TO_DESKTOP", "tail_new",
-          "WATCH"]
-
-
-def _segment(src: str, name: str) -> str | None:
-    for n in ast.parse(src).body:
-        if isinstance(n, ast.FunctionDef) and n.name == name or \
-                isinstance(n, ast.Assign) and any(getattr(t, "id", None) == name for t in n.targets):
-            return ast.get_source_segment(src, n)
-    return None
-
-
-@pytest.mark.parametrize("name", COPIED)
-def test_the_harness_functions_are_copied_unchanged(name):
-    harness = (ROOT / "tests" / "one-offs" / "launch_load_test.py").read_text(encoding="utf-8")
-    mine = (ROOT / "ck3_save_migrator" / "soak.py").read_text(encoding="utf-8")
-    assert _segment(harness, name) is not None and _segment(harness, name) == _segment(mine, name)
+# the harness functions are no longer copied: tests/one-offs/launch_load_test.py imports them from soak.py, and
+# tests/test_launch_click.py checks it holds the same objects (djdarcy, 2026-11-24)

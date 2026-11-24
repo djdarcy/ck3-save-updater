@@ -110,12 +110,38 @@ def post_key(hwnd: int, name: str) -> None:
     _t.sleep(0.3)
 
 
-def click_client(hwnd: int, fx: float, fy: float, real: bool = False) -> str:
+def _mouse_inputs(ctypes):
+    """A press and a release of the left button, as one SendInput array (nothing can come between them)."""
+    from ctypes import wintypes
+
+    class MOUSEINPUT(ctypes.Structure):
+        _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
+                    ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+
+    class INPUT(ctypes.Structure):
+        _fields_ = [("type", wintypes.DWORD), ("mi", MOUSEINPUT), ("_pad", ctypes.c_byte * 8)]
+
+    arr = (INPUT * 2)()
+    for i, flag in enumerate((0x0002, 0x0004)):                      # MOUSEEVENTF_LEFTDOWN, LEFTUP
+        arr[i].type = 0                                                # INPUT_MOUSE
+        arr[i].mi.dwFlags = flag
+    return arr, ctypes.sizeof(INPUT)
+
+
+def click_client(hwnd: int, fx: float, fy: float, real: bool = False, user32=None) -> str:
     """Click at a fraction (fx, fy) of the window's client area. By posted messages (no focus taken), or with
-    real=True by moving the cursor there and sending a real click (takes focus: only when the machine is ours)."""
+    real=True by moving the cursor there and sending a real click.
+
+    A real click goes to whatever window is in front, so it is sent only after checking, immediately before, that
+    the game's window is the foreground window and that the window under the cursor belongs to it; the press and the
+    release go as one SendInput call. Otherwise nothing is pressed, and the reply says "refused" (djdarcy,
+    2026-11-23: "our clicks need to always verify the ck3 window is foregrounded and THEN send the message as
+    atomically as possible"; the click had landed in his own window after he alt-tabbed). ``user32`` is for tests:
+    a stub stands in, so no click can reach a real window. The one home of this function: the launch harness
+    (tests/one-offs/launch_load_test.py) imports it from here."""
     import ctypes
     from ctypes import wintypes
-    user32 = ctypes.windll.user32
+    user32 = user32 or ctypes.windll.user32
     rc = wintypes.RECT()
     user32.GetClientRect(hwnd, ctypes.byref(rc))
     x, y = int(rc.right * fx), int(rc.bottom * fy)
@@ -128,13 +154,17 @@ def click_client(hwnd: int, fx: float, fy: float, real: bool = False) -> str:
     pt = wintypes.POINT(x, y)
     user32.ClientToScreen(hwnd, ctypes.byref(pt))
     user32.SetForegroundWindow(hwnd)
-    time.sleep(0.5)
-    user32.SetCursorPos(pt.x, pt.y)
     time.sleep(0.3)
-    user32.mouse_event(0x0002, 0, 0, 0, 0)                           # MOUSEEVENTF_LEFTDOWN
-    time.sleep(0.1)
-    user32.mouse_event(0x0004, 0, 0, 0, 0)                           # MOUSEEVENTF_LEFTUP
-    return f"real click at screen ({pt.x},{pt.y})"
+    if user32.GetForegroundWindow() != hwnd:
+        return "refused: the game's window is not in front (someone else has the focus); no click sent"
+    user32.SetCursorPos(pt.x, pt.y)
+    under = user32.WindowFromPoint(pt)
+    root = user32.GetAncestor(under, 2) if under else 0                  # GA_ROOT
+    if user32.GetForegroundWindow() != hwnd or root != hwnd:
+        return "refused: the game's window lost the front, or another window is under the cursor; no click sent"
+    arr, size = _mouse_inputs(ctypes)
+    sent = user32.SendInput(2, arr, size)
+    return f"real click at screen ({pt.x},{pt.y}), game window in front ({sent} of 2 inputs sent)"
 
 
 # "Exit to Desktop" in the Exit Game dialog that WM_CLOSE opens, as a fraction of the client area (measured on
