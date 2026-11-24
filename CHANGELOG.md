@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.88] - 2026-11-24
+
+### Added
+- Measurement scripts under `tests/one-offs/thinking/`. They count which kinds of entries a fresh game has that a converted or updated save lacks, and which family titles each save holds. They also search the game's error logs for family titles, and find who the game tries to make a merchant family's head in a played save. Nothing a player runs changes.
+
 ## [0.6.87] - 2026-11-24
 
 ### Changed
@@ -1468,7 +1473,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.87...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.88...HEAD
+[0.6.88]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.87...v0.6.88
 [0.6.87]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.86...v0.6.87
 [0.6.86]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.85...v0.6.86
 [0.6.85]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.84...v0.6.85
