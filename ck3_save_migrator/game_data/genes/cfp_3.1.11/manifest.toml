@@ -1,0 +1,7 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "genes"
+build = "cfp_3.1.11"
+files = ["common/genes/*.txt", "table.toml"]
+obtained = "copied, names only"
+source = "CFP 3.1.11 (3.1.5 reads the same faces, measured 2026-11-03) (the readers' table: table.toml)"
+script = "scripts/gene_table.py"

@@ -1,0 +1,7 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "genes"
+build = "epe_1.6.0"
+files = ["common/genes/*.txt", "table.toml"]
+obtained = "copied, names only"
+source = "the Workshop build of 2022 that fits 1.8.1 faces with 0 impossible places (2026-11-03) (the readers' table: table.toml)"
+script = "scripts/gene_table.py"

@@ -1,4 +1,6 @@
-"""Write the field baseline of a game-written save: ck3_save_migrator/baselines/<version>/fields.json.
+"""Write the field baseline of a game-written save: ck3_save_migrator/game_data/fields/vanilla_<version>/fields.json
+(baselines/<version>/fields.json until the data-folders move, 2026-11-24; a new build folder also wants a
+manifest.toml, tests/one-offs/make_game_data_manifests.py).
 
 The baseline records, per database, which depth-1 fields the game's own entries carry and the share leaving each
 empty -- structure, never values (see ck3_save_migrator/baselines.py). Make one for each game version the tool should
@@ -37,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     if not version:
         print(f"{a.save}: no version= in its meta_data; not a save this script can key", file=sys.stderr)
         return 2
-    out = a.out or ROOT / "ck3_save_migrator" / "baselines" / version / "fields.json"
+    out = a.out or ROOT / "ck3_save_migrator" / "game_data" / "fields" / f"vanilla_{version}" / "fields.json"
     text = B.dumps(baseline)
     if a.check:
         same = out.is_file() and out.read_text(encoding="utf-8") == text

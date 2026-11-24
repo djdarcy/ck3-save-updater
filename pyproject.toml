@@ -63,24 +63,11 @@ include = ["ck3_save_migrator", "ck3_save_migrator.*"]
 [tool.setuptools.package-data]
 # the shipped patch packs: pack.toml, and one patch folder (a data directory, not a module) per patch
 "ck3_save_migrator.packs" = ["*/pack.toml", "*/*/patch.toml", "*/*/*.toml", "*/*/*.py", "*/*/*.json"]
-# built-in gene tables, names only (gene, template, index): the old game's and old portrait-mod builds' genes, so
-# R19 reads old faces without those builds (known-genes, and the tables' provenance in table.toml)
-# and the built-in old map, names only (title keys, their nesting, each barony's province), so R15 settles removed
-# and moved titles without the old game (known_titles; scripts/title_table.py writes it)
-"ck3_save_migrator" = ["known_genes/*/common/genes/*.txt", "known_genes/*/table.toml",
-                       "known_titles/*/common/landed_titles/*.txt", "known_titles/*/table.toml",
-                       # per game version, the titles it creates by itself when it loads a save this tool wrote,
-                       # measured on re-saves (lint's check of the fresh game's titles; make_created_at_load.py)
-                       "known_titles/created_at_load.json",
-                       # per game version, which fields each kind of entry carries (names and shares, no values),
-                       # so lint's field check works without a reference save (baselines.py;
-                       # scripts/make_field_baseline.py writes it)
-                       "baselines/*/fields.json",
-                       # 1.20's building slots per province (counts only), so a row copied from a 1.21 reference
-                       # gets a 1.20 holding without the old game (downshape.py; tests/one-offs/make_slot_table.py)
-                       "known_slots/*.json",
-                       # what each 1.20 regular building becomes in 1.21 (hand-maintained; the built-state carry)
-                       "successors/*.toml"]
+# the game data the tool ships, game_data/<kind>/<build>/ (fields, genes, titles, slots, created_at_load,
+# successors): facts about game versions and mod builds, each folder with a manifest.toml naming its files.
+# game_data/README.md has the rule; tests/test_game_data.py checks the built wheel ships exactly what the manifests
+# name. A recursive glob (setuptools 62.3 and later; the floor above is 77).
+"ck3_save_migrator" = ["game_data/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

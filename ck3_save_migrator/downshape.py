@@ -49,11 +49,14 @@ USUAL_SLOTS = {b"castle_holding": 4, b"city_holding": 3, b"church_holding": 3, b
 
 
 def load_slots(version: str = "1.20.1.2") -> dict[str, int]:
-    """The shipped table of 1.20 building slots per province (``known_slots/<version>.json``), or {} if absent."""
+    """The shipped table of 1.20 building slots per province (``game_data/slots/vanilla_<version>/slots.json``), or
+    {} if absent."""
     import json
-    from pathlib import Path
-    p = Path(__file__).parent / "known_slots" / f"{version}.json"
-    return json.loads(p.read_text(encoding="utf-8"))["slots"] if p.is_file() else {}
+
+    from . import gamedata
+    d = gamedata.find("slots", gamedata.vanilla(version))
+    p = d / "slots.json" if d is not None else None
+    return json.loads(p.read_text(encoding="utf-8"))["slots"] if p is not None and p.is_file() else {}
 
 
 @dataclass

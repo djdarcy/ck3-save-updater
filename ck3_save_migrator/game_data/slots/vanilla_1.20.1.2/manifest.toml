@@ -1,0 +1,7 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "slots"
+build = "vanilla_1.20.1.2"
+files = ["slots.json"]
+obtained = "measured"
+source = "the 1.20.1.2 reference save's provinces (building slots per province, counts only)"
+script = "tests/one-offs/make_slot_table.py"

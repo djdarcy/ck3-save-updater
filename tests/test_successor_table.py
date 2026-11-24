@@ -15,7 +15,8 @@ import pytest
 
 from ck3_save_migrator.patches.model import tomllib   # tomli on Python 3.10, as the package reads it
 
-TABLE = Path(__file__).resolve().parents[1] / "ck3_save_migrator" / "successors" / "successors_1_21.toml"
+TABLE = (Path(__file__).resolve().parents[1] / "ck3_save_migrator" / "game_data" / "successors" / "vanilla_1.21.0"
+         / "from_vanilla_1.20.1.2.toml")
 GAME = Path(r"E:\SteamLibrary\steamapps\common\Crusader Kings III\game")
 
 

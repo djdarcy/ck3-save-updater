@@ -49,7 +49,7 @@ def render(parent: dict[str, str | None], province: dict[str, int]) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("game", type=Path, help="the old game's 'game' folder (holding common/landed_titles)")
-    ap.add_argument("out", type=Path, help="the table folder to write, e.g. ck3_save_migrator/known_titles/vanilla_1.8.2")
+    ap.add_argument("out", type=Path, help="the table folder to write, e.g. ck3_save_migrator/game_data/titles/vanilla_1.8.2")
     ap.add_argument("--version", required=True)
     ap.add_argument("--game-line", required=True, help="the version line(s) the table stands for, e.g. 1.8")
     ap.add_argument("--name", default="Crusader Kings III")

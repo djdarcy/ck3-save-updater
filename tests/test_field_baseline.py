@@ -85,13 +85,20 @@ def test_as_coverage_of_a_baseline_without_databases_is_empty():
     assert B.as_coverage({}, "faiths/database")["entries"] == 0          # mutation M11
 
 
+def _game_data(monkeypatch, tmp_path):
+    """game_data/ at tmp_path (the field baselines live at game_data/fields/vanilla_<version>/ since 2026-11-24)."""
+    from ck3_save_migrator import gamedata
+    monkeypatch.setattr(gamedata, "root", lambda: tmp_path)
+    return tmp_path / "fields"
+
+
 def test_shipped_versions_lists_only_folders_holding_fields_json(tmp_path, monkeypatch):
     # a version folder without its fields.json, or a stray file, is not a shipped baseline (mutation M9)
-    (tmp_path / "baselines" / "1.20.1.2").mkdir(parents=True)
-    (tmp_path / "baselines" / "1.20.1.2" / "fields.json").write_text("{}", encoding="utf-8")
-    (tmp_path / "baselines" / "9.9.9").mkdir()
-    (tmp_path / "baselines" / "README.txt").write_text("x", encoding="utf-8")
-    monkeypatch.setattr(B.resources, "files", lambda pkg: tmp_path)
+    f = _game_data(monkeypatch, tmp_path)
+    (f / "vanilla_1.20.1.2").mkdir(parents=True)
+    (f / "vanilla_1.20.1.2" / "fields.json").write_text("{}", encoding="utf-8")
+    (f / "vanilla_9.9.9").mkdir()
+    (f / "README.txt").write_text("x", encoding="utf-8")
     assert B.shipped_versions() == ["1.20.1.2"]
 
 
@@ -103,28 +110,21 @@ def test_baseline_shares_keep_four_places_for_a_partial_field():
 
 
 def test_load_baseline_of_a_corrupt_file_is_none(tmp_path, monkeypatch):
-    (tmp_path / "baselines" / "1.20.1.2").mkdir(parents=True)
-    (tmp_path / "baselines" / "1.20.1.2" / "fields.json").write_text("{ not json", encoding="utf-8")
-    monkeypatch.setattr(B.resources, "files", lambda pkg: tmp_path)
+    f = _game_data(monkeypatch, tmp_path)
+    (f / "vanilla_1.20.1.2").mkdir(parents=True)
+    (f / "vanilla_1.20.1.2" / "fields.json").write_text("{ not json", encoding="utf-8")
     assert B.load_baseline("1.20.1.2") is None                          # R6
 
 
 def test_shipped_versions_are_sorted_whatever_order_the_folder_lists_them(tmp_path, monkeypatch):
     # on Linux a folder lists in no fixed order; the version list must not depend on it (R8)
+    from pathlib import Path
+    f = _game_data(monkeypatch, tmp_path)
     for v in ("1.9.0", "1.20.1.2", "1.10.0"):
-        (tmp_path / "baselines" / v).mkdir(parents=True)
-        (tmp_path / "baselines" / v / "fields.json").write_text("{}", encoding="utf-8")
-
-    class Root:
-        def joinpath(self, name):
-            d = tmp_path / name
-
-            class Listing:
-                def iterdir(self):
-                    return iter(sorted(d.iterdir(), reverse=True))
-            return Listing()
-
-    monkeypatch.setattr(B.resources, "files", lambda pkg: Root())
+        (f / f"vanilla_{v}").mkdir(parents=True)
+        (f / f"vanilla_{v}" / "fields.json").write_text("{}", encoding="utf-8")
+    real = Path.iterdir
+    monkeypatch.setattr(Path, "iterdir", lambda self: iter(sorted(real(self), reverse=True)))
     assert B.shipped_versions() == sorted(["1.9.0", "1.20.1.2", "1.10.0"])
 
 

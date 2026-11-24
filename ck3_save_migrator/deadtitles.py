@@ -31,12 +31,12 @@ _TOK = re.compile(r'"[^"]*"|[{}=]|[^\s{}="]+')
 _TITLE = re.compile(r"^[hekdcb]_")
 
 
-KNOWN_TITLES = Path(__file__).resolve().parent / "known_titles"
+KNOWN_TITLES = Path(__file__).resolve().parent / "game_data" / "titles"   # gamedata.kind_dir("titles")
 
 
 def old_map(old_game_dir, save_version: str | None) -> tuple[Path | None, str]:
     """The old map R15 reads, and what to call it: the given old game's ``common/landed_titles`` (it always wins),
-    else the built-in names-only table for the save's version line (``known_titles/<folder>``, written by
+    else the built-in names-only table for the save's version line (``game_data/titles/<folder>``, written by
     ``scripts/title_table.py``; djdarcy 2026-11-07: "giving people titles from a moment in time"), else None with
     the reason. Measured: the 1.8.2 table gives R15 the same 116 mappings as the game's folder on the founding save."""
     if old_game_dir:

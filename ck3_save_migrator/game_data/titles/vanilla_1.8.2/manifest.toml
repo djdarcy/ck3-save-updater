@@ -1,0 +1,7 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "titles"
+build = "vanilla_1.8.2"
+files = ["common/landed_titles/*.txt", "table.toml"]
+obtained = "copied, names only"
+source = "the game's 1.8.2 common/landed_titles (the readers' table: table.toml)"
+script = "scripts/title_table.py"

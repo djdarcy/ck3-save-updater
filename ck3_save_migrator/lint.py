@@ -826,13 +826,19 @@ def check_ai(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> None
 
 def created_at_load(version: str | None) -> frozenset[str]:
     """The titles a game version creates by itself when it loads a save this tool wrote, measured on re-saves
-    (known_titles/created_at_load.json; tests/one-offs/make_created_at_load.py). An unmeasured version falls back to
-    the 1.20 measurement (transplant_1_20.ENGINE_CREATED)."""
+    (``game_data/created_at_load/<build>/titles.txt``, the build whose manifest's ``game_line`` is the version's line;
+    tests/one-offs/make_created_at_load.py). An unmeasured version falls back to the 1.20 measurement
+    (transplant_1_20.ENGINE_CREATED)."""
+    from . import gamedata
+    from .patches.model import tomllib
     from .rules.transplant_1_20 import ENGINE_CREATED     # here, not at the top: the rules import lint's helpers
-    path = Path(__file__).parent / "known_titles" / "created_at_load.json"
-    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    entry = data.get(".".join((version or "").split(".")[:2]))
-    return frozenset(entry["titles"]) if entry else ENGINE_CREATED
+    line = ".".join((version or "").split(".")[:2])
+    for b in gamedata.builds("created_at_load"):
+        d = gamedata.find("created_at_load", b)
+        m = tomllib.loads((d / "manifest.toml").read_text(encoding="utf-8")) if (d / "manifest.toml").is_file() else {}
+        if line and m.get("game_line") == line and (d / "titles.txt").is_file():
+            return frozenset((d / "titles.txt").read_text(encoding="utf-8").split())
+    return ENGINE_CREATED
 
 
 _SCRIPT_TITLE = re.compile(r"\b[bcdkhe]_[\w-]+")

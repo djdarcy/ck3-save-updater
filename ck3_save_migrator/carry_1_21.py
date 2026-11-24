@@ -436,11 +436,13 @@ class DistrictsResult:
 
 
 def load_successors(path=None) -> dict:
-    """The hand-maintained successor table (ck3_save_migrator/successors/successors_1_21.toml): family -> row."""
+    """The hand-maintained successor table (``game_data/successors/vanilla_1.21.0/from_vanilla_1.20.1.2.toml``):
+    family -> row."""
     from pathlib import Path
 
+    from . import gamedata
     from .patches.model import tomllib   # the shared reader: tomllib, or tomli on Python 3.10 (CI run 44663465967)
-    p = Path(path) if path else Path(__file__).with_name("successors") / "successors_1_21.toml"
+    p = Path(path) if path else gamedata.kind_dir("successors") / "vanilla_1.21.0" / "from_vanilla_1.20.1.2.toml"
     return tomllib.loads(p.read_text(encoding="utf-8"))["families"]
 
 

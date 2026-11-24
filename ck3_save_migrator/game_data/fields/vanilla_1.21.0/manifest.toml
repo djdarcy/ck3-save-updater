@@ -1,0 +1,7 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "fields"
+build = "vanilla_1.21.0"
+files = ["fields.json"]
+obtained = "measured"
+source = "a save the game wrote itself (the file's own game_version: 1.21.0; the save was not recorded)"
+script = "scripts/make_field_baseline.py"

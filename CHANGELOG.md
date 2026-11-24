@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.94] - 2026-11-24
+
+### Changed
+- The facts the tool ships about older game versions and mod builds now live in one folder, `game_data/`, under one rule: `game_data/<kind>/<build>/`. These are the field records, face gene tables, the 1.8.2 map, building slots, the titles a game creates at load, and the building successors. Two builds of one kind sit side by side, so comparing their folders shows what a version changed. Each build folder has a `manifest.toml` that lists its files and says where they came from. Updated saves come out byte for byte as before.
+
 ## [0.6.93] - 2026-11-24
 
 ### Added
@@ -1498,7 +1503,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.93...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.94...HEAD
+[0.6.94]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.93...v0.6.94
 [0.6.93]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.92...v0.6.93
 [0.6.92]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.91...v0.6.92
 [0.6.91]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.90...v0.6.91

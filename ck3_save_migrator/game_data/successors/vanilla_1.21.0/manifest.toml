@@ -1,0 +1,7 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "successors"
+build = "vanilla_1.21.0"
+files = ["from_vanilla_1.20.1.2.toml"]
+obtained = "kept by hand"
+source = "Maintained by hand. First generated 2026-11-19 by tests/one-offs/thinking/make_successor_table.py from the S1 table (private vault: notes/testing/2026-11-19__03-10-00__s1-successor-table.json)."
+script = "tests/one-offs/thinking/make_successor_table.py (first generation)"

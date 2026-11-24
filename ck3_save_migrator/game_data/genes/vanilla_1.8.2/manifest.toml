@@ -1,0 +1,7 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "genes"
+build = "vanilla_1.8.2"
+files = ["common/genes/*.txt", "table.toml"]
+obtained = "copied, names only"
+source = "the game's 1.8.2 common/genes (1.7.2's face-gene files are byte-identical) (the readers' table: table.toml)"
+script = "scripts/gene_table.py"

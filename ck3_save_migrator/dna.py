@@ -252,15 +252,15 @@ DEFAULT_FACE_CHANGES = ("renames", "merges", "fallback", "known-genes")
 
 # Genes a later portrait-mod build appended to every face, shipped with the tool as names only (gene names, template
 # names, index numbers; none of the mod's settings), so a player without that build can still carry them: (the
-# folder under known_genes/, the gene the earlier build's layout ends with). Applied with --face-changes known-genes,
+# folder under game_data/genes/, the gene the earlier build's layout ends with). Applied with --face-changes known-genes,
 # to a face exactly that many places longer than the save's layout (2026-11-03, #40: EPE's December 2022 build added
 # 3 genes after EPE 1.6.0's 130; a 1.8.1 save of January 2023 holds 712-character faces against a 696 layout).
-KNOWN_GENES = Path(__file__).resolve().parent / "known_genes"
+KNOWN_GENES = Path(__file__).resolve().parent / "game_data" / "genes"     # gamedata.kind_dir("genes")
 KNOWN_TAILS = [("epe_2022-12_tail", "gene_eyebrow_inner_width")]
 
 
 def gene_tables() -> list[dict]:
-    """The built-in gene tables (``known_genes/<folder>/table.toml``, written by ``scripts/gene_table.py``): each
+    """The built-in gene tables (``game_data/genes/<folder>/table.toml``, written by ``scripts/gene_table.py``): each
     with its folder, name, version, Workshop id, the game lines it stands in for (the game's own genes) and the
     launcher entries it stands in for (a portrait mod). Read once."""
     if "_tables" not in _CACHE:

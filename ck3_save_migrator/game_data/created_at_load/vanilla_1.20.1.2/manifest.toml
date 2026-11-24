@@ -1,0 +1,9 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "created_at_load"
+build = "vanilla_1.20.1.2"
+files = ["titles.txt"]
+obtained = "measured"
+source = "the game's own saves of the migrated founding campaign, 2026-10-31"
+script = "tests/one-offs/make_created_at_load.py"
+game_line = "1.20"
+# one save's measurement: another campaign may see the game create a different set

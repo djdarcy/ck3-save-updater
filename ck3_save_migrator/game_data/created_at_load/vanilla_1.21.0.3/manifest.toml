@@ -1,0 +1,9 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "created_at_load"
+build = "vanilla_1.21.0.3"
+files = ["titles.txt"]
+obtained = "measured"
+source = "[{\"output\": \"v17_speed.ck3\", \"re-save\": \"MIGRATE_TEST__b4_v17_resave.ck3\", \"created\": 290}, {\"output\": \"MIGRATE_TEST__b1_route.ck3\", \"re-save\": \"MIGRATE_TEST__b1_route_resave.ck3\", \"created\": 1}]"
+script = "tests/one-offs/make_created_at_load.py"
+game_line = "1.21"
+# one save's measurement: another campaign may see the game create a different set

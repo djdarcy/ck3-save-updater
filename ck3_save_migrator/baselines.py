@@ -15,7 +15,6 @@ Design: the 10-30 generic-updater DWP, step 5 (decided, never built until 0.5.20
 from __future__ import annotations
 
 import json
-from importlib import resources
 
 from ._vendor.savediff import keys as K
 from ._vendor.savediff import text as T
@@ -56,9 +55,11 @@ def load_baseline(version: str | None) -> dict | None:
     """The shipped baseline for ``version`` (``"1.20.1.2"``), or None when none ships for it."""
     if not version:
         return None
+    from . import gamedata
     try:
-        f = resources.files("ck3_save_migrator").joinpath("baselines", version, "fields.json")
-        if not f.is_file():
+        d = gamedata.find("fields", gamedata.vanilla(version))      # game_data/fields/vanilla_<version>/
+        f = d / "fields.json" if d is not None else None
+        if f is None or not f.is_file():
             return None
         return json.loads(f.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -77,11 +78,10 @@ def added_fields(old: str, new: str, path: str) -> tuple[bytes, ...]:
 
 def shipped_versions() -> list[str]:
     """The game versions a baseline ships for."""
-    try:
-        root = resources.files("ck3_save_migrator").joinpath("baselines")
-        return sorted(p.name for p in root.iterdir() if p.joinpath("fields.json").is_file())
-    except (OSError, FileNotFoundError):
-        return []
+    from . import gamedata
+    pre = gamedata.vanilla("")
+    return sorted(b[len(pre):] for b in gamedata.builds("fields")
+                  if b.startswith(pre) and (gamedata.kind_dir("fields") / b / "fields.json").is_file())
 
 
 def as_coverage(baseline: dict, path: str) -> dict:

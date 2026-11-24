@@ -4,7 +4,8 @@ A 1.20 holding lists one entry per building slot, filled or empty (province 9537
 not follow 1.21's regular_district_slot_limit, nor the holding type alone (goal file, 17:3x), so a copied 1.21
 holding takes its 1.20 count from this table: province id -> entries in a fresh 1.20 game's buildings list.
 Read only on the reference; writes the JSON the package ships.
-Run: python -I -X utf8 tests/one-offs/make_slot_table.py <1.20 reference.ck3> ck3_save_migrator/known_slots/1.20.1.2.json
+Run: python -I -X utf8 tests/one-offs/make_slot_table.py <1.20 reference.ck3> ck3_save_migrator/game_data/slots/vanilla_1.20.1.2/slots.json
+(known_slots/1.20.1.2.json until the data-folders move, 2026-11-24).
 """
 import json
 import pathlib

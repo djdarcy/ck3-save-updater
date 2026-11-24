@@ -1,0 +1,7 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "genes"
+build = "epe_2022-12_tail"
+files = ["common/genes/*.txt"]
+obtained = "copied, names only"
+source = "the genes the December 2022 build of Ethnicities and Portraits Expanded appended after 1.6.0's last gene; no table.toml (wired by dna.KNOWN_TAILS)"
+script = "by hand (#40, 2026-11-03)"

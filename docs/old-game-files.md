@@ -4,14 +4,16 @@
 
 ## What ships with the tool
 
-These are definition files and counts only, never a whole old game and never a save. About 0.9 MB in all.
+These are definition files and counts only, never a whole old game and never a save. About 0.9 MB in all. They live in one folder, `game_data/`, under one rule: `game_data/<kind>/<build>/`. Each build folder has a `manifest.toml` that lists its files and says where they came from.
 
 | Folder | What it holds | Used for |
 |---|---|---|
-| `known_titles/vanilla_1.8.2` | the 1.8.2 map: title keys, their nesting, each barony's province | settling titles a newer map removed or moved |
-| `known_genes/` | face gene tables for vanilla 1.8.2 and older portrait-mod builds | reading old faces without the old game or mod |
-| `baselines/1.20.1.2`, `baselines/1.21.0` | which fields each kind of entry carries | lint's field check |
-| `known_slots/1.20.1.2.json` | building slots per province in a fresh 1.20 game | rows copied from a 1.21 reference into a save on its way through 1.20 |
+| `game_data/titles/vanilla_1.8.2` | the 1.8.2 map: title keys, their nesting, each barony's province | settling titles a newer map removed or moved |
+| `game_data/genes/` | face gene tables for vanilla 1.8.2 and older portrait-mod builds | reading old faces without the old game or mod |
+| `game_data/fields/vanilla_1.20.1.2`, `game_data/fields/vanilla_1.21.0` | which fields each kind of entry carries | lint's field check |
+| `game_data/slots/vanilla_1.20.1.2` | building slots per province in a fresh 1.20 game | rows copied from a 1.21 reference into a save on its way through 1.20 |
+| `game_data/created_at_load/` | the titles each game version creates by itself when it loads an updated save | lint's check of the titles a fresh game has |
+| `game_data/successors/vanilla_1.21.0` | what each 1.20 building becomes in 1.21 | carrying built buildings to 1.21 |
 
 ## When an older build's files still help
 
