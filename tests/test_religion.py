@@ -366,7 +366,7 @@ class TestCLIBoth:
         for shape, n_faiths in (("faith", 4), ("rite", 3)):
             out = tmp_path / f"o__wos-{shape}.migrated.ck3"
             rep = json.loads((tmp_path / f"o__wos-{shape}.report.json").read_text(encoding="utf-8"))
-            assert rep["wos_shape"] == shape
+            assert rep["custom_faith_as"] == shape and "wos_shape" not in rep
             g = sf.read_save(out).gamestate
             assert len(list(gs.iter_entries(g, *gs.locate(g, "faiths/database").body))) == n_faiths
             r12 = next(x for x in rep["rules"] if x["id"] == "R12")

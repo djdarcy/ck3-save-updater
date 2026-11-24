@@ -293,7 +293,7 @@ def _emit(args, save, results, out: Path, report_path: str | None, ctx, in_sha: 
             **({"choices": [{"question": k, "item": i, "answer": a, "how": h}
                             for k, i, a, h in ctx.state["asker"].record]}
                if ctx.state.get("asker") and ctx.state["asker"].record else {}),   # the player's answers (S4)
-            "reference": str(ctx.reference) if ctx.reference else None, "wos_shape": ctx.wos_shape,
+            "reference": str(ctx.reference) if ctx.reference else None, "custom_faith_as": ctx.wos_shape,
             "assumptions": [a for r in results for a in r.extra.get("assumptions", [])],
             "lost": lost,
             "recovered": recovered,
@@ -599,10 +599,10 @@ def cmd_update(args) -> int:
     if args.wos_shape is None:
         # not a plan input (it shapes the outputs): the record's, else migrate's default, both
         from .plan import read_light
-        from .record import latest_inputs, read_record
+        from .record import custom_faith_as, latest_inputs, read_record
         rec = None if args.no_record else read_record(read_light(save_path).random_seed)
-        args.wos_shape = latest_inputs(rec).get("wos_shape") or "both"
-        if rec and latest_inputs(rec).get("wos_shape"):
+        args.wos_shape = custom_faith_as(latest_inputs(rec)) or "both"
+        if rec and custom_faith_as(latest_inputs(rec)):
             say(MINIMAL, f"pre-filled: --custom-faith-as {args.wos_shape} (from the record of {rec.get('label', '?')})",
                 "rules")
     args.old_game_dir = inputs.get("old_game_dir")
@@ -723,7 +723,8 @@ def write_record(args, plan, written: list) -> None:
            "tool": f"{__app_name__} {get_display_version()}", "game_version": plan.gap[1],
            "save_date": plan.save_date,      # the game date: phase two runs only on a re-save of this date (DWP 02:48)
            "patches": [{"id": r.id, "pack": by_id.get(r.id, "")} for r in getattr(args, "results", [])],
-           "inputs": {k: v for k, v in {**plan.inputs, "wos_shape": args.wos_shape}.items() if v not in (None, {})},
+           "inputs": {k: v for k, v in {**plan.inputs, "custom_faith_as": args.wos_shape}.items()
+                      if v not in (None, {})},
            "prefilled": [f"{given}{value}" for given, value in plan.prefilled]}
     path = record.append_update(seed, Path(plan.save).stem, row)
     say(DEFAULT, f"  record        : {path}", "io")

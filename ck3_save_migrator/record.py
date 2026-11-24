@@ -17,7 +17,7 @@ atomically, and holds:
     game_version = "1.20.1.2"
     save_date = "987.10.27"             # the save's game date (since 0.6.14): phase two runs only on a re-save of it
     patches = [{ id = "R1", pack = "to_1_20" }, ...]
-    inputs = { vars = { "G1.witness" = "..." }, old_game_dir = "...", transplant = "auto", wos_shape = "faith" }
+    inputs = { vars = { "G1.witness" = "..." }, old_game_dir = "...", transplant = "auto", custom_faith_as = "faith" }
     prefilled = ["--var G1.witness"]    # which of the inputs came from the record, not the command line
 
 ``inputs`` are the ones the update used, whether given or pre-filled, so the newest row always holds every input
@@ -35,7 +35,17 @@ from .patches.model import tomllib
 
 # portraits_version is not an input since R19 (it sets the target's); an old record that stores one still reads, and
 # the plan says once that it is no longer used
-INPUT_KEYS = ("vars", "old_game_dir", "old_portrait_mods", "transplant", "wos_shape", "face_changes", "dangerous")
+INPUT_KEYS = ("vars", "old_game_dir", "old_portrait_mods", "transplant", "custom_faith_as", "face_changes",
+              "dangerous")
+
+
+def custom_faith_as(inputs: dict) -> str | None:
+    """The recorded ``--custom-faith-as`` answer. Records before 0.6.78 wrote it as ``wos_shape``; they still read.
+
+    Count at the rename (2026-11-23): one record on the maintainer's machine holds the old key; other players' records
+    cannot be counted. The old key's read goes at the next minor version.
+    """
+    return inputs.get("custom_faith_as") or inputs.get("wos_shape")
 
 
 def games_dir() -> Path:

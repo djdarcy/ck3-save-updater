@@ -193,6 +193,26 @@ def test_a_dry_run_still_judges_and_does_not_add_descriptions(tmp_path, saves, c
     assert "judged each built-in step" in re.sub(r"\n {5,}", " ", out) and " -- set meta_data" not in out
 
 
+# --------------------------------------------------------------------------- the record's custom-faith answer (B6)
+def test_the_record_writes_custom_faith_as_and_an_old_wos_shape_record_still_prefills(tmp_path, saves, capsys):
+    """B6 (2026-11-23): the record and the report name the --custom-faith-as answer after the option. A record written
+    before 0.6.78 holds it as `wos_shape`; it still pre-fills the next update (one such record was counted)."""
+    from ck3_save_migrator import record
+    s, g = old_save(saves), game(tmp_path)
+    code, _, _ = run(capsys, "update", str(s), "--game-dir", str(g), "--no-lint", "--custom-faith-as", "rite")
+    assert code == 0
+    [path] = list(record.games_dir().glob("*.toml"))
+    text = path.read_text(encoding="utf-8")
+    assert '"custom_faith_as" = "rite"' in text and "wos_shape" not in text
+    rep = json.loads((saves / "Campaign__updated__1.20.1.2.report.json").read_text(encoding="utf-8"))
+    assert rep["custom_faith_as"] == "rite" and "wos_shape" not in rep
+    path.write_text(text.replace("custom_faith_as", "wos_shape"), encoding="utf-8")     # a record from before 0.6.78
+    code, out, _ = run(capsys, "update", str(s), "--game-dir", str(g), "--no-lint", "--force")
+    assert code == 0 and "pre-filled: --custom-faith-as rite" in out
+    newest = record.latest_inputs(record.read_record(path.stem))
+    assert newest.get("custom_faith_as") == "rite" and "wos_shape" not in newest     # the next row writes the new name
+
+
 # --------------------------------------------------------------------------- status and update share one plan
 def test_status_and_update_print_and_run_the_same_plan(tmp_path, saves, capsys):
     s, g = old_save(saves), game(tmp_path)

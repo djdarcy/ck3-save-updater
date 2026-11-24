@@ -9,7 +9,7 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 for path in sys.argv[1:]:
     rep = json.loads(Path(path).read_text(encoding="utf-8"))
-    print(f"== {Path(path).name}  (wos shape {rep.get('wos_shape')}, output {Path(rep['output']).name if rep.get('output') else '-'})")
+    print(f"== {Path(path).name}  (custom faith as {rep.get('custom_faith_as') or rep.get('wos_shape')}, output {Path(rep['output']).name if rep.get('output') else '-'})")
     for r in rep["rules"]:
         print(f"  {r['id']:3} {r['name']:20} matched {r['matched']:>8,} edited {r['edited']:>8,}")
         x = r.get("extra", {})

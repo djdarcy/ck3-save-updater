@@ -21,7 +21,7 @@ When a custom faith gives two outputs, each gets its own report: `My_Old_Campaig
 | `save_versions` | the input save's `version`, `save_game_version` and `portraits_version` |
 | `user_packs` | the packs of your own packs folders: `id`, `folder`, `kind` (`declarative` or `code`), `state` (`runs`, `not trusted`, `changed since trusted` or `turned off`) and `hash` (the fingerprint `trust` records); see [Your own packs folder](writing-a-patch.md#your-own-packs-folder) |
 | `reference` | the reference save used, or `null` |
-| `wos_shape` | how a custom faith was carried in this output: `faith` or `rite` |
+| `custom_faith_as` | how a custom faith was carried in this output: `faith` or `rite` (the `--custom-faith-as` answer; reports before 0.6.78 call it `wos_shape`) |
 | `assumptions` | every assumption a rule made, gathered from all rules |
 | `lost` | everything a rule could not carry, and why, gathered from all rules |
 | `rules` | one entry per rule that ran, in order (below) |
@@ -69,7 +69,7 @@ Built from the project's test fixtures (a tiny synthetic 1.8.1 save, no referenc
   "dry_run": false,
   "game_dir": null,
   "reference": null,
-  "wos_shape": "faith",
+  "custom_faith_as": "faith",
   "assumptions": [],
   "lost": [],
   "rules": [
