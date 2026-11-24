@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.90] - 2026-11-24
+
+### Changed
+- `ck3update lint --json` now writes every item of each finding under `items`, not only the first few examples. A count can then be checked against its list, and the full list used elsewhere. The examples stay as they were, and so does the lint section of an update's report.
+
 ## [0.6.89] - 2026-11-24
 
 ### Added
@@ -1478,7 +1483,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.89...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.90...HEAD
+[0.6.90]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.89...v0.6.90
 [0.6.89]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.88...v0.6.89
 [0.6.88]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.87...v0.6.88
 [0.6.87]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.86...v0.6.87

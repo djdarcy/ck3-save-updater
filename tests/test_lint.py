@@ -733,6 +733,10 @@ def test_a_missing_fresh_game_title_is_classed_by_comparison(tmp_path):
     assert found["titles the game creates by itself"].examples == ["c_verden"]          # 1.21's measured list
     quiet = found["titles a fresh game has unheld that no game script names"]
     assert quiet.examples == ["2 titles"] and quiet.count == 2   # the titles, not the one summary line (2026-11-24)
+    # the JSON carries every item, the titles themselves; an update's report keeps the examples only
+    assert quiet.items == ["c_quiet", "c_quiet2"]
+    assert quiet.as_dict(items=True)["items"] == ["c_quiet", "c_quiet2"] and "items" not in quiet.as_dict()
+    assert rep.as_dict(items=True)["findings"][0]["items"] == err.items and "items" not in rep.as_dict()["findings"][0]
     assert found["titles a fresh game has held that the save lacks"].examples == ["c_held"]
     rep = L.LintReport()                                       # no game folder: the scripts cannot be read
     L.check_reference_titles(lt([("k_old", "")]), rep, ref)

@@ -50,10 +50,17 @@ class Finding:
     examples: list[str] = field(default_factory=list)
     note: str = ""
     gloss: str = ""         # what it means, in plain words (check keeps the game's own log wording)
+    # every item, not only the examples the screen shows: `lint --json` writes them, so a count can be checked
+    # against its list (the director, 2026-11-24: "--json carries 8 examples per finding, not the full list, so
+    # nothing can be computed from it")
+    items: list[str] = field(default_factory=list)
 
-    def as_dict(self) -> dict:
-        return {"check": self.check, "severity": self.severity, "count": self.count,
-                "gloss": self.gloss, "examples": self.examples, "note": self.note}
+    def as_dict(self, items: bool = False) -> dict:
+        d = {"check": self.check, "severity": self.severity, "count": self.count,
+             "gloss": self.gloss, "examples": self.examples, "note": self.note}
+        if items:
+            d["items"] = self.items
+        return d
 
 
 @dataclass
@@ -62,9 +69,12 @@ class LintReport:
     stats: dict = field(default_factory=dict)
     skipped: list[str] = field(default_factory=list)
 
-    def add(self, check: str, severity: str, bad: list, note: str = "", limit: int = 8, gloss: str = "") -> None:
+    def add(self, check: str, severity: str, bad: list, note: str = "", limit: int = 8, gloss: str = "",
+            items: list | None = None) -> None:
+        """``items`` when ``bad`` is a summary line rather than the list itself (every item goes to the JSON)."""
         if bad:
-            self.findings.append(Finding(check, severity, len(bad), [str(b) for b in bad[:limit]], note, gloss))
+            self.findings.append(Finding(check, severity, len(bad), [str(b) for b in bad[:limit]], note, gloss,
+                                         [str(b) for b in (bad if items is None else items)]))
 
     def count(self, severity: str) -> int:
         return sum(1 for f in self.findings if f.severity == severity)
@@ -73,10 +83,11 @@ class LintReport:
     def errors(self) -> int:
         return self.count("error")
 
-    def as_dict(self) -> dict:
+    def as_dict(self, items: bool = False) -> dict:
+        """``items``: every finding's full list as well (`lint --json`); an update's report keeps the examples."""
         return {"errors": self.errors, "warnings": self.count("warn"), "reject": self.count("reject"),
                 "info": self.count("info"),
-                "findings": [f.as_dict() for f in self.findings], "stats": self.stats, "skipped": self.skipped}
+                "findings": [f.as_dict(items) for f in self.findings], "stats": self.stats, "skipped": self.skipped}
 
 
 # --------------------------------------------------------------------------- helpers
@@ -893,7 +904,8 @@ def check_reference_titles(g: bytes, rep: LintReport, reference: bytes, idx: Sec
     rep.add("titles the game creates by itself", "info", a,
             gloss="Titles the fresh game has that the game is measured to create when it loads the save; left to it")
     rep.add("titles a fresh game has unheld that no game script names", "info", [f"{len(b):,} titles"] if b else [],
-            gloss="Empty in the fresh game and named by none of the game's scripts, so nothing fails without them")
+            gloss="Empty in the fresh game and named by none of the game's scripts, so nothing fails without them",
+            items=b)
     if b:
         # counted, not named: the one line above is a summary, so the count is the titles' (the director, 2026-11-24:
         # it printed "1" before "1,720 titles"); the same idiom as "Duplicate landed title name"
@@ -1472,7 +1484,7 @@ def check_families(g: bytes, rep: LintReport, data: GameData, idx: SectionIndex)
         if len(dead) > 1:
             rep.add("Duplicate landed title name", "reject", [f"{len(dead)} nameless titles -> {len(dead) - 1} duplicates"],
                     gloss="Follows from the nameless titles above: each one after the first is logged as a "
-                          "duplicate name")
+                          "duplicate name", items=dead[1:])
             rep.findings[-1].count = len(dead) - 1
 
     dyn = idx.block("dynasties/dynasties")

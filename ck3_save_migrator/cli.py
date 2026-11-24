@@ -1155,7 +1155,7 @@ def cmd_lint(args) -> int:
                 "baronies_at_load": {"change_hands": [], "stay": [], "game_decides": []}}
         print_land(land, level=MINIMAL)
     if args.json:
-        data = rep.as_dict()
+        data = rep.as_dict(items=True)              # every item, so a count can be checked against its list
         if land is not None:
             data["land_check"] = land
         atomic_write(Path(args.json), json.dumps(data, indent=2, ensure_ascii=False))
