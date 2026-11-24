@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.101] - 2026-11-24
+
+### Fixed
+- The land check's prediction for baronies that change hands at the game's first load is now right when a 1.21 county the update adds holds them. Two baronies on the founding campaign were reported as "the game decides" and now read "change hands at load", which the game's own load confirms. The updated save itself does not change.
+
 ## [0.6.100] - 2026-11-24
 
 ### Fixed
@@ -1533,7 +1538,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.100...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.101...HEAD
+[0.6.101]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.100...v0.6.101
 [0.6.100]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.99...v0.6.100
 [0.6.99]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.98...v0.6.99
 [0.6.98]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.97...v0.6.98

@@ -1346,6 +1346,24 @@ def test_planning_refuses_nothing_joined():
     assert t.carry["title"] == {2}
 
 
+def test_an_add_that_grows_the_carry_drops_the_plans_built_on_it():
+    """The director's inference, measured 2026-11-24: R50 asked for redrawn_plan (building reparent_plan's cache)
+    before adding its 29 titles, and the stale plan left 2 baronies (b_gaeta, b_montalcino) outside the county R50
+    carried for them. A plan that reads the carry set is dropped when an add grows it; an add that changes nothing
+    keeps it; and the player's "leave" to the duchies question survives a later add."""
+    t = Transplant(DEFAULT_META + SAVE, DEFAULT_META + REF)
+    t.add("title", {2}, "test")
+    t._ent["_reparent"], t._ent["_orphans"], t._ent["_tkeys"] = {"stale": 1}, {"stale": 1}, {"kept": 1}
+    t.add("title", {2}, "again")                         # nothing new: the plans stand
+    assert t._ent["_reparent"] == {"stale": 1}
+    t.add("title", {3}, "R50")                           # the set grows: plans built on the old one go
+    assert "_reparent" not in t._ent and "_orphans" not in t._ent
+    assert t._ent["_tkeys"] == {"kept": 1}               # a cache that does not read the carry set stays
+    t.decline_new_duchies()
+    t.add("title", {5}, "later")
+    assert t.newduchy_plan() == {} and t.redrawn_plan() == {}
+
+
 # E10 (2026-11-21): the game omits a living character's culture= when it equals its house head's. The reference's
 # copied ruler 9 has none (his head, 10, is karluk); in the save the same-key house has no head -- the founding
 # campaign's case (82 people, about 3,000 "culture trigger [ Failed context switch ]" errors a game year).

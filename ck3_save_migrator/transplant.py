@@ -271,12 +271,11 @@ def _set_title_field(text: bytes, key: bytes, value: int | None) -> bytes:
 
 # How far into a title's entry a reader looks for its own fields (X1b, the director's decision 2026-11-22 18:19).
 # Three windows are in use, each kept as it was: the planners read the first 4,096 bytes (TitleView); reparent_plan's
-# capital check reads 2,048; the three editors that rewrite a field in place search the whole entry (None). Nobody
-# has measured whether a real title holds a field beyond 4,096 bytes (HOLD, the audit's list).
+# capital check reads 2,048; the three editors that rewrite a field in place search the whole entry (None). X1b
+# measured the 4,096 question (v0.6.62, `a481ce1`): no title field lies beyond the window.
 WINDOW_PLANNERS = 4096
 WINDOW_CAPITAL_CHECK = 2048
 WINDOW_WHOLE = None
-_VIEW_WINDOW = WINDOW_PLANNERS
 _MAX_DUCHIES = 2        # the game's MAX_DUCHIES_BEFORE_PENALTY (common/defines/00_defines.txt), for a king or above
 # the sections the transplant reads from a real save and from the reference; a save read from a file must have them
 REQUIRED_SECTIONS = (TITLES, "living")
@@ -352,6 +351,7 @@ class Transplant:
         self._ent: dict[str, dict[int, gs.Block]] = {}
         self._refs: dict[tuple[str, int], list] = {}
         self._closed = False
+        self._declined_new_duchies = False      # the player's "leave" to the duchies question (decline_new_duchies)
 
     # -- reference lookups --------------------------------------------------
     def entries(self, kind: str) -> dict[int, gs.Block]:
@@ -535,11 +535,22 @@ class Transplant:
         return {"rulers": rulers, "courtiers": courtiers, "family": family}
 
     # -- planning -----------------------------------------------------------
+    # the plans that read ``self.carry``: a plan asked for before an ``add`` was built on the old carry set
+    _CARRY_PLANS = ("_reparent", "_reparent_head", "_orphans", "_redrawn", "_newduchy", "_settle", "_holdings",
+                    "_attach", "_duchy_holders", "_moves", "_title_moves", "_moved_titles")
+
     def add(self, space: str, ids, rule: str) -> None:
         ids = set(ids) - set(self.tr.spaces[space].join)        # a joined object is the campaign's already
+        new = ids - self.carry[space]
         self.carry[space] |= ids
         self.report.planned[(rule, space)] += len(ids)
         self._closed = False
+        # the director's inference, measured 2026-11-24: R50 asks for redrawn_plan (which builds reparent_plan's
+        # cache) before it adds its 29 titles, and the cached plan then skipped the 2 baronies whose new county R50
+        # carries (b_gaeta, b_montalcino); recomputed after the add they move. Drop the plans when the set grows.
+        if new:
+            for k in self._CARRY_PLANS:
+                self._ent.pop(k, None)
 
     def close(self) -> None:
         """Carry what the planned objects need, to a fixpoint."""
@@ -1479,6 +1490,8 @@ class Transplant:
         save county id -> reference duchy id. A county whose reference duchy the campaign already had keeps the
         campaign's structure (G10): that is the campaign's own de jure (c_langres in d_bar). Measured 2026-11-20 on
         the founding campaign: 54 counties into 27 new duchies, 9 of which held none."""
+        if self._declined_new_duchies:
+            return {}
         if "_newduchy" in self._ent:
             return self._ent["_newduchy"]
         tm = self.tr.spaces["title"]
@@ -1508,6 +1521,8 @@ class Transplant:
         An orphan (S3 gives it a parent) and a county with no de jure liege in the save are not moved. Predicted on
         the founding campaign (the S5 design, M2): 6 on the 1.8 route; about 60 on the v17 1.20 save, 38 of them
         steppe counties an older version of the tool left in their 1.20 duchies."""
+        if self._declined_new_duchies:
+            return {}
         if "_redrawn" in self._ent:
             return self._ent["_redrawn"]
         tm = self.tr.spaces["title"]
@@ -1530,7 +1545,8 @@ class Transplant:
     def decline_new_duchies(self) -> None:
         """The player answered "leave" to the ``duchies`` question: no campaign county moves into a new duchy (S4),
         nor into the fresh game's duchy when the campaign already has it (B4). Replaces R14's write into the private
-        cache (X2)."""
+        cache (X2). A flag, not an empty cache, so a later ``add`` that drops the plans cannot bring the moves back."""
+        self._declined_new_duchies = True
         self._ent["_newduchy"] = {}
         self._ent["_redrawn"] = {}
         self._ent.pop("_title_moves", None)
