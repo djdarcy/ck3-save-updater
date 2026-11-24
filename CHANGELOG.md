@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.91] - 2026-11-24
+
+### Added
+- Measurement scripts under `tests/one-offs/thinking/` for the 1.21 economy and history. They compare trade markets and how much of each market's need is met, comparing a played save with the save it started from. Others count trade routes, saints, the struggle and important locations, and find which markets one save has and another lacks. Nothing a player runs changes.
+
 ## [0.6.90] - 2026-11-24
 
 ### Changed
@@ -1483,7 +1488,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.90...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.91...HEAD
+[0.6.91]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.90...v0.6.91
 [0.6.90]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.89...v0.6.90
 [0.6.89]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.88...v0.6.89
 [0.6.88]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.87...v0.6.88
