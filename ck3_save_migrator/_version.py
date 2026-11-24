@@ -29,7 +29,7 @@ PRE_RELEASE_NUM = 1  # PEP 440 pre-release number (e.g., a1, b2)
 PROJECT_PHASE = ""  # "prealpha", "alpha", "beta", "stable", or ""
 
 # Auto-updated by git hooks - do not edit manually
-__version__ = "0.6.85_main_284-20261124-c4bf74ba"
+__version__ = "0.6.85_main_284-20261124-25bc6e4b"
 __app_name__ = "ck3-save-updater"
 
 

@@ -1,0 +1,23 @@
+# E18 (EMERGING-TRACK): make the game list the player's realm, every vassal or below of the played character, so it
+# settles whether the 107 rulers the land check reads with a liege (who pay none) are inside it. Copy to Documents\
+# Paradox Interactive\Crusader Kings III\run\ (the goal's licence: own scripts allowed in the game's run folder) and
+# type `run e18_list_realm.txt` in the console after load. Output: debug.log, one "E18 VASSAL" block per character,
+# with the scope's id (debug_log_scopes).
+#
+# Syntax from the game's own files: every_player (common/activities/activity_types/debate.txt ~910),
+# every_vassal_or_below (common/casus_belli_types/00_invasion_war.txt), debug_log / debug_log_scopes = yes
+# (common/casus_belli_types/07_ep3_wars.txt ~294, as E10 used them).
+#
+# Known answer, on B1's route re-save: Karacik (54543, pays a liege, in the realm by every reading) must be listed;
+# Bickili (33575221, independent by two sources) must not. Only then read the 56.
+
+debug_log = "E18 BEGIN realm of the player"
+every_player = {
+	debug_log = "E18 PLAYER"
+	debug_log_scopes = yes
+	every_vassal_or_below = {
+		debug_log = "E18 VASSAL"
+		debug_log_scopes = yes
+	}
+}
+debug_log = "E18 END"
