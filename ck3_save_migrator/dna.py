@@ -29,6 +29,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import gamedata as _gamedata
 from . import gamestate as gs
 
 CATS = ("color_genes", "morph_genes", "accessory_genes")
@@ -255,7 +256,7 @@ DEFAULT_FACE_CHANGES = ("renames", "merges", "fallback", "known-genes")
 # folder under game_data/genes/, the gene the earlier build's layout ends with). Applied with --face-changes known-genes,
 # to a face exactly that many places longer than the save's layout (2026-11-03, #40: EPE's December 2022 build added
 # 3 genes after EPE 1.6.0's 130; a 1.8.1 save of January 2023 holds 712-character faces against a 696 layout).
-KNOWN_GENES = Path(__file__).resolve().parent / "game_data" / "genes"     # gamedata.kind_dir("genes")
+KNOWN_GENES = _gamedata.kind_dir("genes")      # a module constant, so tests can point it at a fixture folder
 KNOWN_TAILS = [("epe_2022-12_tail", "gene_eyebrow_inner_width")]
 
 

@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.97] - 2026-11-24
+
+### Changed
+- Internal: the face-gene and old-map readers now find their shipped data through the same accessor as every other reader, and the rules page names the moved successor table's path. Nothing a player runs changes.
+
 ## [0.6.96] - 2026-11-24
 
 ### Added
@@ -1513,7 +1518,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.96...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.97...HEAD
+[0.6.97]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.96...v0.6.97
 [0.6.96]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.95...v0.6.96
 [0.6.95]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.94...v0.6.95
 [0.6.94]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.93...v0.6.94

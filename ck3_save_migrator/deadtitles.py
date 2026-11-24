@@ -25,13 +25,14 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import gamedata as _gamedata
 from . import translate as T
 
 _TOK = re.compile(r'"[^"]*"|[{}=]|[^\s{}="]+')
 _TITLE = re.compile(r"^[hekdcb]_")
 
 
-KNOWN_TITLES = Path(__file__).resolve().parent / "game_data" / "titles"   # gamedata.kind_dir("titles")
+KNOWN_TITLES = _gamedata.kind_dir("titles")    # a module constant, so tests can point it at a fixture folder
 
 
 def old_map(old_game_dir, save_version: str | None) -> tuple[Path | None, str]:
