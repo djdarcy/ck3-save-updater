@@ -63,7 +63,8 @@ def test_a_realm_title_that_no_longer_exists_is_named_with_where_its_land_went()
     assert gone[0]["land now"].startswith("not followed")
     assert L.titles_gone(before, L.Land(after_g), {"b_old": ["b_y"]})[0]["land now"] == ["b_y: P44 (44)"]
     kept = after_g.replace(b"\tholder=44\n", b"\tholder=43\n")              # his successor: a rename, not a loss
-    assert L.titles_gone(before, L.Land(kept), {"b_old": ["b_y"]}) == []
+    renamed: list = []
+    assert L.titles_gone(before, L.Land(kept), {"b_old": ["b_y"]}, renamed) == [] and renamed == ["b_old"]
 
 
 def test_a_realm_holder_left_with_nothing_is_named_whoever_took_his_land():

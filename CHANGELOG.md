@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.98] - 2026-11-24
+
+### Changed
+- The land check's summary now says how many titles were not lost but succeeded by a title the same person keeps, beside the titles that are gone. The report lists them under `realm_titles_succeeded_by_same_holder`.
+
 ## [0.6.97] - 2026-11-24
 
 ### Changed
@@ -1518,7 +1523,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.97...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.98...HEAD
+[0.6.98]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.97...v0.6.98
 [0.6.97]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.96...v0.6.97
 [0.6.96]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.95...v0.6.96
 [0.6.95]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.94...v0.6.95

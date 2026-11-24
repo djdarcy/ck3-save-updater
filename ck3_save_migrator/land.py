@@ -106,7 +106,8 @@ def land_lost(before: Land, after: Land) -> list[dict]:
     return sorted(out, key=lambda x: x["title"])
 
 
-def titles_gone(before: Land, after: Land, successors: dict[str, list[str]] | None = None) -> list[dict]:
+def titles_gone(before: Land, after: Land, successors: dict[str, list[str]] | None = None,
+                kept: list[str] | None = None) -> list[dict]:
     """Each landed title a member of the player's realm held in ``before`` that ``after`` no longer has, by key: the
     second way land is lost (the director's ruling, 2026-11-24; E33: the game deletes every title it does not
     define, so ``b_dassel`` and ``b_monaco`` vanished at the 1.21 conversion and ``land_lost`` could not see them).
@@ -130,7 +131,9 @@ def titles_gone(before: Land, after: Land, successors: dict[str, list[str]] | No
         else:
             holders = [after.holder_of(s.encode()) for s in succ]
             if succ and all(x == h for x in holders):
-                continue                                   # renamed, and its holder keeps it
+                if kept is not None:
+                    kept.append(k.decode())            # renamed, and its holder keeps it: counted apart, not lost
+                continue
             row["land now"] = [f"{s}: {after.who(x)}" for s, x in zip(succ, holders)]
         out.append(row)
     return sorted(out, key=lambda x: x["title"])
@@ -182,8 +185,10 @@ def land_check(before_g: bytes, after_g: bytes, results=(), successors: dict[str
     the baronies' fate at the game's load."""
     before, after = Land(before_g), Land(after_g)
     left = [row for r in results for row in (getattr(r, "extra", {}) or {}).get("reparent_left", [])]
+    kept: list[str] = []
+    gone = titles_gone(before, after, successors, kept)
     return {"realm_titles_held_outside": land_lost(before, after),
-            "realm_titles_gone": titles_gone(before, after, successors),
+            "realm_titles_gone": gone, "realm_titles_succeeded_by_same_holder": sorted(kept),
             "realm_holders_left_with_nothing": holders_left_with_nothing(before, after),
             "baronies_at_load": baronies_at_load(after, left)}
 
@@ -192,7 +197,9 @@ def summary(rep: dict) -> str:
     b = rep["baronies_at_load"]
     leave = sum(x["leaves the realm"] for x in b["change_hands"])
     return (f"realm land lost three ways: {len(rep['realm_titles_held_outside'])} title(s) held outside the realm, "
-            f"{len(rep.get('realm_titles_gone', []))} title(s) gone, "
+            f"{len(rep.get('realm_titles_gone', []))} title(s) gone "
+            f"({len(rep.get('realm_titles_succeeded_by_same_holder', []))} more succeeded by a title the same holder "
+            f"keeps), "
             f"{len(rep.get('realm_holders_left_with_nothing', []))} holder(s) left with nothing; baronies left: "
             f"{len(b['change_hands'])} change hands at load ({leave} to someone outside the realm), "
             f"{len(b['stay'])} stay (realm capitals), {len(b['game_decides'])} the game decides")

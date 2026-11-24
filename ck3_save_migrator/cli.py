@@ -1177,7 +1177,8 @@ def cmd_lint(args) -> int:
         before = read_save_logged(args.before)
         lb, la = Land(before.gamestate), Land(save.gamestate)
         land = {"before": str(args.before), "realm_titles_held_outside": land_lost(lb, la),
-                "realm_titles_gone": titles_gone(lb, la, _before_successors(before, args)),
+                "realm_titles_gone": titles_gone(lb, la, _before_successors(before, args), kept := []),
+                "realm_titles_succeeded_by_same_holder": kept,
                 "realm_holders_left_with_nothing": holders_left_with_nothing(lb, la),
                 "baronies_at_load": {"change_hands": [], "stay": [], "game_decides": []}}
         print_land(land, level=MINIMAL)

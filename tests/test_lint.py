@@ -375,8 +375,9 @@ class TestCLI:
         """B3: every output's report holds the land check (source against output); --no-lint skips it with the
         other checks."""
         assert self.migrate(paths, tmp_path / "o.ck3") == 0
-        assert ("land check    : realm land lost three ways: 0 title(s) held outside the realm, 0 title(s) gone, "
-                "0 holder(s) left with nothing") in capsys.readouterr().out
+        assert ("land check    : realm land lost three ways: 0 title(s) held outside the realm, 0 title(s) gone "
+                "(0 more succeeded by a title the same holder keeps), 0 holder(s) left with nothing"
+                ) in capsys.readouterr().out
         land = json.loads((tmp_path / "o.json").read_text(encoding="utf-8"))["land_check"]
         assert land["realm_titles_held_outside"] == [] and set(land["baronies_at_load"]) == {
             "change_hands", "stay", "game_decides"}
