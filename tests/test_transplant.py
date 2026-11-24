@@ -319,6 +319,23 @@ def test_r17_stitches_seams_into_existing_and_new_lists(tmp_path):
     assert res["R17"].extra["seams"] == 2 and res["R17"].extra["seam_parents"] == 2
 
 
+def test_r17_writes_a_copied_characters_claim_on_a_campaign_title_on_both_sides(tmp_path):
+    """E22 (2026-11-23): a claim is written on the claimant and in the title's claimant list. A copied character
+    brings his side from the reference; when he claims a campaign title, the campaign's title row must list him too
+    (the 1.20 step left 784 such claims one-sided on the founding route). A title with no list gains one."""
+    from ck3_save_migrator import lint as L
+    claimant = '9={\n\tfirst_name="P9"\n\talive_data={\n\t\tclaim={ {\n\t\t\ttitle=0\n\t\t\tpressed=yes\n\t\t} }\n\t}\n}'
+    ref = REF.replace(b'9={\n\tfirst_name="P9"\n}', claimant.encode())
+    assert ref != REF
+    save, res = migrate(tmp_path, SAVE, ref)
+    t = titles_by_key(save.gamestate)
+    assert b"\tclaim={ 50 }" in t["k_old"][1]                  # character 9 -> 50, listed on the campaign title
+    assert res["R17"].extra["claim_seams"] == 1
+    rep = L.LintReport()
+    L.check_claims(save.gamestate, rep)
+    assert "a claim is written on both sides" not in {f.check for f in rep.findings}
+
+
 def test_r17_carries_coats_and_raises_the_counter(tmp_path):
     save, res = run_r14(tmp_path)
     t = titles_by_key(save.gamestate)

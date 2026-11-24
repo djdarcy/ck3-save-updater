@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.82] - 2026-11-23
+
+### Fixed
+- When the update brings a person into your campaign from the reference save, and that person has a claim on one of your campaign's titles, the title now lists them as a claimant too. Before, the claim was written only on the person's side, which the game kept as it was. On the founding campaign's 1.8 save, 784 such claims are now written on both sides, as the game writes its own. The title check from 0.6.81 now finds none on that route. Saves already updated to 1.20 by an earlier version keep their one-sided claims.
+
 ## [0.6.81] - 2026-11-23
 
 ### Added
@@ -1428,7 +1433,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.81...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.82...HEAD
+[0.6.82]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.81...v0.6.82
 [0.6.81]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.80...v0.6.81
 [0.6.80]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.79...v0.6.80
 [0.6.79]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.78...v0.6.79

@@ -88,6 +88,9 @@ REPARENTED = frozenset({"unheld barony", "same holder", "baron only"})   # the 1
 # x_mc_6 -> (x_mc_, 6); x_12 -> (x_, 12); 1.21's families have two parts: x_d_mc_0 -> (x_d_mc_, 0), x_c_nomad_553
 _RUNTIME_KEY = re.compile(rb"^(x_(?:[a-z]+_)*)(\d+)$")
 _PAIR = re.compile(rb"(?m)^[ \t]*([^\s={}]+)=(\d+)[ \t]*$")    # a whole-line key=number pair (name map)
+_CLAIM_LIST = re.compile(rb"\n\t+claim=\{\s*((?:\{[^{}]*\}\s*)+)\}")   # a character's claims (lint.check_claims)
+_CLAIM_ONE_TITLE = re.compile(rb"\{[^{}]*?\btitle=(\d+)[^{}]*\}")
+_TITLE_CLAIMANTS = re.compile(rb"\n\tclaim=\{([\d\s]*)\}")             # a title's claimant list
 
 
 @dataclass
@@ -119,6 +122,7 @@ class Report:
     counties_to_new_duchies: list = field(default_factory=list)  # S4: "<county> -> <the new duchy it joins>"
     duchy_holders: list = field(default_factory=list)            # B1: "<new duchy> -> <its old duke> (from ...)"
     counties_redrawn: list = field(default_factory=list)         # B4: "<county>: <old duchy> -> <the fresh game's>"
+    claim_seams: int = 0                                       # E22: copied claimants added to campaign titles' lists
     expansion_orders: list[str] = field(default_factory=list)  # holy orders added onto campaign land
     collisions: Counter = field(default_factory=Counter)       # space -> copied slots already used by the save
     leases_added: list[str] = field(default_factory=list)      # "<campaign title key> -> <order title key>"
@@ -151,7 +155,7 @@ class Report:
                 "counties_redrawn": self.counties_redrawn,
                 "collisions": sum(self.collisions.values()), "collisions_by_space": dict(self.collisions),
                 "expansion_content_added": {"holy_orders": self.expansion_orders, "leases": self.leases_added},
-                "seams": self.seams, "seam_parents": self.seam_parents,
+                "seams": self.seams, "seam_parents": self.seam_parents, "claim_seams": self.claim_seams,
                 "coa_next_id": list(self.coa_next_id), "traits_appended": self.traits_appended,
                 "character_lookup_added": self.character_lookup_added,
                 "culture_kept": dict(self.culture_kept),
@@ -1799,6 +1803,7 @@ class Transplant:
             rep.sections_created.append(kind)
 
         self._seams(ep)
+        self._claim_seams(ep)
         self._reparent(ep)
         self._leases(ep)
         self._pairs(ep)
@@ -2012,6 +2017,40 @@ class Transplant:
                                "transplant", "seam"))
             if children.get(parent):
                 self.report.seam_parents += 1
+
+    def _claim_seams(self, ep: gs.EditPass) -> None:
+        """A copied character's claims on CAMPAIGN titles reach those titles' claimant lists too. A claim is written
+        twice, on the claimant (``claim={ { title=N } }``) and in the title's ``claim`` list; a copied character
+        brings his side from the reference, but a campaign title's row is the campaign's, so he was never in its list
+        (E22, 2026-11-23: 437 one-sided claims on the v17 line, 784 on the route, 0 in the 1.8 original; the game
+        keeps them as written). A copied title brings its own list from the reference, already in step."""
+        cm, tm = self.tr.spaces["character"], self.tr.spaces["title"]
+        ents = self.entries("living")
+        add: dict[int, list[int]] = defaultdict(list)            # campaign title (save id) -> claimants (output ids)
+        for i in sorted(self.carry["character"]):
+            if i in cm.join or (e := ents.get(i)) is None:
+                continue
+            if m := _CLAIM_LIST.search(self.ref, e.open, e.close):
+                for t in _CLAIM_ONE_TITLE.finditer(m.group(1)):
+                    if (r := int(t.group(1))) in tm.join:
+                        add[tm.join[r]].append(cm.translate(i))
+        if not add:
+            return
+        blocks = {i: e for i, e in T.entries(self.save, TITLES) if i in add}
+        for s in sorted(add):
+            if (e := blocks.get(s)) is None:
+                continue
+            m = _TITLE_CLAIMANTS.search(self.save, e.open, e.close)
+            have = set(m.group(1).split()) if m else set()
+            new = [str(c) for c in dict.fromkeys(add[s]) if str(c).encode() not in have]
+            if not new:
+                continue
+            if m:                                   # append inside the title's list, the campaign's text untouched
+                ep.add(gs.Edit(m.end() - 1, m.end() - 1, (" ".join(new) + " ").encode(), "transplant", "claim seam"))
+            else:                                   # the title had no claimants: a list after its opening line
+                at = self.save.find(b"\n", e.open) + 1
+                ep.add(gs.Edit(at, at, b"\tclaim={ " + " ".join(new).encode() + b" }\n", "transplant", "claim seam"))
+            self.report.claim_seams += len(new)
 
     def _name_mirror_cases(self, head: dict) -> None:
         """The mirror of the mixed case (director 2026-10-26 15:5x): a copied barony inside a CAMPAIGN county,
