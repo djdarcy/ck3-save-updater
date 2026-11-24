@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.89] - 2026-11-24
+
+### Added
+- A measurement script under `tests/one-offs/thinking/` that lists what a new game's start does: every effect the game's start script calls, with the DLC, date and game-rule conditions around it, and the dated history folders the game applies when it sets up a new game. A loaded save gets none of these. Nothing a player runs changes.
+
 ## [0.6.88] - 2026-11-24
 
 ### Added
@@ -1473,7 +1478,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.88...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.89...HEAD
+[0.6.89]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.88...v0.6.89
 [0.6.88]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.87...v0.6.88
 [0.6.87]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.86...v0.6.87
 [0.6.86]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.85...v0.6.86
