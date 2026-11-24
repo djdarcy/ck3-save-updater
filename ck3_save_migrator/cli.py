@@ -239,6 +239,22 @@ def land_before(save, source_gamestate: bytes, ctx) -> tuple[bytes, str]:
     return source_gamestate, "this update's input"
 
 
+def _before_successors(before, args) -> dict[str, list[str]] | None:
+    """For ``lint --before``: the dead-title rule's successors between the earlier save's version and the installed
+    game, where a map of the earlier version is known (``--old-game-dir``, or a shipped table for its line); else None,
+    and the land of a title that is gone is reported as not followed."""
+    from .baselines import game_version
+    from .deadtitles import classify, old_map
+    from .lint import defined_title_keys
+    game_dir = find_game_dir(getattr(args, "game_dir", None))
+    old_dir, _why = old_map(getattr(args, "old_game_dir", None), game_version(before.gamestate))
+    if game_dir is None or old_dir is None:
+        return None
+    _keys, conv = defined_title_keys(game_dir)
+    return {m.key: list(m.successors) for m in classify(before.gamestate, old_dir,
+                                                        game_dir / "common" / "landed_titles", set(conv))}
+
+
 def print_land(rep: dict, level: int = DEFAULT) -> None:
     """B3's land check: the summary line, then each realm title now held outside the realm and each left barony
     that goes to someone outside it, by name."""
@@ -247,6 +263,12 @@ def print_land(rep: dict, level: int = DEFAULT) -> None:
         "lint")
     for x in rep["realm_titles_held_outside"]:
         say(level, f"    {x['title']}: held by {x['held by']}, now by {x['now held by']} (outside the realm)", "lint")
+    for x in rep.get("realm_titles_gone", []):
+        now = x["land now"] if isinstance(x["land now"], str) else "its land now: " + ", ".join(x["land now"])
+        say(level, f"    {x['title']}: held by {x['held by']}, no longer exists; {now}", "lint")
+    for x in rep.get("realm_holders_left_with_nothing", []):
+        say(level, f"    {x['who']}: held {', '.join(x['held'][:5])}{' ...' if len(x['held']) > 5 else ''}, "
+                   "now holds no land", "lint")
     for x in rep.get("baronies_at_load", {}).get("change_hands", []):
         if x["leaves the realm"]:
             say(level, f"    {x['barony']}: the game gives it to {x['gets']} at load, outside the realm "
@@ -840,9 +862,12 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
             return None
         from .land import land_check
         before, said = land_before(save, source_gamestate, ctx)
+        # the dead-title rule's mappings, so a title R15 renamed on purpose (its holder keeps the successor) is not
+        # counted as gone
+        succ = {m.key: list(m.successors) for m in ctx.state.get("dead_titles", ())} or None
         with spin(args) as sp:
             sp.update(f"checking the realm's land ({said} against the output)")
-            rep = land_check(before, s.gamestate, results)
+            rep = land_check(before, s.gamestate, results, succ)
         rep["before"] = said
         return rep
 
@@ -1148,10 +1173,12 @@ def cmd_lint(args) -> int:
     if getattr(args, "before", None):
         # B3: the land check on a save the game wrote back, against the save it loaded (report only: the exit code
         # stays lint's)
-        from .land import Land, land_lost
+        from .land import Land, holders_left_with_nothing, land_lost, titles_gone
         before = read_save_logged(args.before)
-        land = {"before": str(args.before), "realm_titles_held_outside": land_lost(Land(before.gamestate),
-                                                                                   Land(save.gamestate)),
+        lb, la = Land(before.gamestate), Land(save.gamestate)
+        land = {"before": str(args.before), "realm_titles_held_outside": land_lost(lb, la),
+                "realm_titles_gone": titles_gone(lb, la, _before_successors(before, args)),
+                "realm_holders_left_with_nothing": holders_left_with_nothing(lb, la),
                 "baronies_at_load": {"change_hands": [], "stay": [], "game_decides": []}}
         print_land(land, level=MINIMAL)
     if args.json:

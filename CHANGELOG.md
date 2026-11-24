@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.95] - 2026-11-24
+
+### Changed
+- The land check now finds two more ways your realm can lose land. It lists titles your realm held that no longer exist, since the game deletes a title it does not define when it converts a save. It also lists people in your realm who held land and now hold none, whoever took it. Before, it counted only titles now held outside your realm, so a vassal left with nothing went unseen. The summary line names all three. `ck3update lint --before` and the update report both carry the new lists.
+
 ## [0.6.94] - 2026-11-24
 
 ### Changed
@@ -1503,7 +1508,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.94...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.95...HEAD
+[0.6.95]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.94...v0.6.95
 [0.6.94]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.93...v0.6.94
 [0.6.93]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.92...v0.6.93
 [0.6.92]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.91...v0.6.92

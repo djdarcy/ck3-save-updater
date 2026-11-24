@@ -49,7 +49,11 @@ What `extra` holds depends on the rule. The rules written as plain `patch.toml` 
 
 When you repair a save the game already converted (with `--witness`), it compares your witness save with the output instead. The save you gave is the game's own conversion, so any land the conversion took is already gone from it, and comparing with it would show no loss. The witness is used only when it has the same date as the save; a later save was played on since, and its differences are play. `before` says which save was compared: `the witness (<file>)` or `this update's input`.
 
-- `realm_titles_held_outside` lists every title someone in your realm held before that someone outside your realm holds now. Each entry has the `title`, who `held by` it before, and who it is `now held by`. It should be empty. A title that is now unheld is not listed, and neither is a title the output no longer has.
+Your realm can lose land in three ways, and the check lists each.
+
+- `realm_titles_held_outside` lists every title someone in your realm held before that someone outside your realm holds now. Each entry has the `title`, who `held by` it before, and who it is `now held by`. It should be empty. A title that is now unheld is not listed here.
+- `realm_titles_gone` lists every title someone in your realm held before that no longer exists. The game deletes a title it does not define when it converts a save. Each entry has the `title` and who `held by` it. `land now` says which titles took its land and who holds them, when the tool knows the earlier version's map. Otherwise it says the land was not followed. A title the update renamed on purpose, whose new title the same person holds, is not listed.
+- `realm_holders_left_with_nothing` lists everyone in your realm who held land before and holds none now, whoever took it. Someone who has died is not listed, and a camp or a holy order's title does not count as land.
 - `baronies_at_load` covers the baronies the update left in their old county. The current game puts each of them in a different county, and moves it there when it first loads the save. The barony then answers to that county's holder. Each barony has its `holder`, the `county` it moves to, who `gets` it, and whether that `leaves the realm`.
   - `change_hands`: the game gives these to the county's holder.
   - `stay`: these stay with their holder, because each is his realm capital.

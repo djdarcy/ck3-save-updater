@@ -50,6 +50,37 @@ def test_a_realm_county_given_to_someone_outside_the_realm_is_named_and_nothing_
     assert L.land_lost(before, L.Land(unheld)) == []
 
 
+def test_a_realm_title_that_no_longer_exists_is_named_with_where_its_land_went():
+    """The second way land is lost (the director, 2026-11-24; E33: the game deletes every title it does not define,
+    so b_dassel vanished at the 1.21 conversion and land_lost could not see it). A title whose successor its holder
+    keeps was renamed, not lost, and is left out."""
+    baron = ruler(43, 5) + ruler(44, 6)
+    before = L.Land(world(extra_titles=title(5, "b_old", "\tholder=43\n") + title(6, "b_y", "\tholder=44\n"),
+                          extra_living=baron, extra_pairs=((43, 40), (44, 40))))
+    after_g = world(extra_titles=title(6, "b_y", "\tholder=44\n"), extra_living=baron, extra_pairs=((43, 40), (44, 40)))
+    gone = L.titles_gone(before, L.Land(after_g))
+    assert [(x["title"], x["held by"]) for x in gone] == [("b_old", "P43 (43)")]
+    assert gone[0]["land now"].startswith("not followed")
+    assert L.titles_gone(before, L.Land(after_g), {"b_old": ["b_y"]})[0]["land now"] == ["b_y: P44 (44)"]
+    kept = after_g.replace(b"\tholder=44\n", b"\tholder=43\n")              # his successor: a rename, not a loss
+    assert L.titles_gone(before, L.Land(kept), {"b_old": ["b_y"]}) == []
+
+
+def test_a_realm_holder_left_with_nothing_is_named_whoever_took_his_land():
+    """The third way (the director, 2026-11-24; E20: 50 barons unlanded by the conversion): a living realm member
+    who held land and holds none now, even when a realm member took it. A dead holder, and someone holding only a
+    runtime x_ title, are treated accordingly."""
+    before = L.Land(world(extra_titles=title(5, "b_x", "\tholder=43\n"), extra_living=ruler(43, 5),
+                          extra_pairs=((43, 40),)))
+    taken = world(extra_titles=title(5, "b_x", "\tholder=41\n"), extra_living=ruler(43), extra_pairs=((43, 40),))
+    assert [x["who"] for x in L.holders_left_with_nothing(before, L.Land(taken))] == ["P43 (43)"]
+    dead = world(extra_titles=title(5, "b_x", "\tholder=41\n"))                 # 43 is not among the living
+    assert L.holders_left_with_nothing(before, L.Land(dead)) == []
+    camp = world(extra_titles=title(5, "b_x", "\tholder=41\n") + title(9, "x_d_camp", "\tholder=43\n"),
+                 extra_living=ruler(43, 9), extra_pairs=((43, 40),))
+    assert [x["who"] for x in L.holders_left_with_nothing(before, L.Land(camp))] == ["P43 (43)"]
+
+
 def test_each_left_barony_is_given_its_fate_at_the_load():
     """From R17's ``reparent_left`` rows: a ``mixed`` barony goes to its county's holder unless it is its holder's
     realm capital; a ``capital`` barony goes to its county's holder; a "goes with its county" row is the game's to
@@ -113,5 +144,5 @@ def test_lint_before_names_a_realm_title_lost_at_the_load_and_keeps_lints_exit_c
                      "--json", str(j)])
     out = capsys.readouterr().out
     assert code == plain
-    assert "1 realm title(s) now held outside the realm" in out and "c_a: held by P41 (41), now by P99 (99)" in out
+    assert "1 title(s) held outside the realm" in out and "c_a: held by P41 (41), now by P99 (99)" in out
     assert json.loads(j.read_text(encoding="utf-8"))["land_check"]["realm_titles_held_outside"][0]["title"] == "c_a"

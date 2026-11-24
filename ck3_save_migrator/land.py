@@ -7,8 +7,12 @@ it loaded.
 
 **The realm goes by holder, not by the title chain** (EMERGING-TRACK E15: a fresh 1.21 save leaves the de facto liege
 off 2,312 of 3,557 vassal-held counties). A character is in the player's realm when a vassal contract, or his primary
-title's de facto liege, leads up to the player. Titles are matched by key; a title the after-save lacks is not
-counted (the update drops or renames some by design, and reports those itself).
+title's de facto liege, leads up to the player. Titles are matched by key.
+
+**Land is lost three ways** (the director's ruling, 2026-11-24, after E33): a title held outside the realm
+(``land_lost``); a title that no longer exists (``titles_gone``: the game deletes every title it does not define, and
+the update's R15 renames some on purpose, which are left out when their holder holds the successor); and a holder
+left with nothing (``holders_left_with_nothing``), whoever took his land, even someone inside the realm.
 
 **The baronies left behind.** R17's report lists each campaign barony the transplant did not move to the county the
 current game puts it in (``reparent_left``, with that county). The game moves it at load, by its own map, and the
@@ -43,8 +47,10 @@ class Land:
         self.lieges = contracts_by_vassal(g)
         self.capital: dict[bytes, bytes] = {}
         self.names: dict[bytes, str] = {}
+        self.living: set[bytes] = set()
         for e in _blocks(g, "living"):
             if e.key and e.key.isdigit():
+                self.living.add(e.key)
                 body = g[e.open:e.close]
                 if m := _CAPITAL.search(body):
                     self.capital[e.key] = m.group(1)
@@ -100,6 +106,52 @@ def land_lost(before: Land, after: Land) -> list[dict]:
     return sorted(out, key=lambda x: x["title"])
 
 
+def titles_gone(before: Land, after: Land, successors: dict[str, list[str]] | None = None) -> list[dict]:
+    """Each landed title a member of the player's realm held in ``before`` that ``after`` no longer has, by key: the
+    second way land is lost (the director's ruling, 2026-11-24; E33: the game deletes every title it does not
+    define, so ``b_dassel`` and ``b_monaco`` vanished at the 1.21 conversion and ``land_lost`` could not see them).
+
+    ``successors`` (title key -> the titles that took its land; the dead-title rule's, where a map of the earlier
+    version is known) says who holds that land now. A title whose successors its holder holds is renamed, not lost,
+    and is left out (the update's own R15 renames some on purpose). With no successors known, the row says the land
+    was not followed."""
+    rb = before.realm()
+    out = []
+    for k, t in before.by_key.items():
+        if k in after.by_key or k.startswith(b"x_"):
+            continue
+        h = before.realms.holder(t)
+        if h is None or h not in rb:
+            continue
+        row = {"title": k.decode(), "held by": before.who(h)}
+        succ = (successors or {}).get(k.decode())
+        if succ is None:
+            row["land now"] = "not followed (no map of the earlier version)"
+        else:
+            holders = [after.holder_of(s.encode()) for s in succ]
+            if succ and all(x == h for x in holders):
+                continue                                   # renamed, and its holder keeps it
+            row["land now"] = [f"{s}: {after.who(x)}" for s, x in zip(succ, holders)]
+        out.append(row)
+    return sorted(out, key=lambda x: x["title"])
+
+
+def holders_left_with_nothing(before: Land, after: Land) -> list[dict]:
+    """Each member of the player's realm who held a landed title in ``before`` and, still alive, holds none in
+    ``after``, whoever took it: the third way land is lost, about the person, not the title (the director's ruling,
+    2026-11-24; E20 found 50 barons who held one barony before the game's 1.21 conversion and none after). Runtime
+    ``x_`` titles (an adventurer's camp, a holy order) are not land."""
+    rb = before.realm()
+    held: dict[bytes, list[str]] = defaultdict(list)
+    for k, t in before.by_key.items():
+        h = before.realms.holder(t)
+        if h in rb and not k.startswith(b"x_"):
+            held[h].append(k.decode())
+    landed_after = {after.realms.holder(t) for k, t in after.by_key.items() if not k.startswith(b"x_")}
+    return sorted(({"who": before.who(h), "held": sorted(ks)} for h, ks in held.items()
+                   if h in after.living and h not in landed_after), key=lambda x: x["who"])
+
+
 def baronies_at_load(out: Land, left: list[dict]) -> dict[str, list[dict]]:
     """The fate at the game's first load of each barony the update left (``reparent_left`` rows: ``barony``,
     ``case``, ``county in 1.20``, the county the current game puts it in): ``change_hands`` (predicted), ``stay``
@@ -124,17 +176,23 @@ def baronies_at_load(out: Land, left: list[dict]) -> dict[str, list[dict]]:
     return res
 
 
-def land_check(before_g: bytes, after_g: bytes, results=()) -> dict:
-    """The update report's ``land_check``: titles lost from the realm between the two saves, and, from the rule
-    results' ``reparent_left`` rows, the baronies' fate at the game's load."""
+def land_check(before_g: bytes, after_g: bytes, results=(), successors: dict[str, list[str]] | None = None) -> dict:
+    """The update report's ``land_check``: the three ways the realm's land is lost between the two saves (a title held
+    outside the realm, a title gone, a holder left with nothing), and, from the rule results' ``reparent_left`` rows,
+    the baronies' fate at the game's load."""
     before, after = Land(before_g), Land(after_g)
     left = [row for r in results for row in (getattr(r, "extra", {}) or {}).get("reparent_left", [])]
-    return {"realm_titles_held_outside": land_lost(before, after), "baronies_at_load": baronies_at_load(after, left)}
+    return {"realm_titles_held_outside": land_lost(before, after),
+            "realm_titles_gone": titles_gone(before, after, successors),
+            "realm_holders_left_with_nothing": holders_left_with_nothing(before, after),
+            "baronies_at_load": baronies_at_load(after, left)}
 
 
 def summary(rep: dict) -> str:
     b = rep["baronies_at_load"]
     leave = sum(x["leaves the realm"] for x in b["change_hands"])
-    return (f"{len(rep['realm_titles_held_outside'])} realm title(s) now held outside the realm; baronies left: "
+    return (f"realm land lost three ways: {len(rep['realm_titles_held_outside'])} title(s) held outside the realm, "
+            f"{len(rep.get('realm_titles_gone', []))} title(s) gone, "
+            f"{len(rep.get('realm_holders_left_with_nothing', []))} holder(s) left with nothing; baronies left: "
             f"{len(b['change_hands'])} change hands at load ({leave} to someone outside the realm), "
             f"{len(b['stay'])} stay (realm capitals), {len(b['game_decides'])} the game decides")
