@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.96] - 2026-11-24
+
+### Added
+- A new rule for updating a 1.20 save to 1.21: titles 1.21 removed, split, renamed or moved are settled before the game first loads the save. The game's own conversion deletes these, so their holders lost them and some vassals were cut loose from their liege. A title with one clear successor is renamed and its holder keeps it. A split title's successors go to its holder. On the founding campaign it settles 186 titles. A names-only copy of 1.20's map now ships with the tool for this.
+
 ## [0.6.95] - 2026-11-24
 
 ### Changed
@@ -1508,7 +1513,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.95...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.96...HEAD
+[0.6.96]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.95...v0.6.96
 [0.6.95]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.94...v0.6.95
 [0.6.94]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.93...v0.6.94
 [0.6.93]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.92...v0.6.93

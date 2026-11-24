@@ -214,7 +214,17 @@ def r15_dead_titles(save: CK3Save, ctx, rule):
     # already on the target map; re-run on the founding save's migrated output, R15 swapped b_darlington and
     # b_hartlepool back and removed 8 moved baronies. A save already at the target version is on the target map.
     have = save_version(save)
-    if have is not None and have >= _version_tuple(ctx.target_version):
+    # the target map is the installed game's (the new map below), so "already on it" is measured against that game's
+    # version; RuleContext.target_version is the stamp the output keeps (1.20.1.2 on the 1.21 step too), which made
+    # R54 skip every 1.20 save (2026-11-24)
+    from ..discover import game_version as installed_version
+    target = (installed_version(ctx.game_dir) if ctx.game_dir is not None else None) or ctx.target_version
+    # one settling per update: on the route R15 already settled the save against the installed game's map, so the
+    # 1.20 stamp no longer says which map its titles are on; comparing again with 1.20's map invented four moved
+    # baronies (b_lucca, b_lecce, b_empoli, b_terracina; 2026-11-24)
+    if ctx.state.get("dead_titles") is not None:
+        return _skip(rule, "the dead-title rule already settled this save against the installed game in this update")
+    if have is not None and have >= _version_tuple(target):
         return _skip(rule, f"the save is already at {'.'.join(map(str, have))} (the target map); nothing to settle")
     if ctx.game_dir is None:
         return _skip(rule, "needs --game-dir")

@@ -1,0 +1,4 @@
+name = "Crusader Kings III"
+version = "1.20.1.2"
+game_line = "1.20"
+source = "the game's 1.20.1.2 common/landed_titles (private/data/versions/1.20.1.2_public)"

@@ -369,7 +369,8 @@ def test_to_1_21_runs_its_pre_load_pass_and_says_the_first_load_finishes_it(tmp_
     row = next(x for x in p.packs if x.id == "to_1_21")
     assert row.selected is True and "a frame" not in row.why and p.uncovered is None
     later = [(x.id, x.pack) for x in p.steps if x.pack == "to_1_21"]
-    assert later == [("R50", "to_1_21"),                                           # R50: 1.21's new duchies
+    assert later == [("R54", "to_1_21"),                                           # R54: titles 1.21 dropped (E33)
+                     ("R50", "to_1_21"),                                           # R50: 1.21's new duchies
                      ("R53", "to_1_21"),                                           # R53: development -> prosperity
                      ("R33", "to_1_21"), ("R34", "to_1_21"), ("R41", "to_1_21"),   # R41: the regular districts
                      ("R48", "to_1_21")]                                           # R48: the duchy capitals
@@ -710,7 +711,7 @@ def test_the_rules_the_plan_says_need_a_reference_do_nothing_without_one(tmp_pat
     from ck3_save_migrator.rules import REGISTRY
     declared = {r.id: r.needs for r in REGISTRY + rules_from_pack("to_1_21") + rules_from_pack("repair_1_21")}
     wants = [rid for rid, n in declared.items() if PL.wants_reference(n, False) or "old_game" in n]
-    assert {"R8", "R14", "R15", "R34", "R51", "R52"} <= set(wants) and len(wants) == 17, wants   # 16 + R15
+    assert {"R8", "R14", "R15", "R34", "R51", "R52", "R54"} <= set(wants) and len(wants) == 18, wants  # 16 + R15 + R54
     for rid in wants:
         assert res[rid].edited == 0 and res[rid].extra.get("skipped"), rid
 

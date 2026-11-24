@@ -191,7 +191,14 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
     t = cached if stale else transplant_of(save, ctx)
     ref_keys = t.title_keys()
     save_keys = {k.decode() for k in TR.keyed(save.gamestate, TITLES)}
-    want = set()
+    # R54 (the dead-title rule for 1.21, E33): a held title it removed because 1.21 split or redrew its land has its
+    # successors given to the holder (Transplant.holdings_plan, as R14 does on the 1.20 step); the successors the
+    # save lacks are carried here, as the new duchies are
+    kept = ctx.state.get("r15_kept", [])
+    if kept and not stale:
+        t.r15_kept = kept
+    succ = {s for row in kept for s in row["successors"]}
+    want = {i for i, k in ref_keys.items() if k in succ and k not in save_keys} if kept and not stale else set()
     for i, k in ref_keys.items():
         if not k.startswith("d_") or k in save_keys:
             continue

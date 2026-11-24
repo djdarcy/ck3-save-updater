@@ -1,0 +1,17 @@
+format = 1
+id = "R54"
+name = "dead-titles-1-21"
+title = "rename the save's titles 1.21 no longer defines to their 1.21 successors where the mapping is clean; remove the rest, their successors carried to the holder (R50), reported"
+since = "1.20<=v<1.21"
+default = true
+requires = []
+needs = ["old_game"]
+tested = { origin = ["1.20.1.2"], target = ["1.21.0"] }
+script = "ck3_save_migrator.rules.transplant_1_20:r15_dead_titles"
+
+# R15's body for the 1.21 step (one body, two rules, as R33 and R35 share theirs): the old map is the save's own
+# line's (the shipped names-only table game_data/titles/vanilla_1.20.1.2, or --old-game-dir), the new map the
+# installed game's. E33 (2026-11-24): a 1.20 save holds 174 titles 1.21 does not define; the game deletes 173 of them
+# at its conversion, 15 held, and moves four counts (Konrad, Aimery, Cnes, Everardo) to the successor county with no
+# liege (E20). Run before the load, R15's rule settles all 174. No question: djdarcy's ruling of 2026-10-27 carries
+# ("the correct holder still has their title"); a held split title's successors go to its holder through R50.

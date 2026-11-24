@@ -222,3 +222,28 @@ def test_county_records_follow_renames_and_removals(tmp_path):
     b = gs.locate(out, "county_manager/counties")
     assert {e.key for e in gs.iter_entries(out, *b.body)} == {b"c_a2"}
     assert (res.county_records_renamed, res.county_records_removed) == (1, 1)
+
+
+def test_r54_settles_a_1_20_save_once_against_the_installed_game(tmp_path):
+    """Kind (a) of E33 (2026-11-24): R54 runs R15's body on the 1.21 step. Its guard measures "already on the target
+    map" against the installed game's version, not the 1.20.1.2 stamp the output keeps (which made R54 skip every 1.20
+    save), and it steps aside when the dead-title rule already settled this save in the same update (on the route,
+    R15 already compared with 1.21's map; comparing again with 1.20's invented four moved baronies)."""
+    import types
+    from ck3_save_migrator.rules import transplant_1_20 as R
+    game = tmp_path / "game"
+    (game.parent / "launcher").mkdir(parents=True)
+    (game.parent / "launcher" / "launcher-settings.json").write_text('{"rawVersion": "1.21.0.3"}', encoding="utf-8")
+    (game / "common" / "landed_titles").mkdir(parents=True)
+    save = types.SimpleNamespace(gamestate=b'meta_data={\n\tversion="1.20.1.2"\n}\n', meta=b'version="1.20.1.2"\n',
+                                 set_gamestate=lambda g: None, source=None)
+    rule = types.SimpleNamespace(id="R54", result=lambda **k: k)
+    seen = R.r15_dead_titles(save, types.SimpleNamespace(state={"dead_titles": []}, game_dir=game,
+                                                         target_version="1.20.1.2", old_game_dir=None), rule)
+    assert "already settled this save" in str(seen)
+    try:                                                         # past the guard, the stand-ins run out: fine
+        fresh = R.r15_dead_titles(save, types.SimpleNamespace(state={}, game_dir=game, target_version="1.20.1.2",
+                                                              old_game_dir=None), rule)
+    except AttributeError:
+        fresh = "went past the guard"
+    assert "already at 1.20.1.2" not in str(fresh)              # 1.20 < the installed 1.21: not skipped as current
