@@ -363,6 +363,41 @@ def check_contracts(g: bytes, rep: LintReport, idx: SectionIndex | None = None) 
     check_living_roles(g, rep, idx)
 
 
+_CHAR_CLAIM = re.compile(rb"\n\t+claim=\{\s*((?:\{[^{}]*\}\s*)+)\}")
+_CLAIM_ONE = re.compile(rb"\{([^{}]*)\}")
+_CLAIM_TITLE = re.compile(rb"title=(\d+)")
+_TITLE_CLAIMANTS = re.compile(rb"\n\tclaim=\{([\d\s]*)\}")
+
+
+def check_claims(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> None:
+    """A claim is written twice: in the claimant's ``claim`` list (``{ title=N pressed=yes }``) and in the title's
+    ``claim`` list of claimants. A save the game wrote keeps the two in step (2,118 claims on each side of the 1.20
+    reference, all matching; measured 2026-11-23). A claim on one side only was left half done by a copy or a
+    writer: the transplant carries copied claims through both lists, and a claim the tool writes must fill both."""
+    idx = idx or SectionIndex(g)
+    by_char: set[tuple[bytes, bytes]] = set()
+    by_title: set[tuple[bytes, bytes]] = set()
+    b = idx.block("living")
+    if b is not None:
+        for e in gs.iter_entries(g, *b.body):
+            if e.key and e.key.isdigit() and (m := _CHAR_CLAIM.search(g, e.open, e.close)):
+                for one in _CLAIM_ONE.finditer(m.group(1)):
+                    if t := _CLAIM_TITLE.search(one.group(1)):
+                        by_char.add((e.key, t.group(1)))
+    b = idx.block("landed_titles/landed_titles")
+    if b is not None:
+        for e in gs.iter_entries(g, *b.body):
+            if e.key and e.key.isdigit() and (m := _TITLE_CLAIMANTS.search(g, e.open, e.close)):
+                by_title.update((c, e.key) for c in m.group(1).split())
+    bad = ([f"character {c.decode()} claims title {t.decode()}, which does not list him" for c, t in
+            sorted(by_char - by_title)]
+           + [f"title {t.decode()} lists character {c.decode()} as a claimant, who has no such claim" for c, t in
+              sorted(by_title - by_char)])
+    rep.stats["claims"] = {"on the characters": len(by_char), "on the titles": len(by_title)}
+    rep.add("a claim is written on both sides", "warn", bad,
+            gloss="A claim on the claimant and not on the title, or the reverse, was left half written")
+
+
 def check_living_roles(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> None:
     """Roles only the living hold name a living character. A vassal contract with a dead party is an error: the game
     tears contracts down with their living parties, so one bound to the dead outlives its characters and its
@@ -1422,6 +1457,7 @@ def lint_gamestate(g: bytes, *, game_dir: Path | None = None, reference: bytes |
     if fields:
         check_reference_fields(g, rep, reference)
     check_contracts(g, rep, idx)
+    check_claims(g, rep, idx)
     check_realms(g, rep, idx)
     check_meta(g, rep, idx)
     check_scopes(g, rep, idx)

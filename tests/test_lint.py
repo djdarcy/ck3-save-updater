@@ -716,6 +716,32 @@ def test_check_contracts_needs_both_parties():
     assert found["vassal contracts name both parties"].count == 2
 
 
+def test_a_claim_written_on_one_side_only_is_reported():
+    """A claim lives on the claimant (``claim={ { title=N pressed=yes } }``) and on the title (its claimant list); a
+    save the game wrote keeps both (2,118 = 2,118 on the 1.20 reference). A claim on one side only is named, from
+    either side; a claim on both, pressed or not, is not."""
+    from tests.test_translate import char, gamestate, title
+
+    def save(char_claims: str, title_claims: str) -> bytes:
+        living = char(5, f"\talive_data={{\n\t\tclaim={{ {char_claims} }}\n\t}}\n") + char(6)
+        titles = title(10, "c_a", f"\tclaim={{ {title_claims} }}\n") + title(11, "c_b")
+        return gamestate(living=living, titles=titles)
+
+    def found(g: bytes):
+        rep = L.LintReport()
+        L.check_claims(g, rep)
+        return rep, {f.check: f for f in rep.findings}
+
+    rep, f = found(save("{\n\t\t\ttitle=10\n\t\t\tpressed=yes\n\t\t} ", "5"))
+    assert "a claim is written on both sides" not in f
+    assert rep.stats["claims"] == {"on the characters": 1, "on the titles": 1}
+    _, f = found(save("{\n\t\t\ttitle=10\n\t\t} {\n\t\t\ttitle=11\n\t\t} ", "5 6"))
+    bad = f["a claim is written on both sides"]
+    assert bad.count == 2 and bad.severity == "warn"
+    assert any("character 5 claims title 11" in x for x in bad.examples)          # on the claimant only
+    assert any("title 10 lists character 6" in x for x in bad.examples)           # on the title only
+
+
 def test_check_living_roles_a_contract_with_a_dead_party_is_an_error():
     """play5 (2026-10-28) crashed on Exit to Desktop: its contract 8774 named the dead Suleyman (a history id 1.20
     reuses for another man), and the game tore that contract down after its characters. The game's own save has none."""

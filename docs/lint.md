@@ -42,6 +42,7 @@ Each finding is described in plain words first. For what the game will log, the 
 - capital baronies have a county;
 - held counties have a county record (without it a county has no culture, faith or development, and scripts that ask for them fail);
 - vassal contracts name both parties;
+- a claim is written on both sides: on the claimant (`claim={ { title=... } }`) and in the title's list of claimants. A save the game writes keeps the two in step. A claim on one side only was left half written, and is a warning;
 - every character has a rite, and character rite ids exist;
 - characters with a rite have a rites database (people copied in without the religion rules);
 - title names only inside `title_name_data` (also a title with inline names and no `title_name_data`, the older layout R3 moves);
