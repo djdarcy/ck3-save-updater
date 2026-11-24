@@ -97,8 +97,10 @@ def main(run_name: str, args: list[str]) -> int:
     exit_console = next((a.split("=", 1)[1] for a in args if a.startswith("--h-exit-console=")), None)
     # --h-key=NAME: keys posted once, in order, after the console commands (space, plus, 1-5, ...)
     keys = [a.split("=", 1)[1] for a in args if a.startswith("--h-key=")]
-    late_console = next(((int(a.split("=", 1)[1].split(":", 1)[0]), a.split("=", 1)[1].split(":", 1)[1])
-                         for a in args if a.startswith("--h-late-console=")), None)
+    # repeatable (2026-11-24, E29's month-by-month economy soak): each SECONDS:CMD in order of SECONDS; after every
+    # one but the last the game is unpaused again, so play goes on to the next save
+    late_consoles = sorted((int(a.split("=", 1)[1].split(":", 1)[0]), a.split("=", 1)[1].split(":", 1)[1])
+                           for a in args if a.startswith("--h-late-console="))
     keys_sent_at = None
     # --h-max=SECONDS: run length cap (default 15 min); --h-guard-autosave: back up the user's autosave*.ck3 first
     # and restore any that changed when the run ends (a long run writes the yearly autosave)
@@ -258,13 +260,16 @@ def main(run_name: str, args: list[str]) -> int:
                 keys_sent_at = time.time()
             # --h-late-console=SECONDS:CMD (2026-11-19, S0 markets): SECONDS after the keys, post one space (pause;
             # a console save while the game runs crashed twice, #42) and type CMD -- e.g. play a month, then save
-            if late_console and keys_sent and keys_sent_at and time.time() - keys_sent_at > late_console[0]:
+            if late_consoles and keys_sent and keys_sent_at and time.time() - keys_sent_at > late_consoles[0][0]:
+                late_console = late_consoles.pop(0)
                 if not press(hwnd, "space"):
                     note("late console: the pause was NOT sent; typing the command anyway")
                 time.sleep(3)
                 post_console(hwnd, late_console[1], close_real=console_closer(hwnd))
                 note(f"late console: space, then '{late_console[1]}' typed {late_console[0]}s after the keys")
-                late_console = None
+                if late_consoles:                 # more saves to come: unpause, so the game plays on to the next
+                    time.sleep(2)
+                    note(f"late console: space {'sent' if press(hwnd, 'space') else 'NOT sent'} to resume")
             ready = in_game_at and hwnd and not consoles and (keys_sent or not keys)
             if exit_after is not None and exit_posted_at is None and ready and time.time() - in_game_at > exit_after:
                 import ctypes

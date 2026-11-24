@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.93] - 2026-11-24
+
+### Added
+- Measurement scripts under `tests/one-offs/thinking/`. One checks whether an update carries an id from a database whose numbering differs between game versions, such as faiths. Another lists the historical people an update could add (saints, and people the game's scripts name) with everything each refers to. The game-run script for testing can now take several saves in one run, letting the game play on between them. Nothing a player runs changes.
+
 ## [0.6.92] - 2026-11-24
 
 ### Added
@@ -1493,7 +1498,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.92...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.93...HEAD
+[0.6.93]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.92...v0.6.93
 [0.6.92]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.91...v0.6.92
 [0.6.91]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.90...v0.6.91
 [0.6.90]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.89...v0.6.90
