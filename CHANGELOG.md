@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.86] - 2026-11-24
+
+### Fixed
+- `ck3update lint` gave the wrong count for the titles a fresh game has empty that no game script names. It printed 1, then a line saying "1,720 titles". The count now says 1,720.
+
 ## [0.6.85] - 2026-11-24
 
 ### Fixed
@@ -1457,7 +1462,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.85...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.86...HEAD
+[0.6.86]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.85...v0.6.86
 [0.6.85]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.84...v0.6.85
 [0.6.84]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.83...v0.6.84
 [0.6.83]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.82...v0.6.83

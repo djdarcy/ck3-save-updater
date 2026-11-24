@@ -718,8 +718,8 @@ def test_a_missing_fresh_game_title_is_classed_by_comparison(tmp_path):
         head = f'meta_data={{\n\tversion="{version}"\n}}\n' if version else ""
         return (head + "landed_titles={\n\tlanded_titles={\n" + "".join(
             f"{i}={{\n\tkey={k}\n{extra}}}\n" for i, (k, extra) in enumerate(entries)) + "\t}\n}\n").encode()
-    ref = lt([("k_old", ""), ("c_named", ""), ("c_quiet", ""), ("c_held", "\tholder=5\n"), ("c_verden", "")],
-             version="1.21.0.3")
+    ref = lt([("k_old", ""), ("c_named", ""), ("c_quiet", ""), ("c_quiet2", ""), ("c_held", "\tholder=5\n"),
+              ("c_verden", "")], version="1.21.0.3")
     game = tmp_path / "game"
     (game / "common" / "scripted_effects").mkdir(parents=True)
     (game / "common" / "scripted_effects" / "x.txt").write_text("e = { title:c_named = { } }\n", encoding="utf-8")
@@ -731,12 +731,13 @@ def test_a_missing_fresh_game_title_is_classed_by_comparison(tmp_path):
     err = found["titles a fresh game has exist in the save"]
     assert err.severity == "error" and err.examples == ["c_named (named in common/scripted_effects/x.txt)"]
     assert found["titles the game creates by itself"].examples == ["c_verden"]          # 1.21's measured list
-    assert found["titles a fresh game has unheld that no game script names"].examples == ["1 titles"]
+    quiet = found["titles a fresh game has unheld that no game script names"]
+    assert quiet.examples == ["2 titles"] and quiet.count == 2   # the titles, not the one summary line (2026-11-24)
     assert found["titles a fresh game has held that the save lacks"].examples == ["c_held"]
     rep = L.LintReport()                                       # no game folder: the scripts cannot be read
     L.check_reference_titles(lt([("k_old", "")]), rep, ref)
     assert {x for x in {f.check: f for f in rep.findings}["titles a fresh game has exist in the save"].examples} == \
-        {"c_named", "c_quiet"}
+        {"c_named", "c_quiet", "c_quiet2"}
 
 
 def test_check_contracts_needs_both_parties():

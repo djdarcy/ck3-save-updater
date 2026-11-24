@@ -894,6 +894,10 @@ def check_reference_titles(g: bytes, rep: LintReport, reference: bytes, idx: Sec
             gloss="Titles the fresh game has that the game is measured to create when it loads the save; left to it")
     rep.add("titles a fresh game has unheld that no game script names", "info", [f"{len(b):,} titles"] if b else [],
             gloss="Empty in the fresh game and named by none of the game's scripts, so nothing fails without them")
+    if b:
+        # counted, not named: the one line above is a summary, so the count is the titles' (the director, 2026-11-24:
+        # it printed "1" before "1,720 titles"); the same idiom as "Duplicate landed title name"
+        rep.findings[-1].count = len(b)
     rep.add("titles a fresh game has held that the save lacks", "info", d, limit=50,
             gloss="Titles a ruler of the fresh game holds; a migrated campaign does not have that ruler's title")
 
