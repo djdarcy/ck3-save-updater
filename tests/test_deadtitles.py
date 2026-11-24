@@ -247,3 +247,26 @@ def test_r54_settles_a_1_20_save_once_against_the_installed_game(tmp_path):
     except AttributeError:
         fresh = "went past the guard"
     assert "already at 1.20.1.2" not in str(fresh)              # 1.20 < the installed 1.21: not skipped as current
+
+
+def test_a_held_title_re_tiered_by_key_keeps_its_holder(tmp_path):
+    """Addendum E's check (2026-11-24): 1.21 moved the noble-house titles down a tier (d_nf_doukas -> c_nf_doukas).
+    R15's body removes the old title; a HELD one must be recorded in r15_kept so the transplant hands the successor to
+    its holder (holdings_plan), as for an unclean split. Before the fix only unclean titles were kept, and on the 1.21
+    step, where only R50 carries titles, the four held noble duchies were deleted with no successor. An unheld one is
+    not kept: the game's own c_nf_ title takes its place."""
+    from ck3_save_migrator import rules as R
+    from ck3_save_migrator import savefile as sf
+    from ck3_save_migrator.rules.transplant_1_20 import r15_dead_titles
+    from tests.fixtures.make_ck3 import DEFAULT_META, build_ck3
+    old, new = game_dirs(tmp_path, "d_nf_held = { }\nd_nf_free = { }\n", "c_nf_held = { }\nc_nf_free = { }\n")
+    body = gamestate(living=char(40, ""), titles=title(0, "d_nf_held", "\tholder=40\n") + title(1, "d_nf_free", ""))
+    save = sf.parse_save(build_ck3(meta=DEFAULT_META, body=body))
+    rule = next(r for r in R.REGISTRY if r.id == "R15")
+    ctx = R.RuleContext(game_dir=new, old_game_dir=old)
+    res = r15_dead_titles(save, ctx, rule)
+    assert res.extra["by_class"] == {"dead by_key": 2}
+    assert [(k["key"], k["holder"], k["successors"]) for k in ctx.state["r15_kept"]] == \
+        [("d_nf_held", 40, ["c_nf_held"])]
+    rows = {r["key"]: r["outcome"] for r in res.extra["table"]}
+    assert "given to the campaign's holder" in rows["d_nf_held"] and rows["d_nf_free"].endswith("(unheld)")

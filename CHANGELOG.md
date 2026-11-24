@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.100] - 2026-11-24
+
+### Fixed
+- Updating a 1.20 save to 1.21 no longer deletes a noble-house title its holder had. 1.21 moved these titles down a tier, from duchy to county, under the same name. The update now gives the 1.21 county to the same holder. On the founding campaign this keeps four noble houses' titles.
+
 ## [0.6.99] - 2026-11-24
 
 ### Fixed
@@ -1528,7 +1533,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.99...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.100...HEAD
+[0.6.100]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.99...v0.6.100
 [0.6.99]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.98...v0.6.99
 [0.6.98]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.97...v0.6.98
 [0.6.97]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.96...v0.6.97

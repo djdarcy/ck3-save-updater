@@ -107,7 +107,8 @@ class Mapping:
             return "lost by the campaign's holder: the land is wasteland in the target" if held else \
                 "removed: wasteland in the target"
         if self.cls == "by_key":
-            return f"removed (unheld); the target's {', '.join(self.successors)} takes its place"
+            return f"removed; the target's {', '.join(self.successors)} takes its place" + \
+                (", given to the campaign's holder" if held else " (unheld)")
         return "removed: no land and no successor in the target"
 
     def row(self) -> dict:

@@ -241,9 +241,12 @@ def r15_dead_titles(save: CK3Save, ctx, rule):
     # de facto liege (by key), which the removal strips.
     blocks = dict(T.entries(save.gamestate, TITLES))
     key_of = {i: (k.decode() if (k := T._depth0(save.gamestate, e, T._KEY)) else "") for i, e in blocks.items()}
+    # A held title re-tiered by key (1.21's d_nf_doukas -> c_nf_doukas) is kept the same way: the 1.20 step's R14 used
+    # to bring the successor in with the reference's holder, and the 1.21 step brings in only what R50 carries, so the
+    # four held noble-house duchies were deleted with no successor (addendum E's check, 2026-11-24)
     kept = []
     for m in maps:
-        if m.holder is None or m.cls != "unclean" or not m.successors:
+        if m.holder is None or m.cls not in ("unclean", "by_key") or not m.successors:
             continue
         e = blocks[m.save_id]
         df = re.search(rb"\n\tde_facto_liege=(\d+)", save.gamestate[e.open:min(e.close, e.open + 4096)])
