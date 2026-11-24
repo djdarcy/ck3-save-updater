@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.80] - 2026-11-23
+
+### Changed
+- The rules page says what the game's 1.21 conversion does with the counties 1.21 adds. The game creates them at your first load (80 on the founding campaign). It does not always put them in the duchy a new 1.21 game has, and it can give a vassal's seat to such a county with no liege, so that vassal leaves your realm. The page used to say only that these counties are "left to the game".
+
 ## [0.6.79] - 2026-11-23
 
 ### Fixed
@@ -1418,7 +1423,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.79...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.80...HEAD
+[0.6.80]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.79...v0.6.80
 [0.6.79]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.78...v0.6.79
 [0.6.78]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.77...v0.6.78
 [0.6.77]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.76...v0.6.77

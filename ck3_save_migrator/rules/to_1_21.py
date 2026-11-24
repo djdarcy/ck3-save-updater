@@ -164,7 +164,9 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
     """The duchies 1.21 added, with the campaign's counties a fresh 1.21 game puts in them, before the game converts the
     save (goal 2026-11-20__16-02-08, S4; DWP 2026-11-20__21-28-20, addenda 22:26 and 23:54).
 
-    The game's 1.21 conversion never creates a title the old save lacks, so 1.21's new duchies (Artois, Liège, Passau,
+    The game's 1.21 conversion never creates a duchy the old save lacks (it does create 1.21's new counties, 80 on the
+    founding campaign, and leaves some in the wrong duchy and some vassal counts without a liege, measured 2026-11-23;
+    R14-R17 create missing counties themselves on the way to 1.20), so 1.21's new duchies (Artois, Liège, Passau,
     Upper Lombardy and seven more on the founding campaign) are missing, their counties stay in the old duchies, and
     there is no market for them (902 against a fresh game's 922). The game builds a market at its conversion for each
     duchy that has counties then (measured 2026-11-20: 911 after the 1.20 side's fix). This adds each 1.21 duchy the
