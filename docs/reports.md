@@ -26,7 +26,7 @@ When a custom faith gives two outputs, each gets its own report: `My_Old_Campaig
 | `lost` | everything a rule could not carry, and why, gathered from all rules |
 | `rules` | one entry per rule that ran, in order (below) |
 | `lint` | the checks' findings for this output, or `null` with `--no-lint` (below) |
-| `land_check` | the realm's land, the save you gave against this output, or `null` with `--no-lint` (below) |
+| `land_check` | the realm's land, the save you gave (or your witness, when repairing) against this output, or `null` with `--no-lint` (below) |
 
 ### Each rule
 
@@ -46,6 +46,8 @@ What `extra` holds depends on the rule. The rules written as plain `patch.toml` 
 ### The land check
 
 `land_check` compares the save you gave with this output.
+
+When you repair a save the game already converted (with `--witness`), it compares your witness save with the output instead. The save you gave is the game's own conversion, so any land the conversion took is already gone from it, and comparing with it would show no loss. The witness is used only when it has the same date as the save; a later save was played on since, and its differences are play. `before` says which save was compared: `the witness (<file>)` or `this update's input`.
 
 - `realm_titles_held_outside` lists every title someone in your realm held before that someone outside your realm holds now. Each entry has the `title`, who `held by` it before, and who it is `now held by`. It should be empty. A title that is now unheld is not listed, and neither is a title the output no longer has.
 - `baronies_at_load` covers the baronies the update left in their old county. The current game puts each of them in a different county, and moves it there when it first loads the save. The barony then answers to that county's holder. Each barony has its `holder`, the `county` it moves to, who `gets` it, and whether that `leaves the realm`.

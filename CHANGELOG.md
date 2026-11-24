@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.79] - 2026-11-23
+
+### Fixed
+- The land check now sees land the game's own 1.21 conversion took. When you repair a save the game already converted (`--witness`), the check compares your witness save with the output, instead of the converted save you gave. The converted save had already lost the land, so before this fix the check reported no loss while some of your vassals' land was outside your realm. On the founding campaign's 1.20 save, it now names 16 realm titles held outside the realm after the repair, where it said none. The report says which save was compared (`before`). A witness of a different date than the save is not used, since its differences are play.
+
 ## [0.6.78] - 2026-11-23
 
 ### Changed
@@ -1413,7 +1418,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.78...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.79...HEAD
+[0.6.79]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.78...v0.6.79
 [0.6.78]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.77...v0.6.78
 [0.6.77]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.76...v0.6.77
 [0.6.76]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.75...v0.6.76

@@ -226,11 +226,24 @@ def branch_path(path: Path, shape: str) -> Path:
     return path.with_name(f"{path.stem}__wos-{shape}{path.suffix}")
 
 
+def land_before(save, source_gamestate: bytes, ctx) -> tuple[bytes, str]:
+    """The land check's "before", and how to name it. The witness, when one is given and dated as this save: in the
+    repair pass the input is the game's own re-save, after its conversion took land, so the input as "before" reports
+    no loss (E20, 2026-11-23: it said 0 while 18 were out). A witness of another date was played on since, so its
+    differences are play, not the conversion; then, and with no witness, this update's input."""
+    if getattr(ctx, "witness", None) is not None:
+        from .rules.repair_1_21 import _same_date, _witness
+        if _same_date(save, ctx) is None:
+            return _witness(ctx).gamestate, f"the witness ({Path(ctx.witness).name})"
+    return source_gamestate, "this update's input"
+
+
 def print_land(rep: dict, level: int = DEFAULT) -> None:
     """B3's land check: the summary line, then each realm title now held outside the realm and each left barony
     that goes to someone outside it, by name."""
     from .land import summary
-    say(level, f"  land check    : {summary(rep)}", "lint")
+    say(level, f"  land check    : {summary(rep)}" + (f"  (before: {rep['before']})" if rep.get("before") else ""),
+        "lint")
     for x in rep["realm_titles_held_outside"]:
         say(level, f"    {x['title']}: held by {x['held by']}, now by {x['now held by']} (outside the realm)", "lint")
     for x in rep.get("baronies_at_load", {}).get("change_hands", []):
@@ -820,13 +833,17 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
         return rep
 
     def land_of(s, results):
-        """B3's land check: the source against this output (``land.land_check``); skipped with the other checks."""
+        """B3's land check: the "before" (``land_before``: the witness in the repair pass) against this output
+        (``land.land_check``); skipped with the other checks. The report says which "before" it was."""
         if args.no_lint:
             return None
         from .land import land_check
+        before, said = land_before(save, source_gamestate, ctx)
         with spin(args) as sp:
-            sp.update("checking the realm's land (source against output)")
-            return land_check(source_gamestate, s.gamestate, results)
+            sp.update(f"checking the realm's land ({said} against the output)")
+            rep = land_check(before, s.gamestate, results)
+        rep["before"] = said
+        return rep
 
     def failed(results) -> bool:
         """A patch that failed (an ``expect`` that did not hold, a run command that failed) stops the migration:

@@ -74,6 +74,32 @@ def test_each_left_barony_is_given_its_fate_at_the_load():
     assert [x["barony"] for x in res["game_decides"]] == ["b_g"]
 
 
+def test_the_repair_pass_checks_the_land_against_the_witness_not_its_already_converted_input(tmp_path):
+    """E20 (2026-11-23): in the repair pass the input is the game's own re-save, after the conversion took the land,
+    so the input as "before" reports no loss. The witness (the campaign as the player last saw it) is the "before"
+    when one is given and dated as the save; otherwise the input is, and the report says which it was."""
+    from types import SimpleNamespace
+    witness, resave = tmp_path / "w.ck3", tmp_path / "resave.ck3"
+    witness.write_bytes(build_ck3(meta=DEFAULT_META, body=world()))
+    resave.write_bytes(build_ck3(meta=DEFAULT_META, body=world(c_a_holder=99)))    # the conversion took c_a
+    from ck3_save_migrator.savefile import read_save
+    save = read_save(resave)
+    ctx = SimpleNamespace(witness=witness, state={})
+    before, said = cli.land_before(save, save.gamestate, ctx)
+    assert said == "the witness (w.ck3)"
+    rep = L.land_check(before, save.gamestate)
+    assert [x["title"] for x in rep["realm_titles_held_outside"]] == ["c_a"]
+    # no witness: the input, and nothing is lost between the input and the output
+    before, said = cli.land_before(save, save.gamestate, SimpleNamespace(witness=None, state={}))
+    assert said == "this update's input" and L.land_check(before, save.gamestate)["realm_titles_held_outside"] == []
+    # a witness of another date (played on since): the input, since its differences are play, not the conversion
+    other = tmp_path / "w2.ck3"
+    other.write_bytes(build_ck3(meta=DEFAULT_META.replace(b"meta_date=987.10.27", b"meta_date=990.1.1"),
+                                body=world()))
+    assert cli.land_before(save, save.gamestate, SimpleNamespace(witness=other, state={}))[1] == \
+        "this update's input"
+
+
 def test_lint_before_names_a_realm_title_lost_at_the_load_and_keeps_lints_exit_code(tmp_path, capsys):
     """``lint SAVE --before OUTPUT``: the same check on a save the game wrote back. It names the title in the
     output and in the JSON, and leaves lint's exit code as it was."""
