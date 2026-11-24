@@ -4,6 +4,17 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.84] - 2026-11-24
+
+### Changed
+- The title check (`ck3update lint`) now sorts the titles a fresh game has and your save lacks into four groups, instead of counting almost all of them as one error:
+  - **an error, each one named:** a title nobody holds in the fresh game, that the game's own scripts name. A script that names a missing title fails when it runs. Each title is listed with the files that name it;
+  - **information:** the titles the game creates by itself when it loads your save, measured for each game version. For 1.21 that is its 290 new counties and baronies;
+  - **information:** the titles nobody holds in a fresh game and no script names, counted;
+  - **information, each one named:** the titles a ruler of the fresh game holds, which your campaign lacks because it doesn't have that ruler.
+
+  On the founding campaign's 1.8 route, the error now names the 29 titles of 1.21's merchant families that the game's scripts name, where it counted 1,757 titles before. The game folder is needed to read the scripts. Without it, every missing title nobody holds is still counted as an error.
+
 ## [0.6.83] - 2026-11-23
 
 ### Added
@@ -1438,7 +1449,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.83...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.84...HEAD
+[0.6.84]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.83...v0.6.84
 [0.6.83]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.82...v0.6.83
 [0.6.82]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.81...v0.6.82
 [0.6.81]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.80...v0.6.81

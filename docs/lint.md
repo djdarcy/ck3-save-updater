@@ -61,7 +61,7 @@ Each finding is described in plain words first. For what the game will log, the 
 - a mercenary company's title exists, and names the company back;
 - army links resolve both ways;
 - AI war coordinators have been run, and AI war plans and strategies point at things that exist;
-- the titles a fresh game has exist in the save.
+- the titles a fresh game has exist in the save: a title the fresh game of the target version has, unheld, that the save lacks and that one of the game's scripts names. Each is listed with the files that name it, since a script that names a missing title fails when it runs. "The game's scripts" means `common/` (outside `landed_titles`, which defines the titles) and `events/`. The localization is not read, because it names every title, and `gui/` and `gfx/` are not read. Without the game folder the scripts cannot be read, and every unheld title the save lacks is counted here.
 
 ### Warnings
 
@@ -85,7 +85,9 @@ Each finding is described in plain words first. For what the game will log, the 
 
 ### Information
 
-- titles a fresh game has that the save lacks, but that the game creates by itself;
+- titles a fresh game has that the save lacks, but that the game creates by itself. These are measured per game version on the game's own saves of updated campaigns: for 1.21, the 290 titles its conversion creates (its new counties and their baronies);
+- titles a fresh game has unheld that no game script names: counted, since nothing fails without them;
+- titles a fresh game has held that the save lacks: a ruler of the fresh game holds each, and an updated campaign does not have that ruler. Each is named;
 - fields a migrated entry may lack, each with the measurement that showed it: fields the game fills in by itself when it loads the save (a character's ethnicity, for one), fields the game leaves out of its own entries of that kind (a rite made in play has no rite type), and shapes the game writes itself in old saves and new alike (a title with no land has no capital);
 - kinds of entry the record has too few of to compare: not checked, which is not the same as clean.
 - a dead character still filed among the living, whose domain lists titles others hold. The game writes such a character, and keeps him unchanged in its own re-save of an updated save, so this is not a warning.

@@ -709,6 +709,36 @@ def test_titles_a_fresh_game_has_must_exist_in_the_save():
     assert "titles a fresh game has exist in the save" not in {f.check for f in rep.findings}
 
 
+def test_a_missing_fresh_game_title_is_classed_by_comparison(tmp_path):
+    """E23 (2026-11-23): a title the fresh game has and the save lacks is (a) created by the game at load (measured
+    per version): info; (d) held in the fresh game: info under its own heading; (c) unheld and named by a game
+    script: an error, named with the file; (b) unheld and named by no script: info, counted. Localization is not a
+    script (it names every title)."""
+    def lt(entries, version=None):
+        head = f'meta_data={{\n\tversion="{version}"\n}}\n' if version else ""
+        return (head + "landed_titles={\n\tlanded_titles={\n" + "".join(
+            f"{i}={{\n\tkey={k}\n{extra}}}\n" for i, (k, extra) in enumerate(entries)) + "\t}\n}\n").encode()
+    ref = lt([("k_old", ""), ("c_named", ""), ("c_quiet", ""), ("c_held", "\tholder=5\n"), ("c_verden", "")],
+             version="1.21.0.3")
+    game = tmp_path / "game"
+    (game / "common" / "scripted_effects").mkdir(parents=True)
+    (game / "common" / "scripted_effects" / "x.txt").write_text("e = { title:c_named = { } }\n", encoding="utf-8")
+    (game / "localization" / "english").mkdir(parents=True)
+    (game / "localization" / "english" / "t_l_english.yml").write_text(' c_quiet: "Quiet"\n', encoding="utf-8")
+    rep = L.LintReport()
+    L.check_reference_titles(lt([("k_old", "")]), rep, ref, game_dir=game)
+    found = {f.check: f for f in rep.findings}
+    err = found["titles a fresh game has exist in the save"]
+    assert err.severity == "error" and err.examples == ["c_named (named in common/scripted_effects/x.txt)"]
+    assert found["titles the game creates by itself"].examples == ["c_verden"]          # 1.21's measured list
+    assert found["titles a fresh game has unheld that no game script names"].examples == ["1 titles"]
+    assert found["titles a fresh game has held that the save lacks"].examples == ["c_held"]
+    rep = L.LintReport()                                       # no game folder: the scripts cannot be read
+    L.check_reference_titles(lt([("k_old", "")]), rep, ref)
+    assert {x for x in {f.check: f for f in rep.findings}["titles a fresh game has exist in the save"].examples} == \
+        {"c_named", "c_quiet"}
+
+
 def test_check_contracts_needs_both_parties():
     ok = "7={\n\t\tliege=1\n\t\tvassal=2\n\t}\n"
     assert _checks(_titles_gs(TREE, contracts=ok)) == {}

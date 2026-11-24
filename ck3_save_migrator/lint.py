@@ -14,9 +14,11 @@ Every check reads the gamestate only; nothing is changed. Severity:
 
 from __future__ import annotations
 
+import functools
+import json
 import re
 from bisect import bisect_right
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -811,12 +813,47 @@ def check_ai(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> None
                   "crashes loading it")
 
 
-def check_reference_titles(g: bytes, rep: LintReport, reference: bytes, idx: SectionIndex | None = None) -> None:
+def created_at_load(version: str | None) -> frozenset[str]:
+    """The titles a game version creates by itself when it loads a save this tool wrote, measured on re-saves
+    (known_titles/created_at_load.json; tests/one-offs/make_created_at_load.py). An unmeasured version falls back to
+    the 1.20 measurement (transplant_1_20.ENGINE_CREATED)."""
+    from .rules.transplant_1_20 import ENGINE_CREATED     # here, not at the top: the rules import lint's helpers
+    path = Path(__file__).parent / "known_titles" / "created_at_load.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    entry = data.get(".".join((version or "").split(".")[:2]))
+    return frozenset(entry["titles"]) if entry else ENGINE_CREATED
+
+
+_SCRIPT_TITLE = re.compile(r"\b[bcdkhe]_[\w-]+")
+
+
+@functools.lru_cache(maxsize=4)
+def script_named_titles(game_dir: str) -> dict[str, tuple[str, ...]]:
+    """title-like word -> the game's script files naming it: ``common/`` outside ``landed_titles`` (the definitions
+    themselves) and ``events/``. Localization is left out, since it names every title; ``gui/`` and ``gfx/`` are not
+    read (E23, 2026-11-23: 29 missing titles named on the route, 114 on the 1.20 path)."""
+    game = Path(game_dir)
+    where: dict[str, set[str]] = defaultdict(set)
+    for sub in ("common", "events"):
+        base = game / sub
+        for f in sorted(base.rglob("*.txt")) if base.is_dir() else []:
+            if "landed_titles" in f.parts:
+                continue
+            for w in set(_SCRIPT_TITLE.findall(f.read_text(encoding="utf-8-sig", errors="replace"))):
+                where[w].add(f.relative_to(game).as_posix())
+    return {w: tuple(sorted(fs)) for w, fs in where.items()}
+
+
+def check_reference_titles(g: bytes, rep: LintReport, reference: bytes, idx: SectionIndex | None = None,
+                           game_dir: Path | None = None) -> None:
     """Every title a fresh game of the target version has (the reference save) exists in the save, held or not
     (2026-10-27: the migrated founding save lacked 323, all unheld and titular in the fresh game, among them
     h_roman_empire; the game's scripts name 252 of them and fail on each). Runtime x_ titles are a game's own and
-    are not compared; a title the engine is measured to create itself is listed as info, not an error."""
-    from .rules.transplant_1_20 import ENGINE_CREATED     # here, not at the top: the rules import lint's helpers
+    are not compared. A missing title falls in one of four classes, all by comparison (E23, the director's ruling of
+    2026-11-23): (a) created by the game at load, measured per version: info; (d) held in the fresh game: info, named
+    under its own heading (a fresh-game ruler's title the campaign lacks); (c) unheld and named by a game script: an
+    error, each named with the files naming it; (b) unheld and named by no game script: info, counted. Without the
+    game folder, the scripts cannot be read, and every unheld missing title stays an error as before."""
     idx = idx or SectionIndex(g)
     lt = idx.block("landed_titles/landed_titles")
     try:
@@ -826,14 +863,39 @@ def check_reference_titles(g: bytes, rep: LintReport, reference: bytes, idx: Sec
     if lt is None:
         return
     key = re.compile(rb'\n\t' + gs.TITLE_KEY_PREFIX + rb'key="?([^"\s]+)"?')
+    holder = re.compile(rb'\n\t' + gs.TITLE_KEY_PREFIX + rb'holder=\d+')
     have = set(key.findall(g, lt.open, lt.close))
-    want = {k for k in key.findall(reference, rlt.open, rlt.close) if not k.startswith(b"x_")}
+    held_in_fresh: set[bytes] = set()
+    want: set[bytes] = set()
+    for e in gs.iter_entries(reference, *rlt.body):
+        if e.key and e.key.isdigit() and (m := key.search(reference, e.open, min(e.close, e.open + 4096))):
+            if not m.group(1).startswith(b"x_"):
+                want.add(m.group(1))
+                if holder.search(reference, e.open, min(e.close, e.open + 4096)):
+                    held_in_fresh.add(m.group(1))
+    version = (v.group(1).decode() if (v := re.search(rb'\bversion="([\d.]+)"', reference[:4096])) else None)
+    created = created_at_load(version)
+    named = script_named_titles(str(game_dir)) if game_dir is not None and Path(game_dir).is_dir() else None
     missing = sorted(k.decode() for k in want - have)
-    rep.add("titles a fresh game has exist in the save", "error", [k for k in missing if k not in ENGINE_CREATED],
-            limit=12, gloss="Titles the target version's fresh game has (most of them empty, waiting to be created or "
-                            "earned) that the save lacks; the game's scripts that name them fail")
-    rep.add("titles the game creates by itself", "info", [k for k in missing if k in ENGINE_CREATED],
-            gloss="Titles the fresh game has that the engine is measured to create in a migrated save; left to it")
+    a = [k for k in missing if k in created]
+    d = [k for k in missing if k not in created and k.encode() in held_in_fresh]
+    rest = [k for k in missing if k not in created and k.encode() not in held_in_fresh]
+    if named is None:
+        c, b = rest, []
+    else:
+        c = [f"{k} (named in {', '.join(named[k])})" for k in rest if k in named]
+        b = [k for k in rest if k not in named]
+    rep.add("titles a fresh game has exist in the save", "error", c, limit=12,
+            gloss="Titles the target version's fresh game has, unheld, that the save lacks and that the game's scripts "
+                  "name (common/ outside landed_titles, and events/); a script naming a missing title fails when it "
+                  "runs" + ("" if named is not None else "; the game folder was not found, so the scripts were not "
+                                                          "read and every such title is counted here"))
+    rep.add("titles the game creates by itself", "info", a,
+            gloss="Titles the fresh game has that the game is measured to create when it loads the save; left to it")
+    rep.add("titles a fresh game has unheld that no game script names", "info", [f"{len(b):,} titles"] if b else [],
+            gloss="Empty in the fresh game and named by none of the game's scripts, so nothing fails without them")
+    rep.add("titles a fresh game has held that the save lacks", "info", d, limit=50,
+            gloss="Titles a ruler of the fresh game holds; a migrated campaign does not have that ruler's title")
 
 
 # ----------------------------------------------------------------------------------------------- carried fields
@@ -1453,7 +1515,7 @@ def lint_gamestate(g: bytes, *, game_dir: Path | None = None, reference: bytes |
     check_armies(g, rep, idx)
     check_ai(g, rep, idx)
     if reference is not None:
-        check_reference_titles(g, rep, reference, idx)
+        check_reference_titles(g, rep, reference, idx, game_dir=game_dir)
     if fields:
         check_reference_fields(g, rep, reference)
     check_contracts(g, rep, idx)

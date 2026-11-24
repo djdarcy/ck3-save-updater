@@ -69,6 +69,9 @@ include = ["ck3_save_migrator", "ck3_save_migrator.*"]
 # and moved titles without the old game (known_titles; scripts/title_table.py writes it)
 "ck3_save_migrator" = ["known_genes/*/common/genes/*.txt", "known_genes/*/table.toml",
                        "known_titles/*/common/landed_titles/*.txt", "known_titles/*/table.toml",
+                       # per game version, the titles it creates by itself when it loads a save this tool wrote,
+                       # measured on re-saves (lint's check of the fresh game's titles; make_created_at_load.py)
+                       "known_titles/created_at_load.json",
                        # per game version, which fields each kind of entry carries (names and shares, no values),
                        # so lint's field check works without a reference save (baselines.py;
                        # scripts/make_field_baseline.py writes it)
