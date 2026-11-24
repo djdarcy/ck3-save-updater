@@ -19,6 +19,7 @@ ck3update lint "My_Old_Campaign.migrated.ck3" --json "My_Old_Campaign.lint.json"
 |---|---|
 | `--reference` | a save written by the target game version, for the key-name check and the portrait data length; `none` to skip |
 | `--game-dir` | the game's `game` folder (default: `$CK3_GAME_DIR` or the usual Steam paths) |
+| `--target` | the game version the save will be loaded into, such as `1.21`. The default is the installed game's version, and the save's own when that can't be read |
 | `--no-keys` | skip the checks that need game data: key names and what the game will log (the installed game, whichever version it is) |
 | `--mods save` / `--mods none` | assume the save's own Workshop mods are active (the default, those installed), or none |
 | `--before` | the save this one was loaded from: use it when the game has re-saved an update's output. It also checks that no title your realm held there is held outside your realm here, and names each one that is ([the land check](reports.md)). Report only: the exit code is unchanged |
@@ -26,7 +27,11 @@ ck3update lint "My_Old_Campaign.migrated.ck3" --json "My_Old_Campaign.lint.json"
 
 A check that cannot run, because there is no game folder or reference save to compare against, is listed as skipped rather than passed.
 
-The reference save should be from the same game version as the save you check. If one was found by default and it is from another version (a 1.20 reference for a 1.21 save, say), lint sets it aside and says so. Comparing with the wrong version reports differences that are only the version's. A reference you name with `--reference` is always used, with a warning if its version differs.
+Lint checks a save against the game it will be loaded into, called the target game. That is the version given with `--target`. Without it, lint takes the installed game's version. If the installed game's version can't be read, it takes the save's own. Lint's first lines say which target it used and which reference save it compared with.
+
+A save can be older than the target game. An update for 1.21 writes a save stamped 1.20 on purpose, and the game converts it when it first loads it. Lint says so in one line and checks the save against 1.21. The check of carried fields is the exception. It follows the save's own version, because the game reads the file in that format before it converts it.
+
+The reference save should be from the target game's version. If one was found by default and it is from another version, lint sets it aside, says so, and says what it used instead. Comparing with the wrong version reports differences that are only the version's. A reference you name with `--reference` is always used, with a warning if its version differs from the target. A copy installed from PyPI has no default reference. It uses one only when you name it or set `CK3_REFERENCE_SAVE`.
 
 ## The checks
 

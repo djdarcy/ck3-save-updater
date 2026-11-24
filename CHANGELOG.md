@@ -4,6 +4,12 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.87] - 2026-11-24
+
+### Changed
+- `ck3update lint` now checks a save against the game it will be loaded into, and says so in its first lines. That target is the version given with the new `--target` option, else the installed game's, else the save's own. Lint also always says which reference save it compared with and how it found it. Before, lint went by the version stamped in the save. An update for 1.21 stamps its save 1.20 on purpose, so lint warned on every such save checked against a 1.21 reference.
+- A reference save found by default that is from another version than the target is set aside, and lint says what it used instead. A save older than the target gets one line saying the game converts it when it first loads it.
+
 ## [0.6.86] - 2026-11-24
 
 ### Fixed
@@ -1462,7 +1468,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.86...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.87...HEAD
+[0.6.87]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.86...v0.6.87
 [0.6.86]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.85...v0.6.86
 [0.6.85]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.84...v0.6.85
 [0.6.84]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.83...v0.6.84

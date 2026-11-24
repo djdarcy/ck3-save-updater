@@ -977,48 +977,75 @@ def test_template_cultures_unregistered_is_a_warning_and_untemplated_ones_are_fi
 
 
 # --------------------------------------------------------------------------- the reference's version (2026-11-17)
-class _Save:
-    meta = b""
-    gamestate = b'meta_data={\n\tversion="1.21.0"\n}\n'
+def _gs(version: str) -> bytes:
+    return f'meta_data={{\n\tversion="{version}"\n}}\n'.encode()
 
 
-def _stub_lint(monkeypatch, ref_version: str) -> dict:
-    """run_lint with everything but the reference choice stubbed: what reference reached lint_gamestate."""
+def _run_lint(monkeypatch, capsys, *, save: str, ref: str, installed: str | None, reference=None, target=None):
+    """run_lint with everything but the target and reference choice stubbed (no game, no save read): which reference
+    reached lint_gamestate, and what lint printed (out, err)."""
+    import argparse
     import types
-    ref = types.SimpleNamespace(gamestate=f'meta_data={{\n\tversion="{ref_version}"\n}}\n'.encode())
     seen: dict = {}
-    monkeypatch.setattr(cli, "read_save", lambda p: ref)
-    monkeypatch.setattr(cli, "find_game_dir", lambda x: None)
+    ref_save = types.SimpleNamespace(gamestate=_gs(ref))
+    inst = [types.SimpleNamespace(path=None, version=installed)] if installed else []
+    monkeypatch.delenv("CK3_REFERENCE_SAVE", raising=False)
+    monkeypatch.delenv("CK3SM_VERBOSITY", raising=False)
+    monkeypatch.delenv("CK3SM_SHOW", raising=False)
+    cli.init_output(verbosity=cli.resolve_verbosity(0, 0, env_var="CK3SM_VERBOSITY"),
+                    channels=cli.resolve_channel_specs([], env_var="CK3SM_SHOW"), channel_defs=cli.CHANNELS,
+                    strict_channels=True)                    # as main() does, so the stdout lines are emitted
+    monkeypatch.setattr(cli, "read_save", lambda p: ref_save)
+    monkeypatch.setattr(cli, "game_installs", lambda x: inst)
     monkeypatch.setattr(cli, "listed_workshop_mods", lambda meta, gd: ([], []))
     monkeypatch.setattr(cli, "target_dna_length", lambda gd, a: None)
     monkeypatch.setattr(cli, "load_game_data", lambda *a, **k: None)
     monkeypatch.setattr(cli, "lint_gamestate", lambda g, **k: seen.update(ref=k.get("reference")))
-    seen["gamestate"] = ref.gamestate
-    return seen
+    cli.run_lint(types.SimpleNamespace(meta=b"", gamestate=_gs(save)),
+                 argparse.Namespace(reference=reference, game_dir=None, no_keys=False, mods="save", target=target),
+                 Path(reference or "ref_default.ck3"))
+    out, err = capsys.readouterr()
+    return seen["ref"] is not None, out, err
 
 
-def test_a_default_reference_of_another_version_line_is_set_aside(monkeypatch, capsys):
-    # on 1.21 the project's 1.20 default reported 17,680 "missing" titles the 1.21 reference does not
-    import argparse
-    seen = _stub_lint(monkeypatch, "1.20.1.2")
-    cli.run_lint(_Save(), argparse.Namespace(reference=None, game_dir=None, no_keys=False, mods="save"),
-                 Path("ref_1_20_987_10_27.ck3"))
-    assert seen["ref"] is None
-    assert "is from 1.20, this save from 1.21: not used" in capsys.readouterr().err
+def test_a_1_21_step_output_is_linted_for_the_installed_game_not_its_stamp(monkeypatch, capsys):
+    """E25 (the director's ruling, 2026-11-24): the 1.21 step writes a save stamped 1.20 on purpose, for the game to
+    convert at its first load. With 1.21 installed, lint takes 1.21 as its target: it keeps a named 1.21 reference
+    without a version warning, says the save is converted at first load, and says what it compared with."""
+    kept, out, err = _run_lint(monkeypatch, capsys, save="1.20.1.2", ref="1.21.0", installed="1.21.0",
+                               reference="ref_1_21.ck3")
+    assert kept and "WARNING" not in err and "may report differences" not in err
+    assert "Target game: 1.21 (the installed game)." in out
+    assert "Compared with: ref_1_21.ck3, a 1.21 save (named with --reference)." in out
+    assert "This save is from 1.20. The 1.21 game converts it when it first loads it" in out
+    # no flag: the repository's 1.20 default is the game the save is leaving, so it is set aside, and said
+    kept, out, err = _run_lint(monkeypatch, capsys, save="1.20.1.2", ref="1.20.1.2", installed="1.21.0")
+    assert not kept and "WARNING" not in err and "It was set aside" in err
+    assert "Compared with: no reference save." in out and "converts it when it first loads it" in out
 
 
-def test_a_named_reference_of_another_version_line_is_used_and_said(monkeypatch, capsys):
-    import argparse
-    seen = _stub_lint(monkeypatch, "1.20.1.2")
-    cli.run_lint(_Save(), argparse.Namespace(reference="ref.ck3", game_dir=None, no_keys=False, mods="save"),
-                 Path("ref.ck3"))
-    assert seen["ref"] == seen["gamestate"]
-    assert "--reference ref.ck3 is from 1.20, this save from 1.21" in capsys.readouterr().err
+def test_target_given_lints_for_that_version_as_before(monkeypatch, capsys):
+    """--target 1.20 on the same save behaves as lint did before E25: a 1.21 reference named with it is used, with
+    the version warning; nothing is said about a conversion."""
+    kept, out, err = _run_lint(monkeypatch, capsys, save="1.20.1.2", ref="1.21.0", installed="1.21.0",
+                               reference="ref_1_21.ck3", target="1.20")
+    assert kept and "WARNING: --reference ref_1_21.ck3 is a 1.21 save, and the target game is 1.20" in err
+    assert "Target game: 1.20 (given with --target)." in out and "converts it" not in out
 
 
-def test_a_reference_of_the_same_line_is_used_quietly(monkeypatch, capsys):
-    import argparse
-    seen = _stub_lint(monkeypatch, "1.21.0")
-    cli.run_lint(_Save(), argparse.Namespace(reference=None, game_dir=None, no_keys=False, mods="save"),
-                 Path("ref_1_21.ck3"))
-    assert seen["ref"] == seen["gamestate"] and "from 1." not in capsys.readouterr().err
+def test_a_default_reference_of_another_line_than_the_target_is_set_aside(monkeypatch, capsys):
+    # 2026-11-17: on 1.21 the project's 1.20 default reported 17,680 "missing" titles the 1.21 reference does not.
+    # No installed game read: the target falls back to the save's own version, and says so
+    kept, out, err = _run_lint(monkeypatch, capsys, save="1.21.0", ref="1.20.1.2", installed=None)
+    assert not kept and "set aside" in err
+    assert "Target game: 1.21 (the save's own version; the installed game's version could not be read)." in out
+    kept, out, err = _run_lint(monkeypatch, capsys, save="1.21.0", ref="1.21.0", installed=None)
+    assert kept and err == ""                                  # the same line: used, no warning
+
+
+def test_lint_frame_says_how_the_reference_was_found_and_refuses_a_newer_save():
+    f = cli.lint_frame("1.21.0", "ref.ck3", "1.21.0", "from CK3_REFERENCE_SAVE", "1.21.0", None)
+    assert (False, "Compared with: ref.ck3, a 1.21 save (from CK3_REFERENCE_SAVE).") in f["lines"]
+    f = cli.lint_frame("1.22.0", None, None, None, "1.21.0", None)
+    assert f["keep_reference"] is False and any(w and "newer than the target game (1.21)" in t for w, t in f["lines"])
+    assert cli.reference_how("x.ck3") == "named with --reference"

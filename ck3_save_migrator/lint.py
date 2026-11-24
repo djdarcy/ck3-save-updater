@@ -987,7 +987,12 @@ def beyond_witness(row: dict) -> bool:
 
 def field_witness(g: bytes, reference: bytes | None):
     """(name, gamestate-or-None, baseline-or-None) of what ``g``'s entries are compared with: the reference save,
-    else the shipped baseline for ``g``'s game version, else neither."""
+    else the shipped baseline for ``g``'s game version, else neither.
+
+    By the save's own stamp, not lint's target game, and on purpose: fields describe the file's format, and the game
+    reads a save in the format it is stamped with before it converts it (a 1.21-step output is a 1.20 file). This is
+    the one place lint deliberately differs from the target the title check uses (E25, the director's ruling of
+    2026-11-24; ``cli.lint_frame``)."""
     from . import baselines
     if reference is not None:
         return "the reference save", reference, None

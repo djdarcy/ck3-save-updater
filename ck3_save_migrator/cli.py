@@ -940,31 +940,83 @@ def print_lint(rep, indent: str = "  ", level: int = DEFAULT) -> None:
         say(DEFAULT, f"{indent}  skipped: {s}", "lint")
 
 
-def _line_of(g: bytes) -> str | None:
-    from .baselines import game_version
-    v = game_version(g)
+def _line(v: str | None) -> str | None:
     return ".".join(v.split(".")[:2]) if v else None
 
 
+def reference_how(explicit: str | None) -> str:
+    """How ``find_reference`` came by its save: named with --reference, from $CK3_REFERENCE_SAVE, or this
+    repository's developer default (a path relative to the working folder, so it exists only when lint runs from a
+    checkout of this repository; a PyPI install run anywhere else has no reference unless one is given)."""
+    if explicit is not None:
+        return "named with --reference"
+    if os.environ.get("CK3_REFERENCE_SAVE"):
+        return "from CK3_REFERENCE_SAVE"
+    return "this repository's developer default"
+
+
+def lint_frame(save_version: str | None, ref_name: str | None, ref_version: str | None, ref_how: str | None,
+               installed: str | None, explicit_target: str | None) -> dict:
+    """What standalone lint compares a save with, decided once and said every time (E25, the director's ruling of
+    2026-11-24). Returns ``{"target", "target_from", "keep_reference", "lines": [(warn?, text)]}``.
+
+    The target game is ``--target`` when given, else the installed game's version line, else the save's own. Not
+    the save's stamp first: the 1.21 step writes a save stamped 1.20 on purpose, for the game to convert at its first
+    load (R33), and lint then warned on every such output linted with the right reference, while comparing it in
+    silence with the 1.20 default it is leaving. A reference of another line than the target is set aside when it
+    was found by default, and used with a warning when the player named it; either way a line says so."""
+    sl, rl = _line(save_version), _line(ref_version)
+    if explicit_target:
+        target, target_from = _line(explicit_target), "given with --target"
+    elif installed:
+        target, target_from = _line(installed), "the installed game"
+    else:
+        target, target_from = sl, "the save's own version; the installed game's version could not be read"
+    lines: list[tuple[bool, str]] = [(False, f"Target game: {target or 'unknown'} ({target_from}).")]
+    keep = ref_name is not None
+    if keep and rl and target and rl != target:
+        if ref_how == "named with --reference":
+            lines.append((True, f"WARNING: --reference {ref_name} is a {rl} save, and the target game is {target}. "
+                                "Checks that compare with it may report differences that come only from the "
+                                "version."))
+        else:
+            keep = False
+            lines.append((True, f"The reference save found by default ({ref_name}) is a {rl} save, not one from "
+                                f"the target game ({target}). It was set aside. Give --reference with a {target} "
+                                "save to run the checks that compare with a fresh game."))
+    if keep:
+        lines.append((False, f"Compared with: {ref_name}, a {rl or 'version unknown'} save ({ref_how})."))
+    else:
+        lines.append((False, "Compared with: no reference save. The fresh-game title check is skipped. The field "
+                             "check uses the shipped baseline for the save's own version, where one ships."))
+    order = compare_versions(sl, target) if sl and target else None
+    if order == -1:
+        lines.append((False, f"This save is from {sl}. The {target} game converts it when it first loads it, and "
+                             f"the checks compare it with {target}."))
+    elif order == 1:
+        lines.append((True, f"WARNING: this save is from {sl}, newer than the target game ({target}). That game "
+                            "will refuse to load it."))
+    return {"target": target, "target_from": target_from, "keep_reference": keep, "lines": lines}
+
+
 def run_lint(save, args, reference_path: Path | None):
-    game_dir = find_game_dir(getattr(args, "game_dir", None))
+    installs = game_installs(getattr(args, "game_dir", None))
+    game_dir = installs[0].path if installs else None
     if getattr(args, "no_keys", False):
         return lint_gamestate(save.gamestate, keys=False, game_dir=game_dir)
+    from .baselines import game_version
     reference = read_save(reference_path).gamestate if reference_path else None
-    if reference is not None:
-        # a reference of another version line compares the save with the wrong game: on 1.21 the project's 1.20
-        # default reported 17,680 "missing" titles that the 1.21 reference does not (2026-11-17). One found by
-        # default is set aside; one named with --reference is used, and said
-        sl, rl = _line_of(save.gamestate), _line_of(reference)
-        if sl and rl and sl != rl:
-            if getattr(args, "reference", None) is None:
-                say(WARNING, f"the reference save found by default ({reference_path.name}) is from {rl}, this save "
-                             f"from {sl}: not used (give --reference with a {sl} save; the field check uses the "
-                             f"shipped baseline meanwhile, where one ships)", "lint", err=True)
-                reference, reference_path = None, None
-            else:
-                say(WARNING, f"--reference {reference_path.name} is from {rl}, this save from {sl}: checks that "
-                             "compare with it may report differences that are only the version's", "lint", err=True)
+    # a reference of another version line than the target compares the save with the wrong game: on 1.21 the
+    # project's 1.20 default reported 17,680 "missing" titles that the 1.21 reference does not (2026-11-17)
+    frame = lint_frame(game_version(save.gamestate), reference_path.name if reference_path else None,
+                       game_version(reference) if reference is not None else None,
+                       reference_how(getattr(args, "reference", None)) if reference_path else None,
+                       installs[0].version if installs else None, getattr(args, "target", None))
+    for warn, text in frame["lines"]:
+        # MINIMAL, the verdict's own level: what lint compared with is said every time (the director, 2026-11-24)
+        say(WARNING if warn else MINIMAL, text, "lint", err=warn)
+    if not frame["keep_reference"]:
+        reference, reference_path = None, None
     mods, missing = listed_workshop_mods(save.meta, game_dir) if getattr(args, "mods", "save") == "save" else ([], [])
     data = load_game_data(game_dir, reference, mods, mods_missing=missing,
                           reference_name=str(reference_path) if reference_path else None,
@@ -1850,6 +1902,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--reference", help="a save written by the target game version, for the key-name check "
                    "(default: $CK3_REFERENCE_SAVE, else the project's 987 reference; 'none' to skip)")
     p.add_argument("--game-dir", help=GAME_DIR_HELP)
+    p.add_argument("--target", metavar="VERSION",
+                   help="the game version the save will be loaded into, such as 1.21 (default: the installed "
+                        "game's, else the save's own). Lint prints which it used")
     p.add_argument("--no-keys", action="store_true",
                    help="skip the checks that need game data: key names and what the game will log")
     p.add_argument("--mods", choices=("save", "none"), default="save",
