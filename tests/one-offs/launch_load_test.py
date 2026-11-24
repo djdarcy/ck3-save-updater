@@ -93,7 +93,9 @@ def main(run_name: str, args: list[str]) -> int:
     # harness options (not passed to the game): --h-console=CMD types CMD into the debug console once, a few
     # seconds after the 'In Game' idler; repeatable, sent in order
     consoles = [a.split("=", 1)[1] for a in args if a.startswith("--h-console=")]
-    # --h-exit-console=CMD: at the close, type CMD into the console instead of posting WM_CLOSE (e.g. "quit")
+    # --h-exit-console=CMD: at the close, type CMD into the console instead of posting WM_CLOSE. NOT "quit": CK3 has
+    # no such command (2026-11-24, debug.log: "console_failure: Unknown command", twice; E1 returned). Close a run with
+    # --h-real-close (game_ui.real_close: Esc, Exit Game, Exit to Desktop, real input, about 5 s of focus).
     exit_console = next((a.split("=", 1)[1] for a in args if a.startswith("--h-exit-console=")), None)
     # --h-key=NAME: keys posted once, in order, after the console commands (space, plus, 1-5, ...)
     keys = [a.split("=", 1)[1] for a in args if a.startswith("--h-key=")]

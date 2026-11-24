@@ -88,6 +88,50 @@ EXIT_GAME = (0.195, 0.653)
 EXIT_TO_DESKTOP = (0.4997, 0.5626)
 
 
+class _MOUSEINPUT(ctypes.Structure):
+    _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
+                ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+
+
+class _INPUT(ctypes.Structure):
+    class _U(ctypes.Union):
+        _fields_ = [("mi", _MOUSEINPUT), ("pad", ctypes.c_byte * 32)]
+    _anonymous_ = ("u",)
+    _fields_ = [("type", wintypes.DWORD), ("u", _U)]
+
+
+def _mouse(flags: int, dx: int = 0, dy: int = 0) -> bool:
+    i = _INPUT(type=0)                                             # INPUT_MOUSE
+    i.mi = _MOUSEINPUT(dx, dy, 0, flags, 0, 0)
+    return user32.SendInput(1, ctypes.byref(i), ctypes.sizeof(_INPUT)) == 1
+
+
+def real_click(h: int, fx: float, fy: float) -> str:
+    """One real left click at a fraction of the client area, only with the game verified in front. Returns "" when
+    sent, else why not.
+
+    2026-11-24 (E1 returned): a cursor jump (SetCursorPos) then a bare button down/up lit the button but the game
+    ignored the press, three times on the pause menu's Exit Game. What the game took, the same minute: park the cursor
+    3 px short, a real 3 px move, then the button held 150 ms. It reads mouse input as it arrives, so the move gives it
+    the cursor and the hold gives it a press it does not drop."""
+    rc = wintypes.RECT()
+    user32.GetClientRect(h, ctypes.byref(rc))
+    pt = wintypes.POINT(int(rc.right * fx), int(rc.bottom * fy))
+    user32.ClientToScreen(h, ctypes.byref(pt))
+    user32.SetCursorPos(pt.x - 3, pt.y)
+    time.sleep(0.2)
+    if user32.GetForegroundWindow() != h:
+        return "lost the front before the click"
+    if not _mouse(0x0001, 3, 0):                                   # MOUSEEVENTF_MOVE, relative
+        return "the move was refused (SendInput)"
+    time.sleep(0.2)
+    if not _mouse(0x0002):                                         # MOUSEEVENTF_LEFTDOWN
+        return "the press was refused (SendInput)"
+    time.sleep(0.15)
+    _mouse(0x0004)                                                 # MOUSEEVENTF_LEFTUP: always release
+    return ""
+
+
 def real_key(h: int, name: str, note=print) -> bool:
     """One real key press by scan code (space, 1-5, esc, enter), only with the game verified in front. Posted keys
     reach CK3 only sometimes (2026-11-21, run e10-probe1: 'space 5' posted, and the game stayed paused, 2 game days in
@@ -103,9 +147,11 @@ def real_key(h: int, name: str, note=print) -> bool:
     return True
 
 
-def real_close(h: int, note=print) -> bool:
+def real_close(h: int, note=print, gap: float = 2.0) -> bool:
     """Close the game normally with real input: Escape (by scan code) opens the menu, then Exit Game, then Exit to
-    Desktop. Each step only with the game verified in front. True if every step was sent; it never kills."""
+    Desktop, ``gap`` seconds apart (djdarcy 2026-11-24: "about 2 to 3 seconds between each mousemove+click and it should
+    take no more than 5 to 6 seconds"). Each step only with the game verified in front, so focus is taken for those
+    few seconds and input never lands in another window. True if every step was sent; it never kills."""
     def step(kind, *a):
         if not front(h):
             note(f"real close: game not in front before {kind}; stopped")
@@ -116,20 +162,12 @@ def real_close(h: int, note=print) -> bool:
             time.sleep(0.08)
             user32.keybd_event(VK["esc"], scan, 0x000A, 0)
         else:
-            rc = wintypes.RECT()
-            user32.GetClientRect(h, ctypes.byref(rc))
-            pt = wintypes.POINT(int(rc.right * a[0]), int(rc.bottom * a[1]))
-            user32.ClientToScreen(h, ctypes.byref(pt))
-            user32.SetCursorPos(pt.x, pt.y)
-            time.sleep(0.3)
-            if user32.GetForegroundWindow() != h:
-                note(f"real close: lost the front before {kind}; stopped")
+            why = real_click(h, *a)
+            if why:
+                note(f"real close: {why} ({kind}); stopped")
                 return False
-            user32.mouse_event(0x0002, 0, 0, 0, 0)
-            time.sleep(0.08)
-            user32.mouse_event(0x0004, 0, 0, 0, 0)
         note(f"real close: {kind} sent")
-        time.sleep(1.5)
+        time.sleep(gap)
         return True
 
     # park the cursor mid-window first: at a screen edge the map scrolls and tooltips catch the first key
@@ -159,18 +197,8 @@ def main(step, *args):
     elif step == "click":
         if not front(h):
             sys.exit("NOT in front: no click sent")
-        rc = wintypes.RECT()
-        user32.GetClientRect(h, ctypes.byref(rc))
-        pt = wintypes.POINT(int(rc.right * float(args[0])), int(rc.bottom * float(args[1])))
-        user32.ClientToScreen(h, ctypes.byref(pt))
-        user32.SetCursorPos(pt.x, pt.y)
-        time.sleep(0.3)
-        if user32.GetForegroundWindow() != h:
-            sys.exit("lost the front before the click: none sent")
-        user32.mouse_event(0x0002, 0, 0, 0, 0)
-        time.sleep(0.08)
-        user32.mouse_event(0x0004, 0, 0, 0, 0)
-        print(f"click at client ({pt.x},{pt.y}) screen, {rc.right}x{rc.bottom} client")
+        why = real_click(h, float(args[0]), float(args[1]))
+        print(f"click at ({args[0]}, {args[1]}) of the client area: {why or 'sent'}")
     elif step == "close":
         print("all steps sent" if real_close(h) else "stopped (see above)")
     elif step == "shot":
