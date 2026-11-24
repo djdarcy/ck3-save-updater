@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.83] - 2026-11-23
+
+### Added
+- The settings file keeps channel settings for every run. Add `show = ["transplant:-1"]` under `[output]`, in the same form as `--show`, to turn a part of the output down or up without typing the flag each time. For each channel, `--show` wins over the `CK3SM_SHOW` environment variable, which wins over the file. A malformed setting stops the run with a plain message. The transplant's summary line now also counts the claims it wrote on both sides, so a player can turn that line down with the rest of the `transplant` channel.
+
 ## [0.6.82] - 2026-11-23
 
 ### Fixed
@@ -1433,7 +1438,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.82...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.83...HEAD
+[0.6.83]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.82...v0.6.83
 [0.6.82]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.81...v0.6.82
 [0.6.81]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.80...v0.6.81
 [0.6.80]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.79...v0.6.80

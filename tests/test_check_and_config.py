@@ -183,3 +183,27 @@ def test_a_broken_config_is_refused_naming_the_file(capsys):
     p.write_text("disabled = R21\n", encoding="utf-8")
     code, _, err = run(capsys, "disabled")
     assert code == 1 and str(p) in err and "not valid TOML" in err
+
+
+def test_channel_settings_kept_in_the_config_file_and_the_flag_and_environment_over_them(capsys, monkeypatch):
+    """djdarcy, 2026-11-23: channel settings "should exist both as obviously a CLI flag and something we can store as
+    a config file option". ``[output] show`` takes --show's grammar; CK3SM_SHOW and the flag override it channel by
+    channel; a malformed setting stops the run, plainly, before any output."""
+    from dazzle_loglib import get_output
+    p = config.config_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text('[output]\nshow = ["timing:1", "io:-1"]\n', encoding="utf-8")
+    monkeypatch.delenv("CK3SM_SHOW", raising=False)
+    assert run(capsys, "disabled")[0] == 0
+    out = get_output()
+    assert out.is_level_active(1, "timing") and not out.is_level_active(0, "io")      # the file's settings apply
+    assert run(capsys, "disabled", "--show", "io:0")[0] == 0
+    out = get_output()
+    assert out.is_level_active(0, "io") and out.is_level_active(1, "timing")    # the flag wins for io only
+    monkeypatch.setenv("CK3SM_SHOW", "timing:0")
+    assert run(capsys, "disabled")[0] == 0
+    assert not get_output().is_level_active(1, "timing")                         # the environment over the file
+    assert cli.channels_over_file(["a:1", "b:2"], ["b:0"]) == ["a:1", "b:0"]
+    p.write_text('[output]\nshow = "timing:1"\n', encoding="utf-8")
+    code, _, err = run(capsys, "disabled")
+    assert code == 1 and "[output] show must be a list" in err

@@ -73,7 +73,18 @@ def read_config(path: Path | None = None) -> dict:
         raise ValueError(f"{path}: [cache] index must be true or false")
     if not isinstance(data.get("backup", True), bool):
         raise ValueError(f"{path}: 'backup' must be true or false")
+    output = data.get("output", {})
+    show = output.get("show", []) if isinstance(output, dict) else None
+    if not isinstance(show, list) or not all(isinstance(x, str) for x in show):
+        raise ValueError(f"{path}: [output] show must be a list of channel settings, such as [\"transplant:-1\"]")
     return data
+
+
+def output_show(path: Path | None = None) -> list[str]:
+    """``[output] show``: channel settings kept in the file, in the grammar of ``--show CHANNEL[:LEVEL]`` (djdarcy,
+    2026-11-23: "something that should exist both as obviously a CLI flag and something we can store as a config
+    file option"). The environment's ``CK3SM_SHOW`` and the flag override them channel by channel (``cli.main``)."""
+    return list(read_config(path).get("output", {}).get("show", []))
 
 
 def backup_on(path: Path | None = None) -> bool:

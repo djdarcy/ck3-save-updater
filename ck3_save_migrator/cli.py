@@ -32,7 +32,8 @@ from ._vendor import colors as C
 from . import helptext
 COMMAND = "ck3update"          # what people type; ``ck3-save-migrator`` still runs the same entry point
 from .lint import listed_workshop_mods, lint_gamestate, load_game_data, workshop_mod_dirs
-from .config import atomic_write, config_path, disabled_ids, trusted_packs, write_disabled, write_trusted
+from .config import (atomic_write, config_path, disabled_ids, output_show, trusted_packs, write_disabled,
+                     write_trusted)
 from .userpacks import ensure_packs_dir, find_user_packs, runs_what, user_rules
 from .discover import GameInstall, compare_versions, discover_games, find_save, game_documents_dir, save_versions
 from .patches import PatchError, read_pack, rules_from_pack, verdict
@@ -342,8 +343,8 @@ def _transplant_summary(r) -> str:
     ins = e.get("inserted", {})
     hs = e.get("holy_sites", {})
     return (f"{sum(ins.values()):,} entries written, {e.get('dropped_total', 0):,} links dropped, "
-            f"{e.get('seams', 0):,} seams, collisions {e.get('collisions', 0)}, "
-            f"holy sites re-attached {hs.get('reattached', 0)}")
+            f"{e.get('seams', 0):,} seams, {e.get('claim_seams', 0):,} claims written on both sides, "
+            f"collisions {e.get('collisions', 0)}, holy sites re-attached {hs.get('reattached', 0)}")
 
 
 def _check_paths(args, outputs: list[tuple[Path, str | None]], *, existence: bool) -> None:
@@ -2029,6 +2030,14 @@ def join_rules_value(argv: list[str]) -> list[str]:
     return out
 
 
+def channels_over_file(file_specs: list[str], specs: list[str]) -> list[str]:
+    """The config file's ``[output] show`` under the environment and the flag (``specs``, already merged by
+    loglib's ``resolve_channel_specs``): a channel those name is theirs, the file's other channels stand. File specs
+    come first, so loglib applies them first. A lift-back candidate for dazzle-loglib (a ``file_specs`` layer)."""
+    named = {s.split(":", 1)[0] for s in specs}
+    return [s for s in file_specs if s.split(":", 1)[0] not in named] + list(specs)
+
+
 def main(argv=None) -> int:
     from .names import safe_output
     safe_output()                                        # an accented name never crashes a piped report
@@ -2039,9 +2048,15 @@ def main(argv=None) -> int:
         return 0
     RUN["plain"] = bool(getattr(args, "plain", False))
     shows = args.top_show + args.show
+    try:
+        file_specs = output_show()
+    except ValueError as exc:                            # before the output exists: say it plainly and stop
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     init_output(verbosity=resolve_verbosity(args.top_verbose + args.verbose, args.top_quiet + args.quiet,
                                             env_var="CK3SM_VERBOSITY"),
-                channels=resolve_channel_specs([f"{s.name}:{s.level}" for s in shows], env_var="CK3SM_SHOW"),
+                channels=channels_over_file(
+                    file_specs, resolve_channel_specs([f"{s.name}:{s.level}" for s in shows], env_var="CK3SM_SHOW")),
                 channel_defs=CHANNELS, strict_channels=True)
     try:
         if getattr(args, "save", None):

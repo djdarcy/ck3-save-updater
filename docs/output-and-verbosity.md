@@ -10,7 +10,7 @@ Every command takes `-v` and `-q`, and they can be repeated:
 - `-qqq` leaves only errors;
 - `-qqqq` prints nothing, so only the exit code tells.
 
-`--show CHANNEL:LEVEL` raises a single part of the output, e.g. `--show transplant:1`. The parts are `rules`, `transplant`, `lint`, `io` and `timing`. Where there is no command line to add flags to (a script, a scheduler), the environment does the same: `CK3SM_VERBOSITY` (a number, or a level name such as `extra`) and `CK3SM_SHOW` (e.g. `transplant:1,timing:1`).
+`--show CHANNEL:LEVEL` raises a single part of the output, e.g. `--show transplant:1`. The parts are `rules`, `transplant`, `lint`, `io` and `timing`. Where there is no command line to add flags to (a script, a scheduler), the environment does the same: `CK3SM_VERBOSITY` (a number, or a level name such as `extra`) and `CK3SM_SHOW` (e.g. `transplant:1,timing:1`). To keep a setting for every run, put it in the settings file: `[output]` then `show = ["transplant:-1"]` ([Configuration](config.md)). For each channel, `--show` wins over `CK3SM_SHOW`, which wins over the file.
 
 Results go to standard output; warnings, errors and the extra detail go to standard error. The `--report` JSON is the same at every level.
 
