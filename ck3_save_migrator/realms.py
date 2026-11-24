@@ -40,11 +40,10 @@ def contracts_by_vassal(g: bytes) -> dict[bytes, set[bytes]]:
     out: dict[bytes, set[bytes]] = {}
     for sec in CONTRACT_SECTIONS:
         for e in _blocks(g, sec):
-            body = g[e.open:e.close]
-            v = _VASSAL.search(body)
+            v = _VASSAL.search(g, e.open, e.close)
             if v:
                 lieges = out.setdefault(v.group(1), set())
-                lg = _LIEGE.search(body)
+                lg = _LIEGE.search(g, e.open, e.close)
                 if lg:
                     lieges.add(lg.group(1))
     return out
@@ -71,10 +70,11 @@ class Realms:
         self.filed_dead: set[bytes] = set()               # filed among the living with dead_data
         for e in _blocks(g, "living"):
             if e.key and e.key.isdigit():
-                body = g[e.open:e.close]
-                d = _DOMAIN.search(body)
+                # searched in place (no slice of each block): the patterns carry no anchor or lookbehind, so
+                # search(g, open, close) finds what a search of the slice would (the speed unit, 2026-11-23)
+                d = _DOMAIN.search(g, e.open, e.close)
                 self.domains[e.key] = d.group(1).split() if d else []
-                if b"\n\tdead_data=" in body:
+                if g.find(b"\n\tdead_data=", e.open, e.close) != -1:
                     self.filed_dead.add(e.key)
 
     def key(self, t: bytes) -> bytes | None:
