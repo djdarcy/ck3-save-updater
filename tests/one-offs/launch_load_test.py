@@ -84,6 +84,15 @@ def post_console(hwnd: int, command: str, close_real=None) -> None:
     key(VK_OEM_3)
 
 
+def desktop_locked() -> bool:
+    """Whether the Windows lock screen is up (LogonUI.exe runs while it is). On a locked desktop no real input
+    reaches the game, so a real key or a real close cannot work by any route (E1, 2026-11-25 05:18: the game stayed
+    open behind the locked screen until djdarcy came back)."""
+    out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq LogonUI.exe", "/FO", "CSV", "/NH"], capture_output=True,
+                         text=True).stdout
+    return "logonui.exe" in out.lower()
+
+
 def main(run_name: str, args: list[str]) -> int:
     # game logs carry names like "Bolesław"; a cp1252 console would kill the watcher mid-run
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -155,6 +164,13 @@ def main(run_name: str, args: list[str]) -> int:
     exit_clicks = 0
     last_date_sig = None
     stuck_presses = 0        # consecutive keepalive presses that did not move the date
+    if (real_close or real_keys) and desktop_locked():
+        # before anything is started or written: the run could launch the game but never close it
+        print("refused: the desktop is locked (LogonUI.exe is running), and this run needs real input "
+              f"({'--h-real-close' if real_close else '--h-real-keys'}); no input reaches the game on a locked "
+              "desktop, so it could start the game and never close it. Unlock and run again. Nothing was started.",
+              flush=True)
+        return 5
     args = [a for a in args if not a.startswith("--h-")]
     keys_sent = False
     in_game_at = None

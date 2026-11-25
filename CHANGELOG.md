@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.112] - 2026-11-25
+
+### Changed
+- Internal: the game-run harness refuses to start a run that needs real input to the game while the Windows desktop is locked, since such a run could start the game and never close it. Nothing a player runs changes.
+
 ## [0.6.111] - 2026-11-25
 
 ### Changed
@@ -1591,7 +1596,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.111...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.112...HEAD
+[0.6.112]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.111...v0.6.112
 [0.6.111]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.110...v0.6.111
 [0.6.110]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.109...v0.6.110
 [0.6.109]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.108...v0.6.109
