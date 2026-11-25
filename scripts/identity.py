@@ -34,7 +34,14 @@ Proof of which code ran: before an arm runs, the package is imported the same wa
 run is refused unless `ck3_save_migrator.__file__` is under the tree asked for (2026-11-23: two baselines ran the
 live tree by mistake; tests/one-offs/baseline_run.py is where that check comes from).
 
-The arms are in `<dir>/arms.toml` (default dir: private/data/identity, or $CK3_IDENTITY_DIR, or --dir):
+Two folders. **The records**, small text kept in git: `arms.toml` (what to run) and `known.json` (each accepted
+result with its commit and its reason) -- default `private/claude/identity` in the vault, or $CK3_IDENTITY_RECORDS,
+or --records. **The work**, large and not kept in git: the outputs, logs, exports, the accepted outputs and the record
+of remembered runs -- default `private/data/identity`, or $CK3_IDENTITY_DIR, or --dir. (2026-11-25: both lived in
+the work folder, which git ignores, so the accepted results existed only on one disk.) After `--accept`, commit
+`known.json` in the vault.
+
+The arms are in `<records>/arms.toml`:
 
     reference = "private/data/originals/reference-1.21/ref_1_21_987_10_27.ck3"
     args = ["--custom-faith-as", "faith", "--auto", "all", "--force"]
@@ -46,7 +53,8 @@ The arms are in `<dir>/arms.toml` (default dir: private/data/identity, or $CK3_I
     input = "~/Documents/Paradox Interactive/Crusader Kings III/save games/MIGRATE_TEST__v17.ck3"
 
 An arm may give its own `reference` and `args`. Relative paths are from the repository root; `~` is the home folder.
-The inputs are only read. Outputs, logs, exports, the record of runs and the known shas are all written under <dir>.
+The inputs are only read. `known.json` is written under the records folder (by --accept only); everything else under
+the work folder.
 
 Exit code: 0 when every arm matches its known sha; 1 when one differs or has no known sha yet; 2 when an arm could
 not run or wrote no output.
@@ -424,16 +432,18 @@ def main(argv: list[str] | None = None, spawn=subprocess.run, read=None) -> int:
     ap.add_argument("--needed", nargs="?", const="HEAD", metavar="BASE",
                     help="say whether the files changed since BASE (default HEAD, with the uncommitted ones) can "
                          "change an update's output at all, file by file; run nothing")
-    ap.add_argument("--dir", help="the folder of arms.toml, the records and the outputs")
+    ap.add_argument("--records", help="the folder of arms.toml and known.json (kept in git)")
+    ap.add_argument("--dir", help="the work folder: outputs, logs, exports, the record of runs")
     a = ap.parse_args(argv)
 
     folder = Path(a.dir or os.environ.get("CK3_IDENTITY_DIR") or REPO / "private" / "data" / "identity")
-    arms = read_arms(folder)
+    records = Path(a.records or os.environ.get("CK3_IDENTITY_RECORDS") or REPO / "private" / "claude" / "identity")
+    arms = read_arms(records)
     unknown = sorted(set(a.arms) - {arm.name for arm in arms})
     if unknown:
-        raise SystemExit(f"no arm named {', '.join(unknown)} in {folder / 'arms.toml'}")
+        raise SystemExit(f"no arm named {', '.join(unknown)} in {records / 'arms.toml'}")
     arms = [arm for arm in arms if not a.arms or arm.name in a.arms]
-    known = read_json(folder / "known.json", {})
+    known = read_json(records / "known.json", {})
     if a.list:
         for arm in arms:
             print(f"{arm.name}: {arm.input}")
@@ -556,7 +566,9 @@ def main(argv: list[str] | None = None, spawn=subprocess.run, read=None) -> int:
                         Path(old).unlink()                               # one accepted output per arm (32 MB each)
             known.setdefault(arm.name, []).append(entry)
             print(f"accepted {arm.name} {res.sha} at {commit}: {a.accept}")
-        write_json(folder / "known.json", known)
+        write_json(records / "known.json", known)
+        print(f"recorded in {records / 'known.json'}: commit it in the vault "
+              f"(git -C private add -- claude/identity/known.json)")
         return 0
     return worst
 

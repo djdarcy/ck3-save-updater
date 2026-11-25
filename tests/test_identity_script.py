@@ -65,7 +65,9 @@ def box(tmp_path, monkeypatch):
     tool = Tool()
 
     def run(*args: str) -> int:
-        return identity.main(["--dir", str(folder), *args], spawn=tool, read=lambda p: Path(p).read_bytes())
+        # the records (arms.toml, known.json) in `folder`, the work (outputs, runs) in its own folder beside them
+        return identity.main(["--records", str(folder), "--dir", str(folder / "work"), *args], spawn=tool,
+                             read=lambda p: Path(p).read_bytes())
     return repo, folder, tool, run
 
 
@@ -75,6 +77,9 @@ def test_a_first_run_has_no_known_sha_and_accept_records_it_with_its_reason(box,
     assert capsys.readouterr().out.count("no known sha yet") == 2
     assert run("--accept", "the first pair") == 0
     known = json.loads((folder / "known.json").read_text(encoding="utf-8"))
+    # the accepted results are kept with the records (in git), the large files with the work
+    assert not (folder / "work" / "known.json").exists() and (folder / "work" / "runs.json").is_file()
+    assert all(Path(v[-1]["log"]).is_relative_to(folder / "work") for v in known.values())
     assert [(k, v[-1]["why"], v[-1]["commit"]) for k, v in sorted(known.items())] == [
         ("route", "the first pair", "abc12345"), ("v17", "the first pair", "abc12345")]
 
