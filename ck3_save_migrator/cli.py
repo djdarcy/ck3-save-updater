@@ -1573,25 +1573,29 @@ def cmd_help(args) -> int:
 
 
 def cmd_cache(args) -> int:
-    """`cache where` and `cache clear`: the block indexes kept when [cache] index = true (patches/blockindex.py)."""
+    """`cache where` and `cache clear [kind ...]`: what the tool keeps in its cache folder, kind by kind
+    (cachekinds.py holds the list)."""
+    from . import cachekinds as CK
     from .config import index_cache_on
-    from .patches.blockindex import cache_dir, clear_cache
-    folder = cache_dir()
+    folder = CK.cache_dir()
     if args.action == "clear":
-        files, size = clear_cache()
-        from . import plancache
-        pfiles, psize = plancache.clear()
-        say(MINIMAL, f"removed {files} cached index(es), {size / 1e6:,.1f} MB, and {pfiles} saved plan verdict file(s), "
-                     f"{psize / 1e3:,.1f} KB, from {folder}", "io")
-        from .lint import clear_coverage_cache
-        cfiles, csize = clear_coverage_cache()
-        if cfiles:
-            say(MINIMAL, f"removed {cfiles} remembered reference field count(s), {csize / 1e3:,.1f} KB (lint's field "
-                         "check computes them again on its next run)", "io")
+        try:
+            done = CK.clear(args.kinds or None)
+        except ValueError as exc:
+            say(ERROR, f"ERROR: {exc}", "io", err=True)
+            return 2
+        n, size = sum(d[1] for d in done), sum(d[2] for d in done)
+        parts = ", ".join(f"{d[1]} {d[0].label}" for d in done)
+        say(MINIMAL, f"removed {n} file(s), {CK.human(size)}, from {folder}: {parts}", "io")
         return 0
-    entries = sorted(folder.glob("*.idx")) if folder.is_dir() else []
-    say(MINIMAL, f"{folder}: {len(entries)} cached index(es), {sum(p.stat().st_size for p in entries) / 1e6:,.1f} MB; "
-                 f"the cache is {'on' if index_cache_on() else 'off'} ([cache] index in the config)", "io")
+    if args.kinds:
+        say(ERROR, "ERROR: `cache where` takes no kind; it lists them all", "io", err=True)
+        return 2
+    say(MINIMAL, f"{folder}  (the cache is {'on' if index_cache_on() else 'off'}: [cache] index in the config)", "io")
+    rows = CK.sizes()
+    width = max(len(k.label) for k, _, _ in rows)
+    for k, n, size in rows:
+        say(MINIMAL, f"  {k.label:{width}}  {n:4d} file(s)  {CK.human(size):>10}   `cache clear {k.name}`", "io")
     return 0
 
 
@@ -2040,11 +2044,13 @@ def build_parser() -> argparse.ArgumentParser:
                                      "folder, id, kind and whether each runs")
     p.set_defaults(func=cmd_packs)
 
-    p = sub.add_parser("cache", help="the block-index cache ([cache] index = true in the config): where it is, or "
-                                     "clear it")
+    p = sub.add_parser("cache", help="what the tool keeps between runs ([cache] index in the config): where it is "
+                                     "and what it holds, or clear it, all or one kind")
     p.add_argument("action", choices=("where", "clear"),
-                   help="where: the folder and what it holds; clear: remove every cached index and saved plan "
-                        "verdict")
+                   help="where: the folder and each kind of file in it; clear: remove them (every kind, or the kinds "
+                        "named)")
+    p.add_argument("kinds", nargs="*", metavar="KIND",
+                   help="with clear: only these kinds (indexes, plans, lint, toolbox)")
     p.set_defaults(func=cmd_cache)
 
     p = sub.add_parser("trust", help="let one of your packs that runs code run on every update, as its files are "

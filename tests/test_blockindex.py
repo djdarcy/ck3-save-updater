@@ -176,9 +176,9 @@ def test_cache_clear_and_where(cache, capsys):
     cache_on()
     BI.index_for(RULES_BODY)
     assert cli.main(["cache", "where"]) == 0
-    assert "1 cached index(es)" in capsys.readouterr().out
+    assert [ln.split()[3] for ln in capsys.readouterr().out.splitlines() if "save block maps" in ln] == ["1"]
     assert cli.main(["cache", "clear"]) == 0
-    assert "removed 1 cached index(es)" in capsys.readouterr().out and not list(cache.glob("*.idx"))
+    assert "1 save block maps" in capsys.readouterr().out and not list(cache.glob("*.idx"))
 
 
 def test_the_cache_switch_survives_a_config_rewrite(cache):

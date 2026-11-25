@@ -117,4 +117,4 @@ def test_cache_clear_removes_the_verdicts(tmp_path, saves, capsys, cache_on):
     run(capsys, "status", str(s), "--game-dir", str(g))
     assert list(plancache.cache_dir().glob("*.json"))
     code, out, _ = run(capsys, "cache", "clear")
-    assert code == 0 and "saved plan verdict file(s)" in out and not list(plancache.cache_dir().glob("*.json"))
+    assert code == 0 and " plan verdicts" in out and not list(plancache.cache_dir().glob("*.json"))

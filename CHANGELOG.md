@@ -4,6 +4,12 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.109] - 2026-11-25
+
+### Changed
+- `ck3update cache where` now lists every kind of file the tool keeps between runs, with its count and size. Before, it counted only the save block maps, so it could report an empty cache that was not empty.
+- `ck3update cache clear` now removes every kind of kept file, including the toolbox's readings of saves, which it used to leave behind. Name one or more kinds to remove only those: `cache clear lint`, `cache clear toolbox`, `cache clear plans` or `cache clear indexes`.
+
 ## [0.6.108] - 2026-11-25
 
 ### Changed
@@ -1575,7 +1581,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.108...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.109...HEAD
+[0.6.109]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.108...v0.6.109
 [0.6.108]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.107...v0.6.108
 [0.6.107]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.106...v0.6.107
 [0.6.106]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.105...v0.6.106
