@@ -447,8 +447,22 @@ def load_successors(path=None) -> dict:
 
 
 def _chain(host: HostRules, family: str) -> list[str]:
-    return sorted((b for b in host.buildings if re.fullmatch(re.escape(family) + r"_\d+", b)),
-                  key=lambda k: int(k.rsplit("_", 1)[1]))
+    """``family``'s buildings in level order (``family_1``, ``family_2``, ...). A building is in family F exactly
+    when it is ``F_<digits>``, so every family is grouped in one pass over the host's buildings and kept on the host
+    while its building table is the same object at the same size (2026-11-25, the tools worker's route profile:
+    4,475 calls per update, each compiling a pattern and scanning every building, 58 of R41's 130 seconds). The
+    order is the one the per-call sort gave: by level, ties in the table's order."""
+    memo = host.__dict__.get("_chains")
+    if memo is None or memo[0] is not host.buildings or memo[1] != len(host.buildings):
+        families: dict[str, list[str]] = {}
+        for b in host.buildings:
+            head, _, tail = b.rpartition("_")
+            if head and re.fullmatch(r"\d+", tail):
+                families.setdefault(head, []).append(b)
+        memo = (host.buildings, len(host.buildings),
+                {f: sorted(bs, key=lambda k: int(k.rsplit("_", 1)[1])) for f, bs in families.items()})
+        host.__dict__["_chains"] = memo
+    return list(memo[2].get(family, ()))
 
 
 def _lvl(k: str) -> int:

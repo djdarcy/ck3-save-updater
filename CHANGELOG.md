@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.108] - 2026-11-25
+
+### Changed
+- Updates are a little faster again: the step that carries buildings into 1.21's districts looks up each building family's levels once, not once per holding. The updated save is unchanged.
+
 ## [0.6.107] - 2026-11-25
 
 ### Changed
@@ -1570,7 +1575,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.107...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.108...HEAD
+[0.6.108]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.107...v0.6.108
 [0.6.107]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.106...v0.6.107
 [0.6.106]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.105...v0.6.106
 [0.6.105]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.104...v0.6.105

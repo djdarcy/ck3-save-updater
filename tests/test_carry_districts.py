@@ -172,3 +172,22 @@ def test_a_holding_that_already_has_a_district_is_never_touched(host):
     r = C.carry_districts(SAVE, host, WITNESS, FACTS, TABLE)
     assert "6" not in by_province(r.written) and "6" not in by_province(r.refused)
     assert f"districts={{ 77 {E} }}".encode() in r.gamestate
+
+
+def test_chain_gives_what_the_per_call_scan_gave():
+    """2026-11-25: _chain is grouped once per host instead of a pattern compiled and every building scanned per call
+    (4,475 calls an update). Same answer as the old scan for every family, including shared prefixes, a non-digit
+    tail, a leading zero, and a building added after the first call."""
+    def old(h, family):
+        return sorted((b for b in h.buildings if re.fullmatch(re.escape(family) + r"_\d+", b)),
+                      key=lambda k: int(k.rsplit("_", 1)[1]))
+    names = ["farm_2", "farm_1", "farm_10", "farm_x", "farm_hall_1", "farm_hall_2", "farm_02", "smith_1",
+             "mine", "mine_3", "a_b_1", "a_1"]
+    h = H.HostRules(holdings={}, districts={}, buildings={n: "f:1" for n in names})
+    families = {"farm", "farm_hall", "smith", "mine", "a", "a_b", "none", "farm_1", ""}
+    for f in families:
+        assert C._chain(h, f) == old(h, f), f
+    h.buildings["smith_2"] = "f:2"                               # the table grew: the memo is rebuilt
+    assert C._chain(h, "smith") == old(h, "smith") == ["smith_1", "smith_2"]
+    C._chain(h, "farm").append("mutated")                        # a caller's list is its own
+    assert C._chain(h, "farm") == old(h, "farm")
