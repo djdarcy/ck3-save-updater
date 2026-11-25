@@ -581,6 +581,53 @@ def check_scopes(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> 
                   "can fail late")
 
 
+def check_capital_holders(g: bytes, rep: LintReport, game_dir: Path) -> None:
+    """A held county whose capital barony (the first barony under it in the target's landed_titles) someone else holds.
+    A new 1.21 game has none (0 of 3,549 held counties, 2026-11-25); at its load the game takes such a barony for the
+    county's holder, so its baron loses it (E37; Gaeta: Vacho stripped of b_gaeta for Flann). Named, as the loss it
+    leads to; the update's own land check cannot see it, since it compares the update's input with its output."""
+    from . import deadtitles as D
+    from . import translate as T
+    lt = Path(game_dir) / "common" / "landed_titles"
+    if not lt.is_dir():
+        return
+    parent, _ = D.title_tree(lt)
+    capital: dict[str, str] = {}
+    for k, p in parent.items():
+        if k.startswith("b_") and p and p.startswith("c_") and p not in capital:
+            capital[p] = k
+    holder: dict[str, int | None] = {}
+    try:
+        for i, e in T.entries(g, "landed_titles/landed_titles"):
+            k = T._depth0(g, e, T._KEY)
+            if k:
+                m = re.search(rb"\n\tholder=(\d+)", g[e.open:e.close])
+                holder[k.decode()] = int(m.group(1)) if m else None
+    except T.TranslationError:
+        return
+    bad = [f"{c}: held by {holder[c]}, its capital {b} by {holder[b]} (the game gives {b} to {holder[c]} at load)"
+           for c, b in sorted(capital.items())
+           if holder.get(c) is not None and holder.get(b) is not None and holder[b] != holder[c]]
+    rep.add("capital barony held by someone other than the count", "warn", bad,
+            note="a new game has none; the game takes each such barony for the count at its load, so its baron "
+                 "loses it")
+
+
+def check_county_records_unique(g: bytes, rep: LintReport) -> None:
+    """Each county once in county_manager/counties, at any indentation (the carry writes its records at column 0, a
+    game-written save at two tabs). No game-written save has a county key twice; which record the game would read is
+    unknown (the director, 2026-11-25: c_vianden had the reference's record and its parent's)."""
+    try:
+        cm = gs.locate(g, "county_manager/counties")
+    except gs.GamestateError:
+        return
+    from collections import Counter
+    n = Counter(m.group(1).decode() for m in re.finditer(rb"\n\t*(c_[\w\-']+)=\{", g[cm.open:cm.close]))
+    bad = [f"{k}: {v} records" for k, v in sorted(n.items()) if v > 1]
+    rep.add("county record written twice", "error", bad,
+            note="a county key appears more than once in county_manager/counties; a new game has none")
+
+
 def check_units_passable(g: bytes, rep: LintReport, game_dir: Path, idx: SectionIndex | None = None) -> None:
     """Nothing in the save lives on, or is aimed at, a province the target map makes impassable: a map unit, a
     holding with a type or soldier pools, a soldier pool raised there, a siege, a council task's target. 1.20 writes
@@ -1623,6 +1670,8 @@ def lint_gamestate(g: bytes, *, game_dir: Path | None = None, reference: bytes |
     check_scopes(g, rep, idx)
     if game_dir is not None:
         check_units_passable(g, rep, game_dir, idx)
+        check_capital_holders(g, rep, game_dir)
+    check_county_records_unique(g, rep)
     check_registries(g, rep, idx)
     check_references(g, rep, idx)
     if keys:

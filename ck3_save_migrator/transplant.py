@@ -84,7 +84,7 @@ REGISTRIES: dict[str, str] = {"culture_manager/template_cultures": "culture", "d
 NAME_MAP = "coat_of_arms/coat_of_arms_manager_name_map"
 DYNAMIC_TEMPLATES = "landed_titles/dynamic_templates"           # the registry of runtime (x_) title keys
 _TEMPLATE = re.compile(rb'\{\s*key="?([^"\s}]+)"?([^{}]*)\}')   # one entry: { key="x_mc_0" tier=duchy dyn=yes }
-REPARENTED = frozenset({"unheld barony", "same holder", "baron only"})   # the 1c cases that are re-parented
+REPARENTED = frozenset({"unheld barony", "same holder", "baron only", "carved county"})   # the 1c cases re-parented
 # x_mc_6 -> (x_mc_, 6); x_12 -> (x_, 12); 1.21's families have two parts: x_d_mc_0 -> (x_d_mc_, 0), x_c_nomad_553
 _RUNTIME_KEY = re.compile(rb"^(x_(?:[a-z]+_)*)(\d+)$")
 _PAIR = re.compile(rb"(?m)^[ \t]*([^\s={}]+)=(\d+)[ \t]*$")    # a whole-line key=number pair (name map)
@@ -352,6 +352,11 @@ class Transplant:
         self._refs: dict[tuple[str, int], list] = {}
         self._closed = False
         self._declined_new_duchies = False      # the player's "leave" to the duchies question (decline_new_duchies)
+        # E33 kind (b), the 1.21 step (we-create design, addenda J to P.7): a county 1.21 carved from one that still
+        # exists, ref county id -> the campaign holder its row gives it (the capital barony's holder, else the
+        # holder of the county the land was carved from). Set by R50 before any plan is asked for; settle_plan
+        # leaves these counties to the rows (ruling (ii), P.4) and reparent_plan moves their baronies to them.
+        self.carved: dict[int, int] = {}
 
     # -- reference lookups --------------------------------------------------
     def entries(self, kind: str) -> dict[int, gs.Block]:
@@ -714,6 +719,10 @@ class Transplant:
                 if re_ is not None and re.search(rb"\n\tcapital_barony=yes", self.ref[re_.open:min(
                         re_.close, re_.open + WINDOW_CAPITAL_CHECK)]):
                     case = "capital"
+            # kind (b) (P.7): every held barony 1.21 puts in a carved county moves there with its holder kept (J/L's
+            # rule 3); ruling A and "mixed" were written for the 1.20 step and stay there
+            if want[0] == "ref" and want[1] in self.carved and case in ("capital", "mixed"):
+                case = "carved county"
             out[s] = (dj, want, case)
         self._ent["_reparent"] = out
         self._ent["_reparent_head"] = head
@@ -724,6 +733,8 @@ class Transplant:
         head = head if head is not None else self._ent.get("_reparent_head", {})
         if want[0] == "save":
             return head.get(want[1], (None, None, None))[1]
+        if want[1] in self.carved:                                  # kind (b): the row's holder, not the reference's
+            return self.carved[want[1]]
         h = self.ref_titles().holder(want[1])
         if h is None or not self.keep("character", h, "holder"):
             return None
@@ -860,6 +871,8 @@ class Transplant:
         for s, (old, want, case) in plan.items():
             if want[0] != "ref" or want[1] not in self.carry["title"] or case not in ("baron only", "capital",
                                                                                       "mixed"):
+                continue
+            if want[1] in self.carved:                  # kind (b): the rows give carved counties (ruling (ii), P.4)
                 continue
             if self.county_holder(want, head) is None:
                 continue
@@ -1035,11 +1048,30 @@ class Transplant:
             # a ruler bound by a contract takes a title of that liege as his primary's liege; a baron's contract
             # follows his county's holder, since a barony's liege is always its county
             ct = svc.get(h)
-            if ct is not None and top > TIER_RANK["b"] and (plg is None or sdh.get(plg) != ct[1]):
-                lp, lk = primary_of(ct[1])
-                if lp is not None and rank(lk) > top:
-                    out["relinked"].append({"holder": h, "title": prim[2], "liege": lk, "why": "his contract's liege"})
+            # also when his liege's title ranks no higher than his new one (Folco: his barony's liege is Francois's
+            # county, so plg agreed with the contract and the walk below never ran, 2026-11-25)
+            low = plg is not None and rank(self.save_title_key(plg) or keys.get(plg, "")) <= top
+            if ct is not None and top > TIER_RANK["b"] and (plg is None or sdh.get(plg) != ct[1] or low):
+                # the nearest ruler above him whose rank is above his new title's (the director, P.4: a count cannot
+                # serve a count, 0 such on any save read): his contract's liege, else that liege's liege, and so on;
+                # when it is not his own liege, his contract moves with it, so the realm agrees with the contract
+                lg, seen, found = ct[1], set(), None
+                while lg is not None and lg not in seen:
+                    seen.add(lg)
+                    lp, lk = primary_of(lg)
+                    if lp is not None and rank(lk) > top:
+                        found = (lg, lp, lk)
+                        break
+                    nxt = svc.get(lg)
+                    lg = nxt[1] if nxt is not None else None
+                if found is not None:
+                    lg, lp, lk = found
+                    out["relinked"].append({"holder": h, "title": prim[2], "liege": lk,
+                                            "why": "his contract's liege" if lg == ct[1]
+                                            else f"his contract's liege {ct[1]} ranks no higher; the next above"})
                     plg = lp
+                    if lg != ct[1]:
+                        out["contract_moves"][ct[0]] = (ct[1], lg, ct[2])
                 else:
                     self.report.kept_skipped.append({"title": prim[2], "from": src[rs[0]]["key"],
                                                      "why": f"contract liege {ct[1]} holds nothing above it"})

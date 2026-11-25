@@ -9,6 +9,7 @@ loading the results in 1.21.0 and saving (private/data/runs/2026-11-17__19-50-08
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from ..savefile import CK3Save, read_save
@@ -160,6 +161,149 @@ def r53_prosperity_rename(save: CK3Save, ctx, rule):
                               "markers now on a finished innovation": r.marker_on_finished})
 
 
+def carved_counties(t, game_dir: Path, exclude: set[str]) -> tuple[list[dict], dict[int, int]]:
+    """E33 kind (b) (the we-create design, addenda J to P.7): counties 1.21 carved from counties that still exist,
+    for which a campaign person holds a barony. Each gets one row {key, holder, successors=[county]} for
+    holdings_plan, as kind (a)'s rows: the holder of its capital barony (J); else, when the capital is unheld or new
+    land, the campaign holder of the county a held barony of it sat in (L). A county with no campaign-held barony is
+    left to the game (the 19: the second stage). ``exclude`` holds the keys kind (a) already gives (R54's
+    successors). Returns the rows and {ref county id: holder} for Transplant.carved. A county two campaign holders
+    would both take is refused here, by name (P.4: never resolved to nobody)."""
+    from .. import deadtitles as D
+    parent, _ = D.title_tree(game_dir / "common" / "landed_titles")
+    baronies: dict[str, list[str]] = {}
+    for k, p in parent.items():                      # file order: the first barony under a county is its capital
+        if k.startswith("b_") and p and p.startswith("c_"):
+            baronies.setdefault(p, []).append(k)
+    by_key = {k: i for i, k in t.title_keys().items()}
+    sv = t.save_titles()
+    save_id = {t.save_title_key(s): s for s in sv.ids()}
+    rows, carved = [], {}
+    for c, bs in baronies.items():
+        if c in save_id or c not in by_key or c in exclude:
+            continue
+        cap = save_id.get(bs[0])
+        h = sv.holder(cap) if cap is not None else None
+        if h is not None:
+            # the larger claim (djdarcy's rule 7, the director's R): when the old county's count holds more of the new
+            # county's baronies than the capital's holder, the county would be his and an exchange is owed; that is
+            # designed and not built (0 such on the founding campaign), so the update names it and does not guess
+            old = sv.holder(sv.de_jure(cap)) if sv.de_jure(cap) is not None else None
+            if old is not None and old != h:
+                held = [sv.holder(save_id[b]) for b in bs if b in save_id]
+                if held.count(old) > held.count(h):
+                    raise ValueError(f"carved county {c}: the old county's count {old} holds more of it "
+                                     f"({held.count(old)}) than the capital's holder {h} ({held.count(h)}); the "
+                                     f"exchange this needs is not built")
+        if h is None:
+            held = [save_id[b] for b in bs[1:] if b in save_id and sv.holder(save_id[b]) is not None]
+            # the county the capital's land was carved from; only when the capital is new land (absent from the
+            # save), the county a held barony sat in (P.5; c_bogen, 2026-11-25: its capital's county and its baron's
+            # county have different holders, and the capital's decides)
+            olds = ({sv.de_jure(cap)} if cap is not None else {sv.de_jure(s) for s in held}) - {None}
+            holders = {sv.holder(o) for o in olds} - {None}
+            if not held or not holders:
+                continue
+            if len(holders) > 1:
+                raise ValueError(f"carved county {c}: the counties its land came from have different campaign "
+                                 f"holders ({sorted(holders)}); refusing to choose")
+            h = next(iter(holders))
+        # the county the land was carved from: its record (development, control, culture, faith) is the new county's
+        # starting record (E38 / GAME-BUGS #20: the game's own creation starts at 0 and loses it for good)
+        src = sv.de_jure(cap) if cap is not None else next(
+            (sv.de_jure(save_id[b]) for b in bs[1:] if b in save_id and sv.holder(save_id[b]) is not None), None)
+        rows.append({"key": bs[0], "holder": h, "successors": [c], "id": cap, "old_liege_key": None,
+                     "parent": t.save_title_key(src) if src is not None else None})
+        carved[by_key[c]] = h
+    return rows, carved
+
+
+def carved_title_dates(g: bytes, rows: list[dict]) -> bytes:
+    """Each carved county's title dated the save's date, with a last history line of that date naming its holder (the
+    director's compare, 2026-11-25: the carried entry kept the reference's ``date`` (963.1.1 for c_vianden, the day
+    the reference's holder took it) and its history stopped there, so Jacques would show holding Vianden since 963 with
+    no entry; an existing county ends its history with its holder at the title's date, and the game's own creation
+    dates it at the save's date)."""
+    from .. import gamestate as gs
+    from .. import translate as T
+    m = re.search(rb"\n\tmeta_date=([\d.]+)", g[:4096])
+    if not m:
+        return g
+    day = m.group(1)
+    want = {row["successors"][0] for row in rows}
+    ep = gs.EditPass()
+    for i, e in T.entries(g, "landed_titles/landed_titles"):
+        k = T._depth0(g, e, T._KEY)
+        if not k or k.decode() not in want:
+            continue
+        b = g[e.open:e.close]
+        h = re.search(rb"\n\tholder=(\d+)", b)
+        if not h:
+            continue
+        d = re.search(rb"\n\tdate=([\d.]+)", b)
+        if d:
+            ep.add(gs.Edit(e.open + d.start(1), e.open + d.end(1), day, "R50", f"{k.decode()} dated {day.decode()}"))
+        hist = re.search(rb"\n\thistory=\{([^}]*)\}", b)
+        line = day + b"=" + h.group(1)
+        if hist:
+            at = e.open + hist.end(1)
+            ep.add(gs.Edit(at, at, b" " + line + b" ", "R50", f"{k.decode()} history: its holder"))
+        elif h:
+            at = e.open + h.end()
+            ep.add(gs.Edit(at, at, b"\n\thistory={ " + line + b" }", "R50", f"{k.decode()} history: its holder"))
+    return ep.apply(g) if ep.edits else g
+
+
+_COUNTY_FIELDS = ("development", "development_progress", "prosperity", "prosperity_progress", "county_control",
+                  "culture", "rite")
+
+
+def carved_county_records(g: bytes, rows: list[dict]) -> bytes:
+    """Each carved county's record in county_manager/counties, copied from the county its land was carved from
+    (the fields above, as the save writes them; the parent's timed modifiers stay its own). A record the carry
+    already brought for it (the reference's, written at column 0) is REPLACED, never left beside the new one (the
+    director, 2026-11-25: c_vianden had two records, the reference's and the parent's; no game-written save has a
+    county key twice). E38 / GAME-BUGS #20: without this the game creates an empty record at its load (prosperity
+    0, control 25), and 77 of 80 were still at 0 five game years later."""
+    from .. import gamestate as gs
+    cm = gs.locate(g, "county_manager/counties")
+    body = g[cm.open:cm.close]
+
+    def record(key: str):                            # the record's span, at any indentation (the carry writes col 0)
+        m = re.search(rb"\n\t*" + re.escape(key.encode()) + rb"=\{", body)
+        if not m:
+            return None
+        s = cm.open + m.end() - 1
+        return cm.open + m.start() + 1, s, gs.match_brace(g, s)
+
+    ep = gs.EditPass()
+    add = []
+    for row in rows:
+        c, p = row["successors"][0], row.get("parent")
+        src = record(p) if p else None
+        if src is None:
+            continue
+        rec = g[src[1] + 1:src[2]]
+        lines = ""
+        for f in _COUNTY_FIELDS:
+            v = re.search(rb"\n\t*" + f.encode() + rb"=([^\n]*)", rec)
+            if v:
+                lines += "\t\t\t" + f + "=" + v.group(1).decode() + "\n"
+        text = f"\t\t{c}={{\n{lines}\t\t}}\n"
+        own = record(c)
+        if own is not None:                          # the carried record: replaced whole, with its line
+            line_start = g.rfind(b"\n", cm.open, own[0]) + 1
+            end = own[2] + 1
+            end = end + 1 if g[end:end + 1] == b"\n" else end
+            ep.add(gs.Edit(line_start, end, text.encode(), "R50", f"{c}: record from {p}, not the reference's"))
+        else:
+            add.append(text)
+    if add:
+        at = g.rfind(b"\n", cm.open, cm.close) + 1    # the start of the closing brace's line, before its indent
+        ep.add(gs.Edit(at, at, "".join(add).encode(), "R50", "carved counties' records"))
+    return ep.apply(g) if ep.edits else g
+
+
 def r50_new_duchies(save: CK3Save, ctx, rule):
     """The duchies 1.21 added, with the campaign's counties a fresh 1.21 game puts in them, before the game converts the
     save (goal 2026-11-20__16-02-08, S4; DWP 2026-11-20__21-28-20, addenda 22:26 and 23:54).
@@ -220,11 +364,24 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
             t = transplant_of(save, ctx)
         finally:
             ctx.state["transplant"] = cached
+    # E33 kind (b): counties 1.21 carved from ones that still exist, given to their campaign holder before any plan is
+    # asked for (rows beside kind (a)'s; the we-create design, addenda J to P.7)
+    rows, carved = ([], {})
+    if ctx.game_dir is not None:
+        # kind (a)'s successors from the run's state, not only the carrier's: on the stale-plan branch a fresh carrier
+        # is built without r15_kept (the refactor review's inference, 2026-11-25)
+        done_by_a = {s for row in list(kept) + list(t.r15_kept) for s in row["successors"]}
+        rows, carved = carved_counties(t, ctx.game_dir, done_by_a)
+    if carved:
+        t.carved.update(carved)
+        t.r15_kept = list(t.r15_kept) + rows
     redrawn = t.redrawn_plan()                       # B4: counties whose duchy 1.21 redrew, into one the save has
-    if not want and not redrawn:
+    if not want and not redrawn and not carved:
         return rule.result(extra={"new_duchies": 0})
     if want:
         t.add("title", want, "R50")
+    if carved:
+        t.add("title", set(carved), "R50 carved")
     moving = t.newduchy_plan()
     asker = ctx.state.get("asker") or Asker()
     also = (f"; and {len(redrawn)} of your counties into the duchy a new 1.21 game puts them in, which your save "
@@ -234,9 +391,14 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
     names = sorted(ref_keys[i] for i in want)
     if a == "l":
         return rule.result(matched=len(want), extra={"new_duchies": names, "answer": "left: the game's conversion "
-                                                     "leaves these duchies out"})
+                                                     "leaves these duchies out",
+                                                     "carved_counties": f"{len(carved)} not created (the duchies "
+                                                     "answer leaves R50's edit pass out; the game creates them empty)"
+                                                     if carved else []})
     ep = t.edits()
     ep.apply_to(save)
+    if rows:                                         # kind (b): each carved county starts from its parent's record,
+        save.set_gamestate(carved_title_dates(carved_county_records(save.gamestate, rows), rows))   # dated today
     rep = t.report.as_dict()
     # B2: every barony R50's edit pass moves to another county, named (the S5 design's unit 6.1: R50 reports what it
     # does; it does not do less). Read from the one list of title moves (X2) the edit pass itself follows
@@ -249,11 +411,23 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
     baronies_moved = sorted(
         f"{t.save_title_key(s)}: {t.save_title_key(old) if old is not None else '-'} -> {_new_key(new, ref)}"
         for _kind, s, old, new, ref in t.title_moves() if t.save_title_key(s).startswith("b_"))
+    # kind (b), one line per carved county (K's obligation 3): who holds it, its capital, his liege, and whose record
+    # it starts from; without it the game would create the county empty at its load (GAME-BUGS #20)
+    given = t.holdings_plan()["titles"] if carved else {}
+    carved_lines = []
+    for row in rows:
+        c = row["successors"][0]
+        r = next((i for i, k in keys.items() if k == c), None)
+        lg = given.get(r, (None, None, None))[1] if r is not None else None
+        carved_lines.append(f"{c}: count {row['holder']} (capital {row['key']}), liege "
+                            f"{t.output_title_key(lg) if lg is not None else 'none'}, record from "
+                            f"{row.get('parent') or '-'}")
     return rule.result(matched=len(want), edited=len(ep.edits),
                        extra={"new_duchies": names, "counties_to_new_duchies": rep["counties_to_new_duchies"],
                               "duchy_holders": rep["duchy_holders"], "baronies_moved": baronies_moved,
                               "reparent_left": rep["reparent_left"],      # B3: the land check reads it, as R17's
                               "counties_redrawn": rep["counties_redrawn"],  # B4
+                              "carved_counties": sorted(carved_lines),     # E33 kind (b)
                               "inserted": rep["inserted"]})
 
 

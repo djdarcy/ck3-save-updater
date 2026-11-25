@@ -4,6 +4,13 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.113] - 2026-11-25
+
+### Added
+- Updating a 1.20 save to 1.21 now creates the counties 1.21 carved out of counties that still exist, where your campaign's people hold land in them. Each goes to whoever holds its capital barony, else to the holder of the county the land came from, under the nearest liege above a count. Every other baron keeps his barony. Each county starts from the development, control, culture and faith of the county it came from. Left to the game, these counties are created empty, at development 0, which they keep for years, and their baronies are taken for one holder. On the founding campaign this creates 50 counties and keeps every baron's land.
+- Lint names a county whose capital barony someone other than its count holds. A new game has none, and at its load the game takes such a barony from its baron.
+- Lint finds a county written twice in the save's county records, which no game-written save has.
+
 ## [0.6.112] - 2026-11-25
 
 ### Changed
@@ -1596,7 +1603,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.112...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.113...HEAD
+[0.6.113]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.112...v0.6.113
 [0.6.112]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.111...v0.6.112
 [0.6.111]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.110...v0.6.111
 [0.6.110]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.109...v0.6.110
