@@ -180,3 +180,25 @@ def test_the_check_mode_passes_on_a_right_shift(monkeypatch):
     p = inside_positions(data)[3]
     monkeypatch.setenv("CK3UPDATE_CHECK_INDEX", "1")
     run_pass(data, [gs.Edit(p, p, b"grow={ 1 }\n", "t")])     # no error
+
+
+def test_apply_and_splice_carry_the_index_like_apply_to():
+    """2026-11-25 (the tools worker's count: 16 index builds in an update, 6 of them carry_1_21's): EditPass.apply,
+    not only apply_to, carries the index, and gs.splice (the slice carry_1_21._append makes) does too; each carried
+    index equals a fresh walk. A splice between sections is left lazy, as an edit pass is."""
+    data = gamestate(6)
+    gs._top_index(data)                                     # cached, as it is once anything looked up a section
+    p = inside_positions(data)[2]
+    out = gs.EditPass()
+    out.add(gs.Edit(p, p, b"added={ 1 }\n", "t"))
+    applied = out.apply(data)
+    assert carried(applied)
+    walked = flat(gs._top_index(applied + b""))             # a copy: a real walk, not the cached object
+    assert flat(gs._top_index(applied)) == walked
+    close = gs.find_section(applied, "sec4").close
+    spliced = gs.splice(applied, close, close, b"\trow={ 2 }\n\t")
+    assert carried(spliced)
+    assert flat(gs._top_index(spliced)) == flat(gs._top_index(spliced + b""))
+    between = gs.find_section(spliced, "sec5").start
+    lazy = gs.splice(spliced, between, between, b"new={ 3 }\n")
+    assert not carried(lazy)

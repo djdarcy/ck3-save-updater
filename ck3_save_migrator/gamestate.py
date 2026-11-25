@@ -231,6 +231,15 @@ def _carry_top_index(old: bytes, new: bytes, edits: list["Edit"]) -> None:
     del _TOP_INDEX[4:]
 
 
+def splice(data: bytes, start: int, end: int, replacement: bytes) -> bytes:
+    """``data[:start] + replacement + data[end:]``, with the top-level index carried to the result when ``data``'s
+    is cached and the splice is inside a section (2026-11-25: carry_1_21._append built its result by slicing, so the
+    next lookup walked the 244 MB gamestate again). A splice the shift cannot follow leaves the index lazy."""
+    out = data[:start] + replacement + data[end:]
+    _carry_top_index(data, out, [Edit(start, end, replacement, "splice")])
+    return out
+
+
 def find_sections(data: bytes, key: str | bytes) -> Iterator[Block]:
     """Every top-level ``key={`` block, in file order (top-level keys may repeat)."""
     k = key.encode() if isinstance(key, str) else key
@@ -532,17 +541,22 @@ class EditPass:
         return eds
 
     def apply(self, data: bytes) -> bytes:
-        """Return ``data`` with every edit applied in one pass; untouched bytes are copied unchanged."""
+        """Return ``data`` with every edit applied in one pass; untouched bytes are copied unchanged. The top-level
+        index is carried to the result when ``data``'s is cached (2026-11-25: apply's results were walked again on
+        their first lookup, 6 of an update's 16 index builds, about 7 s each on a 244 MB gamestate)."""
         pieces = []
         pos = 0
-        for e in self.ordered():
+        ordered = self.ordered()
+        for e in ordered:
             if e.end > len(data):
                 raise GamestateError(f"edit {e.start}:{e.end} beyond the data ({len(data)} bytes)")
             pieces.append(data[pos:e.start])
             pieces.append(e.replacement)
             pos = e.end
         pieces.append(data[pos:])
-        return b"".join(pieces)
+        out = b"".join(pieces)
+        _carry_top_index(data, out, ordered)
+        return out
 
     def apply_to(self, save) -> None:
         """Apply to a ``savefile.CK3Save``'s gamestate and log the edits on it.
@@ -552,7 +566,5 @@ class EditPass:
         """
         from .savefile import Edit as SaveEdit
         ordered = self.ordered()
-        old = save.gamestate
-        save.set_gamestate(self.apply(old))
-        _carry_top_index(old, save.gamestate, ordered)
+        save.set_gamestate(self.apply(save.gamestate))          # apply carries the top-level index itself
         save.edits.extend(SaveEdit(e.start, e.end, len(e.replacement)) for e in ordered)

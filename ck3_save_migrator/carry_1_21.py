@@ -987,7 +987,7 @@ def _append(g: bytes, path: str, top: str, rows: str) -> bytes:
     """Rows at the end of ``path``'s body; the section is created at the end of the gamestate when absent."""
     try:
         b = gs.locate(g, path)
-        return g[:b.close] + rows.encode() + b"\t" + g[b.close:]
+        return gs.splice(g, b.close, b.close, rows.encode() + b"\t")    # carries the top-level index
     except gs.GamestateError:
         return g + f"{top}={{\n\tdatabase={{\n{rows}\t}}\n}}\n".encode()
 
