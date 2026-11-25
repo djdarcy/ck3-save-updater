@@ -9,6 +9,7 @@ action's key with its index once, so an override list can be built.
 
 Usage: python -I tests/one-offs/ck3_hitch_action.py [--bursts 6] [--list]
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import re

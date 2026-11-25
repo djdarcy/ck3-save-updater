@@ -9,6 +9,7 @@ was reachable. Strings present in every burst -- file paths, script keys -- name
 
 Usage: python -I tests/one-offs/ck3_hitch_strings.py <out.json> [--bursts 5]
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import ctypes

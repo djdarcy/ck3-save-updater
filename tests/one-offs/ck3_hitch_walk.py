@@ -11,6 +11,7 @@ elevation; each thread is held for the duration of one walk (milliseconds).
 Usage: python -I tests/one-offs/ck3_hitch_walk.py <out.jsonl> [--bursts 8] [--depth 120]
 Then:  python -I tests/one-offs/ck3_hitch_walk.py <out.jsonl> --analyse
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import ctypes

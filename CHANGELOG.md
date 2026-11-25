@@ -4,6 +4,22 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.104] - 2026-11-24
+
+### Added
+- A first tool in a new toolbox: `python -m ck3_save_migrator.toolbox.record` shows one record's fields across several saves, oldest first. It marks the fields on which the saves disagree. A record is a character (`--char`), a title (`--title`) or any database entry (`--path` with `--id`). Saves are given as `label=path`. It only reads, and it works on saves of any game version. It answers whether something that looks wrong after an update was already so in the original save.
+
+## [0.6.103] - 2026-11-24
+
+### Added
+- Internal: `scripts/identity.py` runs the update on a fixed set of saves side by side and compares each result with the last one accepted. It compares the save's hash and what the tool printed. It remembers a result, so the same code on the same saves is not run twice. Nothing a player runs changes.
+
+## [0.6.102] - 2026-11-24
+
+### Changed
+- `ck3update tools run <name> --help` is now safe on a script that has no help of its own. A script that parses its arguments still gets `--help` and answers it itself. A script that reads its arguments by hand could take `--help` as an input and act on it. For those, the command now prints the script's docstring and runs nothing. Every other argument reaches every script unchanged.
+- A script that acts on the game now runs through `tools run` only with `--acts-on-game`. These scripts start the game, send input to its window, pause a running game to read it, or write in the game's folder under Documents. `tools list` marks each one. Running such a script directly with Python is unchanged. See [Tools](docs/tools.md#scripts-that-act-on-the-game).
+
 ## [0.6.101] - 2026-11-24
 
 ### Fixed
@@ -1538,7 +1554,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.101...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.102...HEAD
+[0.6.102]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.101...v0.6.102
 [0.6.101]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.100...v0.6.101
 [0.6.100]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.99...v0.6.100
 [0.6.99]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.98...v0.6.99

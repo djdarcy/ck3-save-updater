@@ -5,6 +5,7 @@ Focuses the window for ~3 s (the only way keystrokes reach the game), opens the 
 backtick key, types the command, presses Enter, captures the window, closes the console, and
 sends the window back behind everything else.
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 import ctypes
 import subprocess
 import sys

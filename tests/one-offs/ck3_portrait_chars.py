@@ -9,6 +9,7 @@ Counts per character id; the ids can be looked up in the save.
 
 Usage: python -I tests/one-offs/ck3_portrait_chars.py <out.json> [--seconds 20]
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import json

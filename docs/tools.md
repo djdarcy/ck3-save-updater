@@ -13,10 +13,30 @@ ck3update tools path diff_saves
 ```
 
 - `tools list` prints one line per script: its name and the first line of its docstring (empty when it has none). A script is never run or imported to list it; its docstring is read from the file.
-- `tools run <name> [args...]` runs the script `<name>.py` with every argument after the name passed on unchanged, options such as `-h` included.
+- `tools run <name> [args...]` runs the script `<name>.py` with every argument after the name passed on unchanged, options included.
+- `tools run <name> --help` shows the tool's own help when the tool has one. A script that parses its arguments (it uses `argparse` or a similar library) gets `--help` like any other argument and answers it itself.
+- Many of the older scripts read their arguments by hand and do not know `--help`. Passing it on could make such a script do its work with `--help` as an input. For those, `tools run <name> --help` (or `-h`) prints the script's docstring and where the script is, and runs nothing.
 - `tools path <name>` prints the script's full path, for opening it or running it yourself.
 
 Every `*.py` file directly in the scripts folder is a tool, named by its file name without `.py`. Other files and subfolders are not tools. An unknown name is refused, naming it, with exit code 2.
+
+## Scripts that act on the game
+
+Some scripts start the game, send input to its window, pause a running game's threads to read them, or write files in the game's folder under Documents. `tools list` marks each of them with `[acts on the game: run needs --acts-on-game]`, and `tools run` refuses one unless you ask for it:
+
+```bash
+ck3update tools run --acts-on-game launch_load_test my-run -debug_mode
+```
+
+The flag goes after `run` and before the script's name. Without it the command says why it stopped and exits with code 2. Nothing is started. Without the flag, `--help` on such a script prints its docstring and never starts it, whether or not it has a help of its own.
+
+A script is marked by one comment line in its own source, so the mark stays with the script wherever it is copied:
+
+```python
+# ck3update-tools: acts-on-game
+```
+
+Add that line to a script of your own that acts on the game. A script without the line runs as before.
 
 ## Where the scripts are found
 

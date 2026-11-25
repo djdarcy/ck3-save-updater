@@ -1649,12 +1649,14 @@ def cmd_tools(args) -> int:
             found = tools.list_tools(folder)
             width = max((len(t.name) for t in found), default=0)
             for t in found:
-                say(MINIMAL, f"{t.name:{width}}  {t.description}".rstrip(), "io")
+                mark = f"[acts on the game: run needs {tools.ACTS_FLAG}] " if t.acts_on_game else ""
+                say(MINIMAL, f"{t.name:{width}}  {mark}{t.description}".rstrip(), "io")
             return 0
         if args.verb == "path":
             say(MINIMAL, str(tools.find(folder, args.name).path), "io")
             return 0
-        return tools.run(folder, args.name, args.args)
+        return tools.run(folder, args.name, args.args, allow_acts_on_game=args.acts_on_game,
+                         out=lambda text: say(MINIMAL, text, "io"))
     except tools.ToolsError as exc:
         say(ERROR, f"ERROR: {exc}", "io", err=True)
         return 2
@@ -2046,9 +2048,13 @@ def build_parser() -> argparse.ArgumentParser:
                    help="the scripts folder (default: $CK3SM_SCRIPTS_DIR, else the source checkout's tests/one-offs)")
     verbs = p.add_subparsers(dest="verb", required=True)
     verbs.add_parser("list", help="each script's name and the first line of its docstring")
+    # -h before the name is about `run`; after the name it is among the script's arguments (its docstring, nothing run)
     v = verbs.add_parser("run", help="run a script with the arguments given, as its own process; its exit code")
+    v.add_argument("--acts-on-game", action="store_true",
+                   help="run a script that acts on the game (one marked so in `tools list`)")
     v.add_argument("name")
-    v.add_argument("args", nargs=argparse.REMAINDER, help="passed to the script unchanged")
+    v.add_argument("args", nargs=argparse.REMAINDER,
+                   help="passed to the script unchanged; -h or --help prints its docstring and runs nothing")
     v = verbs.add_parser("path", help="the script's full path")
     v.add_argument("name")
     p.set_defaults(func=cmd_tools)

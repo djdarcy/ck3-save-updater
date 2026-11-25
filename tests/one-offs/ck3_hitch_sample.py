@@ -14,6 +14,7 @@ Stacks are raw ck3+0xOFFSET (no PDB ships with the game); offsets map to Ghidra 
 
 Usage: python -I tests/one-offs/ck3_hitch_sample.py <out folder> [--n 40] [--depth 80] [--analyse-only]
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import re

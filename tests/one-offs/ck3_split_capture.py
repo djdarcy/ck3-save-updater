@@ -13,6 +13,7 @@ Never run against anything but ck3.exe. Writes only into <out folder>.
 
 Usage: python -I tests/one-offs/ck3_split_capture.py <out folder>
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import re

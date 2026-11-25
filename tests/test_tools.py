@@ -123,7 +123,9 @@ def test_with_no_scripts_folder_at_all_it_says_so_and_exits_2():
 
 # --------------------------------------------------------------------------- run
 def test_run_is_the_script_run_directly(scripts, tmp_path):
-    args = ["a", "b c", "-h", "--flag=1", "-v"]
+    # every argument but -h / --help reaches the script unchanged, options included (those two print the script's
+    # docstring and start nothing since 2026-11-24: the tests at the end of this file)
+    args = ["a", "b c", "--flag=1", "-v", "-q", "--show", "x"]
     direct = subprocess.run([sys.executable, str(scripts / "echo_args.py"), *args], capture_output=True, cwd=tmp_path)
     via = run_tools(scripts, "run", "echo_args", *args, cwd=tmp_path)
     assert direct.returncode == 3
@@ -187,3 +189,142 @@ def test_list_over_the_repository_one_offs_has_one_tool_per_py_file():
     assert r.returncode == 0, r.stderr
     names = [line.split(None, 1)[0] for line in r.stdout.decode().splitlines()]
     assert names == sorted(p.stem for p in (ROOT / "tests" / "one-offs").glob("*.py"))
+
+
+# --------------------------------------------------------------------------- a tool cannot act on the game by accident
+# 2026-11-07: `close_game.py --help` took `--help` as its output folder and posted WM_CLOSE to a running game. The
+# same was reachable as `ck3update tools run close_game -h`. Every test below runs in this process with the spawn
+# replaced, so none of them is ABLE to start a script, whatever the code under test does: a test of "this is refused"
+# must not be able to do the thing when the refusal fails.
+ACTS = ('"""Close the running game.\n\nUsage: acts.py <out dir>"""\n# ck3update-tools: acts-on-game\n'
+        "raise SystemExit('this script must never run in a test')\n")
+ONE_OFFS = ROOT / "tests" / "one-offs"
+
+
+class Spawned(AssertionError):
+    """A test reached the point of starting a process."""
+
+
+@pytest.fixture
+def no_spawn(monkeypatch):
+    """Any attempt to start a process raises, and is recorded."""
+    calls = []
+
+    def refuse(*a, **kw):
+        calls.append(a[0] if a else kw.get("args"))
+        raise Spawned(f"a process was about to start: {calls[-1]}")
+    monkeypatch.setattr(subprocess, "run", refuse)
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    monkeypatch.setattr(os, "system", refuse)
+    return calls
+
+
+@pytest.fixture
+def acting(scripts) -> Path:
+    (scripts / "acts.py").write_text(ACTS, encoding="utf-8")
+    return scripts
+
+
+def main(*args: str) -> int:
+    from ck3_save_migrator import cli as command
+    return command.main(list(args))
+
+
+@pytest.mark.parametrize("flag", ["-h", "--help"])
+@pytest.mark.parametrize("name", ["acts", "echo_args"])
+def test_help_on_any_tool_prints_its_docstring_and_starts_nothing(acting, no_spawn, capsys, name, flag):
+    assert main("tools", "--scripts-dir", str(acting), "run", name, flag) == 0
+    out = capsys.readouterr().out
+    assert no_spawn == []
+    assert ("Usage: acts.py <out dir>" if name == "acts" else "The second line is not the description.") in out
+
+
+OWN_HELP = '"""A tool with a parser of its own."""\nimport argparse\nargparse.ArgumentParser().parse_args()\n'
+
+
+def test_help_reaches_a_tool_that_parses_its_own_arguments(acting, monkeypatch, capsys):
+    """A tool's help is the tool's (djdarcy, 2026-11-24): only a script that reads sys.argv by hand has --help
+    answered for it. One that acts on the game still starts nothing, help included, until it is allowed to."""
+    (acting / "own.py").write_text(OWN_HELP, encoding="utf-8")
+    (acting / "own_acts.py").write_text(OWN_HELP + "# ck3update-tools: acts-on-game\n", encoding="utf-8")
+    started = []
+
+    class Done:
+        returncode = 0
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: started.append(cmd[1:]) or Done())
+    assert main("tools", "--scripts-dir", str(acting), "run", "own", "--help") == 0
+    assert started == [[str((acting / "own.py").resolve()), "--help"]]
+    assert main("tools", "--scripts-dir", str(acting), "run", "own_acts", "--help") == 0
+    assert len(started) == 1 and "A tool with a parser of its own." in capsys.readouterr().out
+    assert main("tools", "--scripts-dir", str(acting), "run", "--acts-on-game", "own_acts", "--help") == 0
+    assert started[1] == [str((acting / "own_acts.py").resolve()), "--help"]
+
+
+def test_help_anywhere_among_the_arguments_starts_nothing(acting, no_spawn):
+    assert main("tools", "--scripts-dir", str(acting), "run", "echo_args", "some-folder", "--help") == 0
+    assert no_spawn == []
+
+
+def test_help_on_the_repositorys_close_game_starts_nothing(no_spawn, monkeypatch, capsys):
+    """The incident itself, over the real folder: only the file's docstring is read."""
+    monkeypatch.delenv("CK3SM_SCRIPTS_DIR", raising=False)
+    assert main("tools", "--scripts-dir", str(ONE_OFFS), "run", "close_game", "-h") == 0
+    assert no_spawn == [] and "WM_CLOSE" in capsys.readouterr().out
+
+
+def test_a_tool_that_acts_on_the_game_is_refused_without_the_flag(acting, no_spawn, capsys):
+    assert main("tools", "--scripts-dir", str(acting), "run", "acts", "out") == 2
+    assert no_spawn == []
+    assert "--acts-on-game" in capsys.readouterr().err
+
+
+def test_with_the_flag_it_runs_as_any_tool_does(acting, monkeypatch):
+    started = []
+
+    class Done:
+        returncode = 7
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: started.append(cmd) or Done())
+    assert main("tools", "--scripts-dir", str(acting), "run", "--acts-on-game", "acts", "out") == 7
+    assert started == [[sys.executable, str((acting / "acts.py").resolve()), "out"]]
+
+
+def test_the_flag_is_not_needed_and_changes_nothing_for_other_tools(acting, monkeypatch):
+    started = []
+
+    class Done:
+        returncode = 0
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: started.append(cmd) or Done())
+    assert main("tools", "--scripts-dir", str(acting), "run", "echo_args", "a") == 0
+    assert started == [[sys.executable, str((acting / "echo_args.py").resolve()), "a"]]
+
+
+def test_list_marks_a_tool_that_acts_on_the_game(acting):
+    lines = run_tools(acting, "list").stdout.decode().splitlines()
+    assert [ln for ln in lines if ln.startswith("acts ")] == [
+        "acts       [acts on the game: run needs --acts-on-game] Close the running game."]
+    assert [ln for ln in lines if "acts on the game" in ln and not ln.startswith("acts ")] == []
+
+
+# what a script does when it acts on the game, on a running game's process, or on the player's game folder
+ACTING_CALLS = (r"PostMessageW?\(|SendInput|keybd_event|mouse_event|SetForegroundWindow|SuspendThread|"
+                r"\bcdb\b.*-pv|Popen\(|pdx_settings\.txt|dlc_load\.json")
+# a script that names one of those and does none of it says so: `# ck3update-tools: no-game-action (<why>)`
+DECLARED_NOT = r"^#\s*ck3update-tools:\s*no-game-action\b"
+
+
+def test_every_repository_one_off_that_acts_on_the_game_is_marked():
+    """The marker travels with the script, so a new script that acts on the game and is not marked would be offered
+    by ``tools run`` unguarded. Any one-off whose source names an acting call, or imports a marked sibling, carries
+    the marker or says why it needs none."""
+    import re
+    marked = {p.stem for p in ONE_OFFS.glob("*.py") if tools.acts_on_game(p)}
+    assert {"close_game", "game_ui", "launch_load_test", "console_cmd", "make_reference_save"} <= marked
+    assert not {"section_head", "inspect_save", "diff_saves"} & marked           # the control: readers are not marked
+    unmarked = []
+    for p in sorted(ONE_OFFS.glob("*.py")):
+        text = p.read_text(encoding="utf-8", errors="replace")
+        siblings = set(re.findall(r"^\s*(?:import|from)\s+(\w+)", text, re.M)) & marked
+        if ((re.search(ACTING_CALLS, text) or siblings) and p.stem not in marked
+                and not re.search(DECLARED_NOT, text, re.M)):
+            unmarked.append(p.name)
+    assert unmarked == []

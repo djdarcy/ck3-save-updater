@@ -12,6 +12,7 @@ type `save_text <name>`, close the console, wait for the file to appear in save 
 The window is sent back behind the user's work between keystroke bursts. Writes nothing but the
 new save file and a run folder under private/data/runs/.
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 import datetime as dt
 import os
 import re

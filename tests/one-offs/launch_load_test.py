@@ -11,6 +11,7 @@ Writes everything to <project>/private/data/runs/<timestamp>__<run-name>/:
 Stops when the process exits, when a crash dump appears, after MAX_SECONDS, or when
 the user creates the file STOP in the run folder. Never touches the save files.
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 import datetime as dt
 import os
 import re

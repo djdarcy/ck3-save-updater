@@ -26,6 +26,7 @@ Usage:
                                                         [--dlss on|off|keep] [--dry-run]
   python -I tests/one-offs/ck3_graphics.py profiles
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import argparse

@@ -14,6 +14,7 @@ test). Repeatable; loaded after the three portrait mods, in the order given.
 
 Usage: python -I tests/one-offs/with_portrait_mods.py <tag> [--mod <descriptor> ...] [--also <folder> ...] -- <command ...>
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import hashlib

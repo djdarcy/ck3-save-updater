@@ -7,6 +7,7 @@ post a click there (the dialog's "Exit to Desktop"); wait up to --wait seconds f
 
 Usage: python -I tests/one-offs/close_game.py <out dir> [--click 0.5,0.55] [--real] [--wait 60] [--no-close]
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 import subprocess
 import sys
 import time

@@ -20,6 +20,7 @@ Usage:
   python -I tests/one-offs/docs_guard.py restore  <box> [--docs PATH] [--backup DIR]   (then checks)
 The newest backup for <box> is named in private/data/backups/docs-<box>.latest. Exit 0 when clean, 1 otherwise.
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import datetime

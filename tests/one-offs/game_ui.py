@@ -16,6 +16,7 @@ Usage (python -I tests/one-offs/game_ui.py <step> ...), each step separate so a 
   shot <out.png>     a screenshot of the game window (the screenshot skill's shot.ps1)
 Never kills, never closes the window by force. Writes only the screenshot path given.
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 import ctypes
 import subprocess
 import sys

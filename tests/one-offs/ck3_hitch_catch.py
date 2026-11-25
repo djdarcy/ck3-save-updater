@@ -9,6 +9,7 @@ stops; the poller sees that freeze, so each sample is labelled IN or OUT of a bu
 Usage: python -I tests/one-offs/ck3_hitch_catch.py <out folder> [--n 12] [--depth 120]
 Each sample: <out>/h###.txt (cdb output; header says IN/OUT, the offset into the burst, and the busy worker).
 """
+# ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
 from __future__ import annotations
 
 import subprocess
