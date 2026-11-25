@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.105] - 2026-11-25
+
+### Added
+- The toolbox's `holders` (`python -m ck3_save_migrator.toolbox.holders`) shows who holds what across several saves. Ask it about a person, a list of titles, the largest holders, or who changed rank between two saves. It shows each person's liege and whether they are in the player's realm. It marks what differs from save to save. Each save is read once and remembered, so a second question is answered at once. It only reads.
+
 ## [0.6.104] - 2026-11-24
 
 ### Added
@@ -1554,7 +1559,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.104...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.105...HEAD
+[0.6.105]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.104...v0.6.105
 [0.6.104]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.103...v0.6.104
 [0.6.103]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.102...v0.6.103
 [0.6.102]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.101...v0.6.102

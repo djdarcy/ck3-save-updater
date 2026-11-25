@@ -6,4 +6,5 @@ ck3_save_migrator.toolbox.<name> ...``, takes its saves as ``label=path`` (``sav
 argparse, and writes nothing unless given a path to write to.
 
     record    one record's fields across saves, the differing fields marked
+    holders   who holds what across saves: by person, by title, the largest holders, who changed rank
 """

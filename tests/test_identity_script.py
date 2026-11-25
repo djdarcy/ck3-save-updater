@@ -162,22 +162,42 @@ def test_a_missing_input_is_named_and_nothing_starts(box, tmp_path, capsys):
     assert "missing input" in capsys.readouterr().out
 
 
-def test_which_changes_need_the_pair_on_the_real_package():
-    """The rule, on the repository itself (source read, nothing run). A probe, a doc, a test and the version file
-    cannot change what an update writes; a rule, a module the update imports, and a file the rule does not know can."""
-    needed = lambda *files: identity.needed_report(list(files), ROOT)[0]     # noqa: E731
+def test_which_changes_need_the_pair(tmp_path):
+    """The rule, on a package written here (the real tree changes under a test while other sessions work in it:
+    this test failed once that way, 2026-11-25). A probe, a doc, a test and the version file cannot change what an
+    update writes; a rule, a module the update imports, and a file the rule does not know can."""
+    pkg = tmp_path / "ck3_save_migrator"
+    files = {
+        "__init__.py": "", "_version.py": "V = 1\n",
+        "cli.py": "from . import transplant\nfrom .patches import run\n\ndef cmd_tools():\n    from . import tools\n",
+        "transplant.py": "from .savefile import read_save\n", "savefile.py": "", "tools.py": "",
+        "patches/__init__.py": "", "patches/run.py": "from .. import tools\n",
+        "rules/to_1_21.py": "", "toolbox/__init__.py": "", "toolbox/record.py": "from .. import savefile\n",
+        "nobody_imports_me.py": "", "also_unused/__init__.py": "",
+    }
+    for rel, text in files.items():
+        (pkg / rel).parent.mkdir(parents=True, exist_ok=True)
+        (pkg / rel).write_text(text, encoding="utf-8")
+    reached = identity.imported_modules(tmp_path)
+    assert reached == {"cli.py", "__init__.py", "transplant.py", "savefile.py", "tools.py", "patches/__init__.py",
+                       "patches/run.py"}
+    needed = lambda *changed: identity.needed_report(list(changed), tmp_path)[0]     # noqa: E731
     assert not needed("tests/one-offs/thinking/some_probe.py", "docs/tools.md", "CHANGELOG.md", "tests/test_land.py")
     assert not needed("ck3_save_migrator/_version.py")
-    assert needed("ck3_save_migrator/rules/to_1_21.py")
-    assert needed("ck3_save_migrator/transplant.py")                 # reached by the import walk from cli.py
-    assert needed("ck3_save_migrator/a_new_module_nobody_listed.py") and needed("pyproject.toml")
-    # believed unused, and the walk agrees: the toolbox. Believed unused in the brief, and the walk disagrees:
-    # tools.py, which a run patch's `tool =` reaches
+    assert needed("ck3_save_migrator/rules/to_1_21.py")               # loaded by name at run time
+    assert needed("ck3_save_migrator/transplant.py")                  # reached by the import walk from cli.py
+    assert needed("ck3_save_migrator/nobody_imports_me.py") and needed("pyproject.toml")     # unknown: needed
+    # believed unused, and the walk agrees: the toolbox. A module only a function-level import reaches, through
+    # another module too (a run patch's `tool =`): tools.py is needed
     assert not needed("ck3_save_migrator/toolbox/record.py")
     assert needed("ck3_save_migrator/tools.py")
-    reached = identity.imported_modules(ROOT)
-    assert {"cli.py", "transplant.py", "savefile.py", "patches/run.py", "tools.py"} <= reached
-    assert not any(f.startswith("toolbox/") for f in reached)
+    # the remembered key follows the rule: the version file and the toolbox do not move it, a rule does
+    before = identity.tree_sha(tmp_path)
+    (pkg / "_version.py").write_text("V = 2\n", encoding="utf-8")
+    (pkg / "toolbox" / "new_tool.py").write_text("x = 1\n", encoding="utf-8")
+    assert identity.tree_sha(tmp_path) == before
+    (pkg / "rules" / "to_1_21.py").write_text("x = 1\n", encoding="utf-8")
+    assert identity.tree_sha(tmp_path) != before
 
 
 def test_top_sections_splits_at_column_zero_keys_and_numbers_a_repeated_key():
