@@ -1,0 +1,9 @@
+"""The toolbox: small read-only tools that answer one question about saves, each a module with ``main(argv)``.
+
+They are the shapes the project's one-off scripts kept re-writing (the survey of 2026-11-24: 13 shapes in 355
+scripts), built once on the package's own readers. Each runs standing alone, ``python -m
+ck3_save_migrator.toolbox.<name> ...``, takes its saves as ``label=path`` (``saves.py``), parses its arguments with
+argparse, and writes nothing unless given a path to write to.
+
+    record    one record's fields across saves, the differing fields marked
+"""

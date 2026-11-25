@@ -1554,7 +1554,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.103...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.104...HEAD
+[0.6.104]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.103...v0.6.104
 [0.6.103]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.102...v0.6.103
 [0.6.102]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.101...v0.6.102
 [0.6.101]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.100...v0.6.101
