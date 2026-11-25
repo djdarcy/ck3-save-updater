@@ -61,6 +61,33 @@ def test_only_the_changed_fields_and_a_record_no_save_has(two, capsys):
     assert "not found in any of the 2 save(s)" in capsys.readouterr().out
 
 
+# the title database as the game writes it: entries at column 0 inside landed_titles={ landed_titles={ ... } }, and
+# 1.21's `type=...\tkey=` on one line beside 1.20's `key=` alone (2026-11-25: every --title lookup said "not found")
+TITLES_120 = ('landed_titles={\nlanded_titles={\n0={\n\tkey=h_roman_empire\n\tholder=28\n}\n'
+              '13021={\n\tkey=c_vianden\n\tholder=59601\n\tde_jure_liege=13020\n}\n}\n}\n')
+TITLES_121 = ('landed_titles={\nlanded_titles={\n0={\n\ttype=title_type_default_static\tkey=h_roman_empire\n'
+              '\tholder=28\n}\n814={\n\ttype=title_type_default_static\tkey=c_vianden\n\tholder=77\n'
+              '\tde_jure_liege=813\n\thistory={ 900.1.1={\n\t\t\tholder=12\n\t\t}\n }\n}\n}\n}\n')
+
+
+def test_a_title_is_found_by_key_or_number_in_both_layouts_at_column_zero(tmp_path, capsys):
+    a, b = tmp_path / "a_120.ck3", tmp_path / "b_121.ck3"
+    a.write_bytes(build_ck3(meta=META.encode(), body=TITLES_120.encode()))
+    b.write_bytes(build_ck3(meta=META.encode(), body=TITLES_121.encode()))
+    assert record.main([f"then={a}", f"now={b}", "--title", "c_vianden"]) == 0
+    out = capsys.readouterr().out
+    assert "(not found)" not in out
+    lines = {ln[2:].split()[0]: ln for ln in out.splitlines() if ln[:2] in ("* ", "  ") and ln[2:].split()}
+    cells = lambda name: lines[name][2:].split()[1:]                         # noqa: E731
+    assert cells("holder") == ["59601", "77"] and lines["holder"].startswith("* ")
+    assert lines["key"].startswith("  ")                                     # the same key in both: not marked
+    assert "history" in out and cells("type") == ["-", "title_type_default_static"]
+    assert record.main([str(a), "--title", "13021"]) == 0 and "c_vianden" in capsys.readouterr().out
+    assert record.main([str(b), "--title", "814"]) == 0 and "c_vianden" in capsys.readouterr().out
+    # a number that is a nested key somewhere (a history date's holder) is not a title
+    assert record.main([str(b), "--title", "12"]) == 1
+
+
 def test_saves_are_named_by_label_by_file_or_from_a_saves_file(tmp_path):
     f = tmp_path / "saves.toml"
     f.write_text('[saves]\norig = "sub/Old Save.ck3"\n', encoding="utf-8")

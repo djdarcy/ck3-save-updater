@@ -26,7 +26,9 @@ from .. import gamestate as gs
 from . import saves as S
 
 CHARACTER_HOMES = ("living", "dead_unprunable", "characters/dead_prunable", "characters/dead_unprunable")
-_FIRST_ENTRY = re.compile(rb"\n(\t+)\d+=\{")
+# an entry's indentation may be none at all: the game writes landed_titles/landed_titles' entries at column 0
+# (2026-11-25: every --title lookup said "(not found)" while this read required a tab)
+_FIRST_ENTRY = re.compile(rb"\n(\t*)\d+=\{")
 ABSENT = "-"
 
 
@@ -69,7 +71,10 @@ def find_title(g: bytes, key: str) -> tuple[str, gs.Block] | None:
     if key.isdigit():
         hit = entry(g, home, key.encode())
         return ("landed_titles/landed_titles", hit) if hit else None
-    m = re.compile(rb"\n\t+key=\"?" + re.escape(key.encode()) + rb"\"?\s").search(g, home.open, home.close)
+    # 1.21 writes `type=title_type_x\tkey=c_y` on one line, where 1.20 wrote `key=` alone: gamestate's prefix
+    # reads both layouts (S10, 2026-11-18)
+    m = re.compile(rb"\n\t+" + gs.TITLE_KEY_PREFIX + rb"key=\"?" + re.escape(key.encode()) + rb"\"?\s").search(
+        g, home.open, home.close)
     if not m:
         return None
     # the entry that holds this key line: the last entry opening before it at the home's own indentation
