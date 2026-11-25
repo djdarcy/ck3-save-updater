@@ -4,6 +4,12 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.106] - 2026-11-25
+
+### Changed
+- An update against the same reference save is faster from its second run on. The check that compares each kind of entry with the reference save's now remembers the reference's side instead of counting it again. On a large campaign that check went from 97 to 66 seconds. The result of the check is the same. `ck3update cache clear` removes what is remembered, and `[cache] index = false` turns the remembering off.
+- With `-v`, an update now prints how long lint and the land check took, as it already did for each rule.
+
 ## [0.6.105] - 2026-11-25
 
 ### Added
@@ -1559,7 +1565,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.105...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.106...HEAD
+[0.6.106]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.105...v0.6.106
 [0.6.105]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.104...v0.6.105
 [0.6.104]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.103...v0.6.104
 [0.6.103]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.102...v0.6.103

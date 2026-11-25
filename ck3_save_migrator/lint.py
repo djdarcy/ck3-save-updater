@@ -1021,6 +1021,75 @@ def field_witness(g: bytes, reference: bytes | None):
     return f"no field baseline for {version or 'this version'}", None, None
 
 
+COVERAGE_FORMAT = 1
+
+
+def _coverage_fingerprint() -> str:
+    """What decides a reference's coverage besides its bytes: the two readers' own source, and this format."""
+    import hashlib
+    from ._vendor.savediff import keys as K, text as T
+    h = hashlib.sha256(str(COVERAGE_FORMAT).encode())
+    for mod in (K, T):
+        h.update(Path(mod.__file__).read_bytes())
+    return h.hexdigest()[:16]
+
+
+def coverage_cache_files() -> list[Path]:
+    """The remembered reference coverages in the tool's cache folder (``ck3update cache clear`` removes them)."""
+    from .patches.blockindex import cache_dir
+    return sorted(p for p in cache_dir().glob("coverage-*.json") if p.is_file()) if cache_dir().is_dir() else []
+
+
+def clear_coverage_cache() -> tuple[int, int]:
+    """Remove every remembered reference coverage: (files, bytes) removed."""
+    files = size = 0
+    for p in coverage_cache_files():
+        size += p.stat().st_size
+        p.unlink(missing_ok=True)
+        files += 1
+    return files, size
+
+
+def reference_coverage(ref: bytes) -> tuple[list[str], dict[str, dict]]:
+    """(the reference's database paths, sorted; each path's field coverage), remembered between runs.
+
+    The reference's half of the field check is the same for every update against the same reference save, and it
+    was computed again each time (2026-11-25: about half of a 118 s check, on a 130 MB reference). It is kept as
+    JSON in the tool's cache folder, named by the gamestate's sha256 and a fingerprint of the readers' source, when
+    ``[cache] index`` is on (the default). A remembered file is used only when what it records about itself (the
+    sha256, the length, the fingerprint, the format) all match; anything else, a torn file included, means compute
+    again and replace it. Never a stale answer."""
+    import hashlib
+    from ._vendor.savediff import keys as K, text as T
+    from .config import index_cache_on
+    from .patches.blockindex import cache_dir
+
+    def compute() -> tuple[list[str], dict[str, dict]]:
+        ri = T.SectionIndex(ref)
+        paths = sorted(K.database_paths(ref, ri))
+        return paths, {p: K.field_coverage(ref, ri, p) for p in paths}
+
+    if not index_cache_on():
+        return compute()
+    sha, fp = hashlib.sha256(ref).hexdigest(), _coverage_fingerprint()
+    want = {"format": COVERAGE_FORMAT, "sha256": sha, "length": len(ref), "fingerprint": fp}
+    path = cache_dir() / f"coverage-{sha[:32]}-{fp}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if all(data.get(k) == v for k, v in want.items()) and sorted(data["coverage"]) == data["paths"]:
+            return data["paths"], data["coverage"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    paths, coverage = compute()
+    try:
+        from dazzle_filekit.operations import atomic_write_json
+        path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(path, {**want, "paths": paths, "coverage": coverage}, indent=None)
+    except OSError:
+        pass                                       # a cache that cannot be written costs time, never a result
+    return paths, coverage
+
+
 def check_reference_fields(g: bytes, rep: LintReport, reference: bytes | None = None,
                            threshold: float = FIELD_THRESHOLD) -> None:
     """Every entry of a kind carries, filled, each field the game's own entries of that kind carry (at least
@@ -1033,14 +1102,16 @@ def check_reference_fields(g: bytes, rep: LintReport, reference: bytes | None = 
                            "wrote to check them")
         return
     gi = T.SectionIndex(g)
-    ri = T.SectionIndex(ref) if ref is not None else None
-    paths = sorted(K.database_paths(ref, ri) if ref is not None else base["databases"])
+    if ref is not None:
+        paths, witness = reference_coverage(ref)
+    else:
+        paths, witness = sorted(base["databases"]), None
     gaps, allowed, nothing = [], [], []
     for path in paths:
         ours = K.field_coverage(g, gi, path)
         if not ours["entries"]:
             continue
-        wit = K.field_coverage(ref, ri, path) if ref is not None else baselines.as_coverage(base, path)
+        wit = witness[path] if witness is not None else baselines.as_coverage(base, path)
         for row in K.coverage_gaps(ours, wit, threshold):
             if not beyond_witness(row):
                 continue

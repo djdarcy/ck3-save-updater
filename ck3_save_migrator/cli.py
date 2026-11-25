@@ -840,18 +840,24 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
         # the fresh-game title comparison only when the transplant ran: without R14 the save lacks every title the
         # target version added, by the user's choice, and that is not an error in the output
         transplanted = any(r.id == "R14" for r in rules)
+        # timed like the rules (the timing channel, -v): lint and the land check are half of a 1.20-path update, and
+        # with the output going to a file nothing said so (the stage profile of 2026-11-25)
         with spin(args) as sp:
             if known is None:
                 sp.update("reading what the game and the mods define (lint)")
+                t = time.perf_counter()
                 ref_g = ref_gamestate[0] = read_save(reference).gamestate if reference else None
                 mods, missing = (listed_workshop_mods(save.meta, ctx.game_dir) if args.lint_mods == "save"
                                  else ([], []))
                 known = load_game_data(ctx.game_dir, ref_g, mods, mods_missing=missing,
                                        reference_name=str(reference) if reference else None,
                                        dna_length=target_dna_length(ctx.game_dir, args, ctx.state.get("dna_setup")))
+                say(EXTRA, f"  {'':3} {'lint: the game data':22} {time.perf_counter() - t:6.1f}s", "timing", err=True)
             sp.update("checking the output (lint)")
+            t = time.perf_counter()
             rep = lint_gamestate(s.gamestate, known=known, reference=ref_gamestate[0] if transplanted else None,
                                  game_dir=ctx.game_dir)
+            say(EXTRA, f"  {'':3} {'lint: the checks':22} {time.perf_counter() - t:6.1f}s", "timing", err=True)
         lint_errors += rep.errors
         return rep
 
@@ -867,7 +873,9 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
         succ = {m.key: list(m.successors) for m in ctx.state.get("dead_titles", ())} or None
         with spin(args) as sp:
             sp.update(f"checking the realm's land ({said} against the output)")
+            t = time.perf_counter()
             rep = land_check(before, s.gamestate, results, succ)
+            say(EXTRA, f"  {'':3} {'the land check':22} {time.perf_counter() - t:6.1f}s", "timing", err=True)
         rep["before"] = said
         return rep
 
@@ -1575,6 +1583,11 @@ def cmd_cache(args) -> int:
         pfiles, psize = plancache.clear()
         say(MINIMAL, f"removed {files} cached index(es), {size / 1e6:,.1f} MB, and {pfiles} saved plan verdict file(s), "
                      f"{psize / 1e3:,.1f} KB, from {folder}", "io")
+        from .lint import clear_coverage_cache
+        cfiles, csize = clear_coverage_cache()
+        if cfiles:
+            say(MINIMAL, f"removed {cfiles} remembered reference field count(s), {csize / 1e3:,.1f} KB (lint's field "
+                         "check computes them again on its next run)", "io")
         return 0
     entries = sorted(folder.glob("*.idx")) if folder.is_dir() else []
     say(MINIMAL, f"{folder}: {len(entries)} cached index(es), {sum(p.stat().st_size for p in entries) / 1e6:,.1f} MB; "

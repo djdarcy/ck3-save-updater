@@ -140,6 +140,53 @@ def test_the_shipped_baseline_flags_nothing_in_a_save_shaped_like_it():
     assert gap is None or not any(e.startswith("faiths/database") for e in gap.examples)
 
 
+def test_the_references_half_is_remembered_and_a_remembered_answer_is_the_computed_one(monkeypatch):
+    """The reference's coverage is the same for every update against the same reference save, so it is computed
+    once and kept (2026-11-25: about half of the check's time). The report is the same either way; another
+    reference is computed afresh; a file that does not match what it says about itself is never used."""
+    from ck3_save_migrator._vendor.savediff import keys as K
+    ours = save(*(faith(i) for i in range(29)), faith(29, None))
+    computed: list[int] = []
+    real = K.field_coverage
+
+    def counting(g, index, path):
+        computed.append(len(g))
+        return real(g, index, path)
+    monkeypatch.setattr(K, "field_coverage", counting)
+
+    first = run(ours, REF)
+    assert computed.count(len(REF)) == 1 and len(L.coverage_cache_files()) == 1
+    computed.clear()
+    again = run(ours, REF)
+    assert computed == [len(ours)]                                   # only our side: the reference was remembered
+    assert [(f.check, f.count, f.examples) for f in again.findings] == [
+        (f.check, f.count, f.examples) for f in first.findings] and first.findings
+
+    other = save(*(faith(i, extra="\t\t\textra=1\n") for i in range(30)))      # another reference: its own answer
+    assert "lack `extra`" in finding(run(ours, other), "entries carry the fields").examples[0]
+    assert len(L.coverage_cache_files()) == 2
+
+    # a remembered file that lies (another reference's content under this one's name) is not used
+    a, b = L.coverage_cache_files()
+    mine = next(p for p in (a, b) if __import__("hashlib").sha256(REF).hexdigest()[:32] in p.name)
+    theirs = b if mine is a else a
+    mine.write_bytes(theirs.read_bytes())
+    computed.clear()
+    assert finding(run(ours, REF), "entries carry the fields").examples == finding(first, "entries carry the").examples
+    assert len(REF) in computed                                       # computed again, and the file replaced
+    mine.write_text("{ torn", encoding="utf-8")
+    assert finding(run(ours, REF), "entries carry the fields").examples == finding(first, "entries carry the").examples
+
+    assert L.clear_coverage_cache()[0] == 2 and L.coverage_cache_files() == []
+
+
+def test_with_the_cache_switched_off_nothing_is_kept(monkeypatch):
+    from ck3_save_migrator import config
+    monkeypatch.setattr(config, "index_cache_on", lambda path=None: False)
+    run(save(*(faith(i) for i in range(30))), REF)
+    assert L.coverage_cache_files() == []
+
+
 def test_a_field_no_rule_determines_stays_a_warning_and_says_why():
     # after-goal-pass goal S3: artifact types follow from nothing in both 1.20.1.2 references -- unknown, not guessed
     ref = META + (b"artifacts={\n\tartifacts={\n"
