@@ -202,6 +202,40 @@ def gamestate_version(g: bytes) -> tuple[int, ...] | None:
     return None
 
 
+def removed_county_records(g: bytes, maps, old_lt, new_lt, save_keys: set[str]) -> dict:
+    """For each county the dead-title rule removes (not a clean rename, which keeps its record under the new key):
+    its record's body, its successors new to the save and those the save keeps, its old capital barony (the first
+    under it in the old map) and the county holding that barony in the new map (None when the barony is gone).
+    Read for E39; a county with no record is left out."""
+    from .. import deadtitles as D
+    from .. import gamestate as gs
+    try:
+        cm = gs.locate(g, "county_manager/counties")
+    except gs.GamestateError:
+        return {}
+    body = g[cm.open:cm.close]
+    old_parent, _ = D.title_tree(old_lt)
+    new_parent, _ = D.title_tree(new_lt)
+    first: dict[str, str] = {}
+    for k, p in old_parent.items():                  # file order: the first barony under a county is its capital
+        if k.startswith("b_") and p and p.startswith("c_"):
+            first.setdefault(p, k)
+    out = {}
+    for m in maps:
+        if not m.key.startswith("c_") or m.cls == "clean" or not m.successors:
+            continue
+        r = re.search(rb"\n\t*" + re.escape(m.key.encode()) + rb"=\{", body)
+        if not r:
+            continue
+        s = cm.open + r.end() - 1
+        cap = first.get(m.key)
+        out[m.key] = {"record": g[s + 1:gs.match_brace(g, s)],
+                      "new": [c for c in m.successors if c.startswith("c_") and c not in save_keys],
+                      "kept": [c for c in m.successors if c.startswith("c_") and c in save_keys],
+                      "capital": cap, "capital_in": new_parent.get(cap) if cap else None}
+    return out
+
+
 def r15_dead_titles(save: CK3Save, ctx, rule):
     """Settle the save's titles the target no longer defines, and its moved baronies, by place: a clean mapping
     renames the save's title to its successor (id and holder kept); any other is removed with every reference
@@ -253,6 +287,13 @@ def r15_dead_titles(save: CK3Save, ctx, rule):
         kept.append({"key": m.key, "holder": m.holder, "successors": list(m.successors), "id": m.save_id,
                      "old_liege_key": key_of.get(int(df.group(1))) if df else None})
     ctx.state["r15_kept"] = kept
+    # E39 (2026-11-25), the 1.21 step only: a removed county's record goes with the removal below, so it is kept here
+    # for R50 to hand to its successors (a split county's lived state follows its land). Not on the 1.20 step: there
+    # the transplant renumbers the ids a record holds (culture, faith) after this rule, so a record kept now would
+    # point at the wrong ones; and on the route R54 skips (R15 already settled the save against the installed map)
+    if rule.id == "R54":
+        ctx.state["removed_county_records"] = removed_county_records(
+            save.gamestate, maps, old_lt, ctx.game_dir / "common" / "landed_titles", set(key_of.values()))
     ep = gs.EditPass()
     applied = D.apply(save.gamestate, maps, ep)
     ep.apply_to(save)

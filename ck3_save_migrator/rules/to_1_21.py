@@ -254,8 +254,61 @@ def carved_title_dates(g: bytes, rows: list[dict]) -> bytes:
     return ep.apply(g) if ep.edits else g
 
 
+# the county record's lived values, in the order a game-written save writes them (county_fertility, the nomad
+# fertility, last; E39's ruling 2026-11-25: copied as a level)
 _COUNTY_FIELDS = ("development", "development_progress", "prosperity", "prosperity_progress", "county_control",
-                  "culture", "rite")
+                  "culture", "rite", "county_fertility")
+_LEVELS_BEFORE_MODIFIERS = 4                         # development .. prosperity_progress come before timed modifiers
+
+
+def _county_record_spans(g: bytes):
+    """county_manager/counties's block, and a finder for one county's record at any indentation (the carry writes
+    its records at column 0, a game-written save at two tabs): key -> (line start, open brace, close brace)."""
+    from .. import gamestate as gs
+    cm = gs.locate(g, "county_manager/counties")
+    body = g[cm.open:cm.close]
+
+    def record(key: str):
+        m = re.search(rb"\n\t*" + re.escape(key.encode()) + rb"=\{", body)
+        if not m:
+            return None
+        s = cm.open + m.end() - 1
+        return cm.open + m.start() + 1, s, gs.match_brace(g, s)
+    return cm, record
+
+
+def _record_text(key: str, rec: bytes, modifiers: list[bytes] = ()) -> str:
+    """A county record for ``key`` from the lived values of another record ``rec`` (its body), with the timed
+    modifier blocks given placed where a game-written save puts them (after the development fields)."""
+    lines = ""
+    for n, f in enumerate(_COUNTY_FIELDS):
+        if n == _LEVELS_BEFORE_MODIFIERS:
+            lines += "".join("\t\t\t" + m.decode().strip() + "\n" for m in modifiers)
+        v = re.search(rb"\n\t*" + f.encode() + rb"=([^\n]*)", rec)
+        if v:
+            lines += "\t\t\t" + f + "=" + v.group(1).decode() + "\n"
+    return f"\t\t{key}={{\n{lines}\t\t}}\n"
+
+
+def _put_records(g: bytes, cm, record, texts: dict[str, str], why: str):
+    """Write each county's record text: a record already there (at any indentation) is REPLACED whole with its line,
+    never left beside the new one (the director, 2026-11-25: c_vianden had two records; no game-written save has a
+    county key twice); the rest are added before the section's closing line. Returns an EditPass's edits list."""
+    from .. import gamestate as gs
+    edits, add = [], []
+    for c, text in texts.items():
+        own = record(c)
+        if own is not None:
+            line_start = g.rfind(b"\n", cm.open, own[0]) + 1
+            end = own[2] + 1
+            end = end + 1 if g[end:end + 1] == b"\n" else end
+            edits.append(gs.Edit(line_start, end, text.encode(), "R50", f"{c}: {why}"))
+        else:
+            add.append(text)
+    if add:
+        at = g.rfind(b"\n", cm.open, cm.close) + 1    # the start of the closing brace's line, before its indent
+        edits.append(gs.Edit(at, at, "".join(add).encode(), "R50", why))
+    return edits
 
 
 def carved_county_records(g: bytes, rows: list[dict]) -> bytes:
@@ -266,42 +319,115 @@ def carved_county_records(g: bytes, rows: list[dict]) -> bytes:
     county key twice). E38 / GAME-BUGS #20: without this the game creates an empty record at its load (prosperity
     0, control 25), and 77 of 80 were still at 0 five game years later."""
     from .. import gamestate as gs
-    cm = gs.locate(g, "county_manager/counties")
-    body = g[cm.open:cm.close]
-
-    def record(key: str):                            # the record's span, at any indentation (the carry writes col 0)
-        m = re.search(rb"\n\t*" + re.escape(key.encode()) + rb"=\{", body)
-        if not m:
-            return None
-        s = cm.open + m.end() - 1
-        return cm.open + m.start() + 1, s, gs.match_brace(g, s)
-
-    ep = gs.EditPass()
-    add = []
+    cm, record = _county_record_spans(g)
+    texts = {}
     for row in rows:
         c, p = row["successors"][0], row.get("parent")
         src = record(p) if p else None
-        if src is None:
-            continue
-        rec = g[src[1] + 1:src[2]]
-        lines = ""
-        for f in _COUNTY_FIELDS:
-            v = re.search(rb"\n\t*" + f.encode() + rb"=([^\n]*)", rec)
-            if v:
-                lines += "\t\t\t" + f + "=" + v.group(1).decode() + "\n"
-        text = f"\t\t{c}={{\n{lines}\t\t}}\n"
-        own = record(c)
-        if own is not None:                          # the carried record: replaced whole, with its line
-            line_start = g.rfind(b"\n", cm.open, own[0]) + 1
-            end = own[2] + 1
-            end = end + 1 if g[end:end + 1] == b"\n" else end
-            ep.add(gs.Edit(line_start, end, text.encode(), "R50", f"{c}: record from {p}, not the reference's"))
-        else:
-            add.append(text)
-    if add:
-        at = g.rfind(b"\n", cm.open, cm.close) + 1    # the start of the closing brace's line, before its indent
-        ep.add(gs.Edit(at, at, "".join(add).encode(), "R50", "carved counties' records"))
+        if src is not None:
+            texts[c] = _record_text(c, g[src[1] + 1:src[2]])
+    ep = gs.EditPass()
+    for e in _put_records(g, cm, record, texts, "record from the county its land was carved from"):
+        ep.add(e)
     return ep.apply(g) if ep.edits else g
+
+
+def county_modifier_kinds(game_dir: Path | None) -> tuple[set[str], dict[str, str]]:
+    """The game's county modifiers: (task-tied keys, key -> "flat" | "share" | "both" | "-"). Task-tied is read from
+    the file that defines the modifier (common/modifiers/*task*, *councillor*: a councillor's or a councillor
+    spouse's task; E39's read, 2026-11-25: a test on the key's name missed spouse_encouraged_growth_modifier). An
+    effect field ending in _mult, _percent or _factor is a share; any other number is a flat amount per county."""
+    tied, kinds = set(), {}
+    if game_dir is None or not (game_dir / "common" / "modifiers").is_dir():
+        return tied, kinds
+    for f in sorted((game_dir / "common" / "modifiers").glob("*.txt")):
+        text = f.read_text(encoding="utf-8-sig", errors="replace")
+        task = bool(re.search(r"task|councillor", f.name))
+        for m in re.finditer(r"(?m)^([A-Za-z0-9_]+)\s*=\s*\{", text):
+            depth, end = 0, len(text)
+            for j in range(m.end() - 1, len(text)):
+                depth += {"{": 1, "}": -1}.get(text[j], 0)
+                if depth == 0:
+                    end = j
+                    break
+            eff = re.findall(r"\b([a-z_]+)\s*=\s*-?[\d.]+", text[m.end():end])
+            share = any(e.endswith(("_mult", "_percent", "_factor")) for e in eff)
+            flat = any(not e.endswith(("_mult", "_percent", "_factor")) for e in eff)
+            kinds.setdefault(m.group(1), "both" if share and flat else "share" if share else "flat" if flat else "-")
+            if task:
+                tied.add(m.group(1))
+    return tied, kinds
+
+
+def split_county_records(g: bytes, removed: dict, tied: set[str], kinds: dict[str, str]) -> tuple[bytes, list[str]]:
+    """E39 (the director's contract, 2026-11-25, from djdarcy's direction: "the development should mirror the original
+    ... as they were originally the same county"): a county 1.21 removes hands its lived state to its land.
+
+    ``removed``: {removed county: {"record": its record's body in the input, "new": successors new to the save,
+    "kept": successors the save keeps, "capital": its old capital barony, "capital_in": the county holding that
+    barony now, or None}}. Each NEW successor takes the removed county's levels and timed modifiers (expiry kept),
+    replacing the record the carry brought. A kept successor keeps its own record. A task-tied modifier (``tied``)
+    follows the old capital barony into whichever county holds it now, a kept one included (added beside its own,
+    not when it already carries the key); with the barony gone it is dropped and named. ``council_tasks`` is never
+    copied. Returns the gamestate and one report line per removed county, plus the flat modifiers copied to more
+    than one county (each counts once per county until it expires)."""
+    from .. import gamestate as gs
+    cm, record = _county_record_spans(g)
+    texts, lines, flat_many = {}, [], []
+    for key, d in sorted(removed.items()):
+        rec = d["record"]
+        mods = [m.group(0) for m in re.finditer(rb"timed_modifier=\{[^{}]*\}", rec)]
+        name = lambda m: re.search(rb'modifier="?(\w+)"?', m).group(1).decode()           # noqa: E731
+        expiry = lambda m: (re.search(rb"expiration_date=([\d.]+)", m) or re.search(rb"()", m)).group(1).decode()  # noqa
+        land = [m for m in mods if name(m) not in tied]
+        for c in d["new"]:
+            texts[c] = _record_text(c, rec, land)
+        vals = {f: v.group(1).decode() for f in _COUNTY_FIELDS
+                if (v := re.search(rb"\n\t*" + f.encode() + rb"=([^\n]*)", rec))}
+        said = ", ".join(f"{f.replace('_', ' ')} {v}" for f, v in vals.items())
+        line = f"{key}: {', '.join(d['new']) or 'no successor new to the save'} took {said or 'no record'}"
+        if land and d["new"]:
+            line += f"; modifiers copied: {', '.join(name(m) for m in land)}"
+            n = len(d["new"])
+            flat_many += [f"{name(m)} ({kinds.get(name(m))}): {n} counties from {key}, until {expiry(m)}"
+                          for m in land if n > 1 and kinds.get(name(m)) in ("flat", "both")]
+        for m in (m for m in mods if name(m) in tied):
+            to = d.get("capital_in")
+            if to is None:
+                line += f"; {name(m)} (a task's, to {expiry(m)}) dropped: its capital {d.get('capital')} is gone"
+            elif to in d["new"]:
+                texts[to] = _record_text(to, rec, land + [m])
+                line += f"; {name(m)} (a task's) to {to}, which holds its capital {d.get('capital')}"
+            else:
+                own = texts.get(to)
+                cur = own.encode() if own is not None else None
+                if cur is None:
+                    sp = record(to)
+                    cur = g[sp[0]:sp[2] + 1] if sp is not None else None
+                if cur is None:
+                    line += f"; {name(m)} (a task's, to {expiry(m)}) dropped: {to} has no record"
+                elif re.search(rb'modifier="?' + re.escape(name(m).encode()) + rb'"?\s', cur):
+                    line += f"; {name(m)} (a task's) not added to {to}: it already carries it"
+                else:
+                    # where a game-written save puts timed modifiers: after the last one, else after the development
+                    # fields, else first; the record's own lines are kept as they are
+                    at = max((x.end() for x in re.finditer(rb"timed_modifier=\{[^{}]*\}\n", cur)), default=None)
+                    if at is None:
+                        dv = list(re.finditer(rb"\n\t*(?:development|development_progress|prosperity|"
+                                              rb"prosperity_progress)=[^\n]*\n", cur))
+                        at = dv[-1].end() if dv else cur.index(b"{") + 2
+                    body = cur[:at] + b"\t\t\t" + m.strip() + b"\n" + cur[at:]
+                    body = b"\t\t" + body.lstrip()                 # written at the save's own indentation
+                    texts[to] = body.decode() if body.endswith(b"\n") else body.decode() + "\n"
+                    line += f"; {name(m)} (a task's) added to {to}, which holds its capital {d.get('capital')}"
+        for c in d.get("kept", []):
+            line += f"; {c} keeps its own record"
+        lines.append(line)
+    ep = gs.EditPass()
+    for e in _put_records(g, cm, record, texts, "record from the removed county its land was"):
+        ep.add(e)
+    return (ep.apply(g) if ep.edits else g), lines + [f"flat modifier copied to more than one county: {x}"
+                                                       for x in flat_many]
 
 
 def r50_new_duchies(save: CK3Save, ctx, rule):
@@ -399,6 +525,22 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
     ep.apply_to(save)
     if rows:                                         # kind (b): each carved county starts from its parent's record,
         save.set_gamestate(carved_title_dates(carved_county_records(save.gamestate, rows), rows))   # dated today
+    # E39: a county 1.21 removed hands its record to its successors new to the save that are in the output now (R54
+    # kept the records before it removed them); lint compares each successor with its predecessor afterwards
+    split_lines = []
+    removed = ctx.state.get("removed_county_records") or {}
+    if removed:
+        out_keys = {k.decode() for k in TR.keyed(save.gamestate, TITLES)}
+        present = {k: dict(d, new=[c for c in d["new"] if c in out_keys]) for k, d in removed.items()}
+        tied, kinds = county_modifier_kinds(ctx.game_dir)
+        g2, split_lines = split_county_records(save.gamestate, present, tied, kinds)
+        save.set_gamestate(g2)
+        split_lines += [f"{c}: not in the output, so the game creates it at its load (from {k})"
+                        for k, d in removed.items() for c in d["new"] if c not in out_keys]
+        ctx.state["successor_levels"] = {
+            c: (k, {f: v.group(1).decode() for f in ("development", "county_fertility")
+                    if (v := re.search(rb"\n\t*" + f.encode() + rb"=([\d.]+)", d["record"]))})
+            for k, d in present.items() for c in d["new"]}
     rep = t.report.as_dict()
     # B2: every barony R50's edit pass moves to another county, named (the S5 design's unit 6.1: R50 reports what it
     # does; it does not do less). Read from the one list of title moves (X2) the edit pass itself follows
@@ -428,6 +570,7 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
                               "reparent_left": rep["reparent_left"],      # B3: the land check reads it, as R17's
                               "counties_redrawn": rep["counties_redrawn"],  # B4
                               "carved_counties": sorted(carved_lines),     # E33 kind (b)
+                              "removed_counties": split_lines,             # E39
                               "inserted": rep["inserted"]})
 
 

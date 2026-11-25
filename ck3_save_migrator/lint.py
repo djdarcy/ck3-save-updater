@@ -628,6 +628,37 @@ def check_county_records_unique(g: bytes, rep: LintReport) -> None:
             note="a county key appears more than once in county_manager/counties; a new game has none")
 
 
+def check_successor_levels(g: bytes, rep: LintReport, predecessors: dict | None) -> None:
+    """E39: a county 1.21 removed hands its levels to its successors new to the save; name a successor whose
+    development or county_fertility is below its predecessor's. ``predecessors``: {successor: (removed county,
+    {field: value})}, from the update's dead-title rule; None outside an update (a new game: not applicable)."""
+    if not predecessors:
+        return
+    try:
+        cm = gs.locate(g, "county_manager/counties")
+    except gs.GamestateError:
+        return
+    body = g[cm.open:cm.close]
+    bad = []
+    for c, (old, vals) in sorted(predecessors.items()):
+        m = re.search(rb"\n\t*" + re.escape(c.encode()) + rb"=\{", body)
+        rec = b""
+        if m:
+            s = cm.open + m.end() - 1
+            rec = g[s + 1:gs.match_brace(g, s)]
+        low = []
+        for f in ("development", "county_fertility"):
+            if f not in vals:
+                continue
+            v = re.search(rb"\n\t*" + f.encode() + rb"=([\d.]+)", rec)
+            if (float(v.group(1)) if v else 0.0) < float(vals[f]):
+                low.append(f"{f.replace('_', ' ')} {v.group(1).decode() if v else 'none'} (its {vals[f]})")
+        if low:
+            bad.append(f"{c}: {', '.join(low)}, below {old}")
+    rep.add("successor below the county it replaced", "warn", bad,
+            note="a county 1.21 removed should hand its levels to its successors new to the save")
+
+
 def check_units_passable(g: bytes, rep: LintReport, game_dir: Path, idx: SectionIndex | None = None) -> None:
     """Nothing in the save lives on, or is aimed at, a province the target map makes impassable: a map unit, a
     holding with a type or soldier pools, a soldier pool raised there, a siege, a council task's target. 1.20 writes
@@ -1645,7 +1676,8 @@ def check_keys(g: bytes, rep: LintReport, words: set[bytes], sources: list[str])
 
 def lint_gamestate(g: bytes, *, game_dir: Path | None = None, reference: bytes | None = None,
                    mod_dirs: list[Path] | None = None, keys: bool = True,
-                   known: GameData | tuple[set[bytes], list[str]] | None = None, fields: bool = True) -> LintReport:
+                   known: GameData | tuple[set[bytes], list[str]] | None = None, fields: bool = True,
+                   predecessors: dict | None = None) -> LintReport:
     """All checks on one gamestate. ``known`` reuses a load_game_data() result (a run with two outputs builds
     it once; a (words, sources) pair is accepted too); otherwise it is built from game_dir, reference and
     mod_dirs. ``keys=False`` skips the game-data checks (key names and the reject families). ``fields=False`` skips
@@ -1672,6 +1704,7 @@ def lint_gamestate(g: bytes, *, game_dir: Path | None = None, reference: bytes |
         check_units_passable(g, rep, game_dir, idx)
         check_capital_holders(g, rep, game_dir)
     check_county_records_unique(g, rep)
+    check_successor_levels(g, rep, predecessors)
     check_registries(g, rep, idx)
     check_references(g, rep, idx)
     if keys:

@@ -4,6 +4,12 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.114] - 2026-11-25
+
+### Fixed
+- When 1.21 splits one of your counties into several, the new counties now keep what you built there. Each one takes the old county's development, control, culture, faith and fertility. It also takes the old county's timed modifiers, with their expiry dates. Before, they started from a new game's values; on the founding campaign c_tivoli's development of 27 became 8 to 10 in its three successors. A modifier from a councillor's task goes only to the county that now holds the old capital barony. If that barony is gone, the report names the dropped modifier.
+- Lint names a county whose development or fertility is below that of the county it replaced.
+
 ## [0.6.113] - 2026-11-25
 
 ### Added
@@ -1603,7 +1609,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.113...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.114...HEAD
+[0.6.114]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.113...v0.6.114
 [0.6.113]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.112...v0.6.113
 [0.6.112]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.111...v0.6.112
 [0.6.111]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.110...v0.6.111

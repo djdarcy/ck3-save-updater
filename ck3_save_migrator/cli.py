@@ -856,7 +856,7 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
             sp.update("checking the output (lint)")
             t = time.perf_counter()
             rep = lint_gamestate(s.gamestate, known=known, reference=ref_gamestate[0] if transplanted else None,
-                                 game_dir=ctx.game_dir)
+                                 game_dir=ctx.game_dir, predecessors=ctx.state.get("successor_levels"))
             say(EXTRA, f"  {'':3} {'lint: the checks':22} {time.perf_counter() - t:6.1f}s", "timing", err=True)
         lint_errors += rep.errors
         return rep
