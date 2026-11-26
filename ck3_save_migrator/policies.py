@@ -44,4 +44,7 @@ POLICIES = (
            "when he held the old duchy and all its counties in your realm (B1); a county a fresh game puts in another "
            "duchy your save has moves there too (B4)",
            "--auto duchies=fix|leave (both poles leave them)"),
+    Policy("lost-land", "R55", "land your realm held in your last 1.20 save that someone outside it holds after the "
+           "repairs", "a question", "accommodating: a pressed claim on its county, written on both sides of the claim",
+           "--auto lost_land=strict|accommodating (mygame: accommodating, newgame: strict)"),
 )

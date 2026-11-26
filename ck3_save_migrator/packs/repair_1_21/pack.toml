@@ -9,7 +9,8 @@ title = "Repairs on a save the game already converted to 1.21 (phase two)"
 # (goal 2026-11-19__22-43-27, S1)
 # R51 (people's cultures, reference only) touches only characters; it runs after the title and culture repairs
 # (E10, goal 2026-11-21__15-06-39)
-order = ["R35", "R36", "R37", "R38", "R39", "R40", "R47", "R44", "R45", "R46", "R42", "R51", "R52"]
+# R55 (lost land, witness) runs last: it reports or claims only what every repair before it could not give back
+order = ["R35", "R36", "R37", "R38", "R39", "R40", "R47", "R44", "R45", "R46", "R42", "R51", "R52", "R55"]
 
 [applies]
 save = ">=1.21, <1.22"

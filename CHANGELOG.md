@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.126] - 2026-11-26
+
+### Added
+- When repairing a save the game already converted to 1.21 (with `--witness`, your last 1.20 save), the update now checks for land your realm held before and someone outside your realm holds after every other repair. It lists each such title and asks what to do. By default you get a pressed claim on its county, so you can take it back by war. Answer `--auto lost_land=strict` to have it only reported. Without a witness it says that nothing was checked. On the founding campaign the repairs give everything back, so there is nothing to claim.
+
 ## [0.6.125] - 2026-11-26
 
 ### Added
@@ -1655,7 +1660,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.125...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.126...HEAD
+[0.6.126]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.125...v0.6.126
 [0.6.125]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.124...v0.6.125
 [0.6.124]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.123...v0.6.124
 [0.6.121]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.120...v0.6.121

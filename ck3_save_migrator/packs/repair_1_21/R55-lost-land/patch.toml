@@ -1,0 +1,15 @@
+format = 1
+id = "R55"
+name = "lost-land"
+title = "land your realm held in your last 1.20 save that someone outside it holds after the repairs: reported, or a pressed claim on its county (the lost_land question)"
+since = "1.21<=v<1.22"
+default = true
+requires = []
+needs = ["witness"]
+tested = { origin = ["1.21.0"], target = ["1.21.0"] }
+script = "ck3_save_migrator.rules.repair_1_21:r55_lost_land"
+
+# The B5 design's generic form (addenda H and J): it runs last in the pack, so it sees only the land the repairs could
+# not give back. djdarcy (2026-11-23, in the director's session) asked for it to be built with the pressed claim as
+# the default and a way to turn it off that belongs to the rule: --auto lost_land=s reports only. The words are
+# addendum J's drafts, awaiting his eye (Q261124-10).

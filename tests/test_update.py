@@ -484,7 +484,8 @@ def test_phase_two_runs_only_with_a_witness(tmp_path, saves):
         "R46": "needs --witness (your last save from before 1.21; phase two)",   # resource districts: the witness's
         "R42": "needs --witness (your last save from before 1.21; phase two)",   # the regular districts: the witness's
         "R51": "needs a reference save, and there is none",    # people's cultures: read in a reference (E10)
-        "R52": "needs a reference save, and there is none"}    # a county with none: the reference's culture (E10)
+        "R52": "needs a reference save, and there is none",    # a county with none: the reference's culture (E10)
+        "R55": "needs --witness (your last save from before 1.21; phase two)"}   # lost land: against the witness
     w = ref_save(saves, "Old.ck3", version=b"1.20.1.2")
     steps = {x.id: x for x in PL.plan_update(s, game_dir=g, witness=str(w)).steps if x.pack == "repair_1_21"}
     assert steps["R35"].will_run                                         # the wonders need only the witness
@@ -759,7 +760,7 @@ def test_auto_is_checked_before_the_plan_and_the_run_never_prompts_under_dry_run
     from ck3_save_migrator import choices as CH
     s, g = old_save(saves), game(tmp_path)
     code, out, err = run(capsys, "update", str(s), "--game-dir", str(g), "--auto", "pastures=k", "--no-lint")
-    assert code != 0 and "the questions are: duchies, resources" in err
+    assert code != 0 and "the questions are: duchies, lost_land, resources" in err
     made = []
     real = CH.Asker
     monkeypatch.setattr(CH, "Asker", lambda **kw: made.append(kw) or real(**kw))
@@ -769,4 +770,4 @@ def test_auto_is_checked_before_the_plan_and_the_run_never_prompts_under_dry_run
         run(capsys, "update", str(s), "--game-dir", str(g), "--no-lint", "--custom-faith-as", "faith",
             "--auto", "all=newgame", *flags)
         assert made and all(kw["interactive"] is False for kw in made) and \
-            made[0]["auto"] == {"resources": "k", "duchies": "l"}
+            made[0]["auto"] == {"resources": "k", "duchies": "l", "lost_land": "s"}

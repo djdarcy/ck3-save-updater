@@ -278,3 +278,66 @@ def r36_roads(save: CK3Save, ctx, rule):
     if why:
         return rule.result(extra={"skipped": why})
     return r34_roads(save, ctx, rule)
+
+
+def r55_lost_land(save: CK3Save, ctx, rule):
+    """Land the player's realm held in the earlier save (the witness) that someone outside it holds after the repairs
+    (the B5 design, addenda H and J; djdarcy 2026-11-23, 19:32 and 20:47 in the director's session: build the generic
+    check; the pressed claim as the default; a way to turn it off that belongs to the rule). Runs last in the pack,
+    so it sees only what the repairs could not give back.
+
+    The ``lost_land`` question: strict reports each title; accommodating (the default) gives the player a pressed
+    claim on each one's county (a barony's county from the game's title files), on both sides of the claim. The
+    words are addendum J's drafts and await djdarcy's eye (Q261124-10)."""
+    from ..carry_1_21 import barony_counties
+    from ..choices import Asker
+    from ..land import Land, land_lost
+    from ..lost_land import pressed_claims
+    if ctx.witness is None:
+        return rule.result(extra={"skipped": "Cannot tell whether your realm lost land: no save of this date from "
+                                             "before the update was given (--witness). Nothing was checked and "
+                                             "nothing was written."})
+    why = _same_date(save, ctx)
+    if why:
+        return rule.result(extra={"skipped": why})
+    before, after = Land(_witness(ctx).gamestate), Land(save.gamestate)
+    lost = land_lost(before, after)
+    if not lost or after.player is None:
+        return rule.result(extra={"lost_land": []})
+    counties = barony_counties(ctx.game_dir) if ctx.game_dir is not None else {}
+
+    def county_of(key: str) -> str:
+        return counties.get(key, key) if key.startswith("b_") else key
+    header = [f"{r['title']}{' (county ' + county_of(r['title']) + ')' if r['title'].startswith('b_') else ''}: held "
+              f"by {r['held by']}, in your realm, in your earlier save; now held by {r['now held by']}, outside your "
+              f"realm." for r in lost]
+    shown = "\n".join(header[:10]) + (f"\n... and {len(header) - 10} more" if len(header) > 10 else "")
+    asker = ctx.state.get("asker") or Asker()
+    answer = asker.ask("lost_land", f"{len(lost)} title(s)", header=shown)
+    why_auto = " (answered by --auto lost_land=" + answer + ")" if "lost_land" in getattr(asker, "auto", {}) else ""
+    lines = []
+    if answer != "a":
+        lines = [f"{r['title']} is held outside your realm (by {r['now held by']}; in your earlier save by "
+                 f"{r['held by']}). Reported only.{why_auto}" for r in lost]
+        return rule.result(matched=len(lost), extra={"lost_land": lines, "answer": "strict"})
+    want = {}
+    for r in lost:
+        c = county_of(r["title"])
+        t = after.by_key.get(c.encode())
+        if t is not None:
+            want.setdefault(int(t), c)
+    res = pressed_claims(save.gamestate, int(after.player), sorted(want))
+    if res.added:
+        save.set_gamestate(res.gamestate)
+    for r in lost:
+        c = county_of(r["title"])
+        t = after.by_key.get(c.encode())
+        tid = int(t) if t is not None else None
+        head = f"{r['title']} is held outside your realm (by {r['now held by']}; in your earlier save by {r['held by']})."
+        if tid in res.already:
+            lines.append(f"{head} You already hold a claim on {c}; nothing added.{why_auto}")
+        elif tid in res.added:
+            lines.append(f"{head} You now have a pressed claim on {c}.{why_auto}")
+        else:
+            lines.append(f"{head} No claim written: {dict(res.not_written).get(tid, c + ' not found')}.{why_auto}")
+    return rule.result(matched=len(lost), edited=len(res.added), extra={"lost_land": lines, "answer": "accommodating"})

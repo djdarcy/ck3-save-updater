@@ -51,6 +51,12 @@ KINDS = {
     "duchies": Kind("duchies", {"f": "fix", "l": "leave"}, default="f", mygame="l", newgame="l",
                     question="Counties sit in their old duchy while a duchy the current game added has none of them, "
                              "so it has no market. Move them into it, as a fresh game has them, or leave them?"),
+    # the lost-land unit (the B5 design, addendum J; djdarcy 2026-11-23: the pressed claim as the default, and a way
+    # to turn it off that belongs to the rule). Strict reports only; accommodating gives a pressed claim on each
+    # county. The wording awaits djdarcy's eye (Q261124-10)
+    "lost_land": Kind("lost_land", {"s": "strict", "a": "accommodating"}, default="a", mygame="a", newgame="s",
+                      question="After the update, some land your realm held is held outside it (listed above). What "
+                               "should the update do about it?"),
 }
 
 
