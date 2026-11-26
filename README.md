@@ -8,7 +8,7 @@
 [![Release Date](https://img.shields.io/github/release-date/djdarcy/ck3-save-updater?color=green)](https://github.com/djdarcy/ck3-save-updater/releases)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/ck3-save-updater?period=total&units=international_system&left_color=black&right_color=green&left_text=downloads)](https://pypistats.org/packages/ck3-save-updater)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg)](LICENSE)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg)](LICENSE.md)
 [![Installs](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/djdarcy/a5a1c9f7d7d4790b6c16cf492646e3b3/raw/installs.json)](https://djdarcy.github.io/ck3-save-updater/stats/#installs)
 [![GitHub Discussions](https://img.shields.io/github/discussions/djdarcy/ck3-save-updater)](https://github.com/djdarcy/ck3-save-updater/discussions)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](docs/platform-support.md)
@@ -259,4 +259,4 @@ Like the project?
 
 ck3-save-updater, Copyright (C) 2026 Dustin Darcy
 
-You may use, change and share ck3-save-updater for any non-commercial purpose, under the PolyForm Noncommercial License 1.0.0 -- see [LICENSE](LICENSE). If you publish a changed version, the project may use your changes, as [GRANT-BACK.md](GRANT-BACK.md) says.
+You may use, change and share ck3-save-updater for any non-commercial purpose, under the PolyForm Noncommercial License 1.0.0 -- see [LICENSE.md](LICENSE.md). If you publish a changed version, the project may use your changes, as [GRANT-BACK.md](GRANT-BACK.md) says.

@@ -80,7 +80,7 @@ def test_the_built_wheel_ships_exactly_the_game_data_files(tmp_path):
     src = tmp_path / "src"
     shutil.copytree(ROOT / "ck3_save_migrator", src / "ck3_save_migrator",
                     ignore=shutil.ignore_patterns("__pycache__"))
-    for f in ("pyproject.toml", "README.md", "LICENSE"):
+    for f in ("pyproject.toml", "README.md", "LICENSE.md", "GRANT-BACK.md"):   # pyproject's license-files
         if (ROOT / f).is_file():
             shutil.copy2(ROOT / f, src / f)
     r = subprocess.run([sys.executable, "-m", "pip", "wheel", str(src), "--no-deps", "--no-build-isolation",

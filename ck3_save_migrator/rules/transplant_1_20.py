@@ -94,6 +94,8 @@ def r14_new_titles(save: CK3Save, ctx, rule):
         return _skip(rule, why)
     t = transplant_of(save, ctx)
     t.r15_kept = ctx.state.get("r15_kept", [])        # held titles R15 removed: their successors go to the holder
+    t.settle_maps = ctx.state.get("settle_maps")      # R15's old and new maps: the settlement rule's arenas (unit 4)
+    t.settle_before = ctx.state.get("settle_before")  # the save before R15's removals: the arenas' "before"
     save_keys = set(T.keyed(save.gamestate, TITLES))
     ref_keys = t.title_keys()
     new = {i for i, k in ref_keys.items() if k.encode() not in save_keys and not k.startswith("x_")}
@@ -268,6 +270,13 @@ def r15_dead_titles(save: CK3Save, ctx, rule):
         return _skip(rule, old_label)
     _, conversion = defined_title_keys(ctx.game_dir)
     maps = D.classify(save.gamestate, old_lt, ctx.game_dir / "common" / "landed_titles", set(conversion))
+    # the same two maps for the settlement rule (unit 4): the transplant's settling reads its arenas by land from them,
+    # so the old map is the one chosen here (--old-game-dir, else the built-in table), never a second choice
+    ctx.state["settle_maps"] = (old_lt, ctx.game_dir / "common" / "landed_titles")
+    # and the save as it is before this rule removes anything: the arenas' "before" (addendum H: always the path's own
+    # earlier save). Built from the transplant's copy instead, after these removals, c_yuanzhou and c_jizhou_3 had no
+    # participants left and got no arena (the route, 2026-11-26 03:5x)
+    ctx.state["settle_before"] = save.gamestate
     # djdarcy 2026-10-27 (~06:30): "any titles that were in play that are still existent in the game that were
     # present in our original game should be upgraded if possible so the correct holder still has their title."
     # A held title R15 removes because 1.20 split or redrew its land: its successors go to the campaign holder

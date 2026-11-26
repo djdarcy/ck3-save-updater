@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Migrate old Crusader Kings III saves forward to the current game version: inspect, patch, and revive .ck3 save files"
 readme = "README.md"
 license = "PolyForm-Noncommercial-1.0.0 AND LicenseRef-ck3-save-updater-grant-back"
-license-files = ["LICENSE", "GRANT-BACK.md"]
+license-files = ["LICENSE.md", "GRANT-BACK.md"]
 requires-python = ">=3.11"
 authors = [
     {name = "Dustin Darcy", email = "6962246+djdarcy@users.noreply.github.com"},

@@ -24,7 +24,7 @@ AI-assisted contributions are welcome. The bar is the same for everyone, and so 
 
 ### Your change's licence
 
-A pull request is offered under the same terms as the project. That is the PolyForm Noncommercial License 1.0.0 in [LICENSE](LICENSE), together with the grant-back in [GRANT-BACK.md](GRANT-BACK.md). By opening one, you agree that the project may use your change for any purpose, including commercial ones.
+A pull request is offered under the same terms as the project. That is the PolyForm Noncommercial License 1.0.0 in [LICENSE.md](LICENSE.md), together with the grant-back in [GRANT-BACK.md](GRANT-BACK.md). By opening one, you agree that the project may use your change for any purpose, including commercial ones.
 
 ### Explain it in your own words
 

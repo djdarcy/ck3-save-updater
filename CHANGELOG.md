@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.128] - 2026-11-26
+
+### Fixed
+- When the new map makes a county whose capital barony one of your campaign's barons holds, and another lord wins that county, the baron no longer ends up landless at the lord's court. He becomes the county's count instead, as that lord's vassal, or as the vassal of the nearest ruler above him who outranks a count, and he keeps his vassal contract. On the founding campaign this keeps 25 barons landed who used to lose everything; six more cases, where a swap of baronies inside the county is the answer, come in a later release.
+
+### Changed
+- The licence file is now `LICENSE.md`, so GitHub shows its headings and section links. Its text is unchanged.
+
 ## [0.6.127] - 2026-11-26
 
 ### Changed
@@ -1675,7 +1683,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.127...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.128...HEAD
+[0.6.128]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.127...v0.6.128
 [0.6.127]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.126...v0.6.127
 [0.6.126]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.125...v0.6.126
 [0.6.125]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.124...v0.6.125

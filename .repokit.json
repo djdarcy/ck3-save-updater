@@ -17,7 +17,7 @@
   "private_branch": null,
   "private_mode": "nested",
   "repokit_common": true,
-  "license": "file=LICENSE",
+  "license": "file=LICENSE.md",
   "extras": [
     "funding",
     "dependabot",
