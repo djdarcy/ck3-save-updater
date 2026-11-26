@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.129] - 2026-11-26
+
+### Fixed
+- The last six of those barons are kept landed too. Where the lord who wins such a county is himself only a count, he and the baron swap: the lord takes the capital, and the baron takes another barony the lord holds in the same county. The baron stays the lord's vassal.
+
 ## [0.6.128] - 2026-11-26
 
 ### Fixed
@@ -1683,7 +1688,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.128...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.129...HEAD
+[0.6.129]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.128...v0.6.129
 [0.6.128]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.127...v0.6.128
 [0.6.127]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.126...v0.6.127
 [0.6.126]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.125...v0.6.126

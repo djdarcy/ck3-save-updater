@@ -2,7 +2,7 @@
 the new count's court" (E45: the route's 31 dropped contracts), but only where the rule and the plan agree on the
 contest and on the capital. The wiring is checked on the route (the pair, the land check); this pins the decision."""
 from ck3_save_migrator.settlement import Allocation
-from ck3_save_migrator.transplant import capital_baron_ladder
+from ck3_save_migrator.transplant import capital_baron_ladder, capital_baron_swap
 
 TITLE = {10: 500, 20: 600}                   # character -> his primary title
 primary = TITLE.get
@@ -28,3 +28,29 @@ def test_a_disagreement_on_the_contest_the_capital_or_the_liege_is_named_and_cha
 def test_other_steps_are_not_this_consumers():
     for step in ("a", "one", "won", "refusal", "newcomer", "c barred"):
         assert capital_baron_ladder(alloc(step), 10, 7, primary) == (None, None)
+
+
+HELD = {"b_other": 10, "b_far": 11}          # barony key -> holder in the save
+held_by = HELD.get
+
+
+def swap(winner=10, exchanges=((7, "b_cap", "b_other"),)):
+    return Allocation(arena="c_x", holder=winner, winner=winner, step="a", exchanges=list(exchanges))
+
+
+def test_the_swap_gives_the_baron_the_barony_the_rule_offers_when_the_winner_holds_it():
+    assert capital_baron_swap(swap(), 10, 7, "b_cap", held_by) == ("b_other", None)
+
+
+def test_a_swap_the_plan_cannot_carry_out_is_named_and_changes_nothing():
+    for a, baron, cap in ((swap(winner=11), 7, "b_cap"),                          # another winner than the plan's count
+                          (swap(exchanges=((8, "b_cap", "b_other"),)), 7, "b_cap"),   # the exchange is someone else's
+                          (swap(exchanges=((7, "b_elsewhere", "b_other"),)), 7, "b_cap"),   # not this capital
+                          (swap(exchanges=((7, "b_cap", "b_far"),)), 7, "b_cap")):  # the offered barony is not his
+        got, why = capital_baron_swap(a, 10, baron, cap, held_by)
+        assert got is None and why.startswith("the settlement's (a) not taken")
+
+
+def test_the_swap_is_only_step_a():
+    for step in ("b", "c", "one", "won"):
+        assert capital_baron_swap(alloc(step), 10, 7, "b_cap", held_by) == (None, None)

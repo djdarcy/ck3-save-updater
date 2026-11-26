@@ -379,6 +379,23 @@ def capital_baron_ladder(al, plan_count: int, cap_baron: int, primary) -> tuple[
                   f"and its liege's title {lp} against this plan's count {plan_count} and baron {cap_baron}")
 
 
+def capital_baron_swap(al, plan_count: int, cap_baron: int, cap_key: str, held_by) -> tuple[str | None, str | None]:
+    """Unit 4, consumer (1b): the settlement rule's step (a), a swap inside the county, for the capital's baron the
+    settling plan would leave landless: he gives the capital to the winner and takes a barony the winner holds in the
+    county (the rule picks it: closest, never a capital). Taken only where the rule's winner is the plan's count, its
+    exchange names this baron giving this capital, and the barony he takes is held by the winner in the save
+    (``held_by``: barony key -> holder, or None). Returns (the barony he takes, None) when taken; (None, why) when
+    the rule says (a) and is not taken; (None, None) for any other step."""
+    if al.step != "a":
+        return None, None
+    got = next((g for p, gave, g in al.exchanges if p == cap_baron and gave == cap_key), None)
+    if al.winner == plan_count and got is not None and held_by(got) == plan_count:
+        return got, None
+    return None, (f"the settlement's (a) not taken: its winner {al.winner}, its exchange {al.exchanges} and the "
+                  f"holder of the barony offered against this plan's count {plan_count} and baron {cap_baron} on "
+                  f"{cap_key}")
+
+
 class Transplant:
     """A plan of reference objects to copy into a save, and the one write that carries it out."""
 
@@ -812,7 +829,7 @@ class Transplant:
             if b in settled:                        # 1c-bis: the county came to the campaign
                 c, fate = settled[b]
                 d = settle[c]
-                if fate == "vassal":
+                if fate in ("vassal", "swap"):          # a swapped capital baron stays the new count's vassal
                     new_liege[head[b][1]] = d["new"]
                 elif fate == "count" and (d["branch"].startswith("family") or d.get("settled_by") in ("b", "c")):
                     lt = d["liege_title"]
@@ -978,7 +995,7 @@ class Transplant:
             # (b): the baron becomes count, his liege the winner; (c): count under the nearest ruler above who
             # outranks a count. The winner keeps any barony of his in the county ("liege": his contract stays).
             # The swap (a) is consumer (1b).
-            settled_by, settle_note = None, None
+            settled_by, settle_note, swaps = None, None, {}
             ckey = self.title_keys().get(c, "")
             if capital_save is not None and fates.get(capital_save) == "landless" and arenas and ckey not in arenas:
                 settle_note = "the settlement rule has no arena by land for this county; the capital's baron is left " \
@@ -986,7 +1003,16 @@ class Transplant:
             if capital_save is not None and fates.get(capital_save) == "landless" and ckey in arenas:
                 from . import settlement as SR
                 cap_baron = barons[capital_save]
-                taken, settle_note = capital_baron_ladder(SR.settle(arenas[ckey]), new, cap_baron, primary)
+                al = SR.settle(arenas[ckey])
+                taken, settle_note = capital_baron_ladder(al, new, cap_baron, primary)
+                if al.step == "a":                      # consumer (1b): the swap inside the county
+                    by_key = {v[0]: k for k, v in head.items()}
+                    got, settle_note = capital_baron_swap(
+                        al, new, cap_baron, head[capital_save][0],
+                        lambda key: head[by_key[key]][1] if key in by_key else None)
+                    if got is not None:
+                        fates[capital_save], settled_by = "swap", "a"
+                        swaps[capital_save] = by_key[got]
                 if taken is not None:
                     winner, (new, liege, settled_by) = new, taken
                     branch = (f"the settlement's ({settled_by}): the capital's baron made count under "
@@ -1014,7 +1040,7 @@ class Transplant:
             out[c] = {"new": new, "branch": branch, "liege_title": liege, "x": x, "baronies": fates,
                       "capital": carried_cap, "carried_contracts": sorted(contracts), "x_kept": x_kept,
                       "old_county": next(iter(olds)) if len(olds) == 1 else None,
-                      "settled_by": settled_by, "settle_note": settle_note}
+                      "settled_by": settled_by, "settle_note": settle_note, "swaps": swaps}
         self._ent["_settle"] = out
         return out
 
@@ -2444,6 +2470,20 @@ class Transplant:
                         ep.add(gs.Edit(a, b, b"", "transplant", "1c-bis contract removed"))
                         if lg is not None:
                             ops[lg]["vc_drop"].add(i)
+                elif fate == "swap":
+                    # consumer (1b): the capital goes to the new count, the barony the rule offers goes to the baron;
+                    # his contract stays and follows the county's count (contract_moves)
+                    x_s = d["swaps"][s]
+                    for t, h in ((s, new), (x_s, baron)):
+                        e = stitles[t]
+                        m = re.search(rb"\n\tholder=(\d+)", self.save[e.open:e.close])
+                        if m:
+                            ep.add(gs.Edit(e.open + m.start(1), e.open + m.end(1), str(h).encode(), "transplant",
+                                           "1c-bis swap"))
+                    ops[baron]["dom_drop"].add(s)
+                    ops[new]["dom_add"].append(s)
+                    ops[new]["dom_drop"].add(x_s)
+                    ops[baron]["dom_add"].append(x_s)
                 elif fate == "count" and baron != (head.get(d["old_county"], ("", None, None))[1]):
                     ops[baron]["dom_add"].append(c_out)          # a promoted family baron (already added if new)
                 rep.settled.append({
@@ -2454,6 +2494,8 @@ class Transplant:
                     "settlement": d.get("settled_by") or d.get("settle_note"),
                     "baron's fate": {"count": "holds the county", "vassal": f"keeps the barony, vassal of {new}",
                                      "liege": f"keeps the barony; the county's count, {new}, is his vassal",
+                                     "swap": f"gives the capital to {new} and takes "
+                                             f"{head.get(d['swaps'].get(s), ('?',))[0]} from him, as his vassal",
                                      "landless": f"landless at {new}'s court: capital of the county; no built "
                                                  "barony free in it"}[fate]})
             for r in d["x_kept"]:
