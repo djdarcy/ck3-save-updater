@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.117] - 2026-11-25
+
+### Added
+- Internal, nothing uses it yet: the tool can now list every county a new map re-cuts, and trace each part of it back to the barony and county it was in your earlier save and who held it. The rule for who holds re-cut land reads these. It also finds counties where an earlier update left someone other than the count holding the capital barony.
+
 ## [0.6.116] - 2026-11-25
 
 ### Added
@@ -1619,7 +1624,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.116...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.117...HEAD
+[0.6.117]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.116...v0.6.117
 [0.6.116]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.115...v0.6.116
 [0.6.115]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.114...v0.6.115
 [0.6.114]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.113...v0.6.114

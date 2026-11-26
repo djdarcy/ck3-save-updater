@@ -45,7 +45,8 @@ def test_the_55_real_arenas_come_out_as_the_simulation_settled_them():
         if out.step != exp["step"] or (exp["step"] != "one" and out.holder != exp["holder"]):
             wrong.append(f"{row['path']} {row['id']}: {out.step} holder {out.holder}; expected {exp}")
     assert not wrong, "\n".join(wrong)
-    assert steps["route"] == {"a": 4, "b": 10, "c": 17}
+    # the route on the adapter's arenas (before = the 1.8.1 save): c_civitas_castelli and c_szczecinek are swaps
+    assert steps["route"] == {"a": 6, "b": 10, "c": 15}
     assert steps["1.20"] == {"a": 15, "b": 3, "c": 1, "c barred": 1, "one": 4}
 
 
