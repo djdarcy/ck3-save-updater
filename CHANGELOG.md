@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.118] - 2026-11-26
+
+### Fixed
+- The toolbox's `record` finds every record it is asked for, wherever and however it is written in the save, and says when a record occurs more than once. Before, it could answer "not found" for a record that was there, and showed only one of two records held under the same key. It now also prints how many entries it searched. New: `--county c_name` for a county's own record, `--fields` to show only the fields named, and a title's holder shown with his name.
+
 ## [0.6.117] - 2026-11-25
 
 ### Added
@@ -1624,7 +1629,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.117...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.118...HEAD
+[0.6.118]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.117...v0.6.118
 [0.6.117]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.116...v0.6.117
 [0.6.116]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.115...v0.6.116
 [0.6.115]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.114...v0.6.115

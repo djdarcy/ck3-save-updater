@@ -7,9 +7,17 @@
 The question it answers is "where along the line did this change, and was it already so in the original?": the
 first read of any report that a migrated save looks wrong (2026-11-24, E34: written by hand, six saves, 14 minutes).
 
-For each save it prints where the record was found (a character may be in ``living``, ``dead_unprunable`` or
-``characters/dead_prunable``), then one table: a row per field, a column per save. A row is marked ``*`` when the
-saves do not all agree. A field that is a block is shown one level down (``landed_data.domain``); a long value is
+For each save it prints the homes it searched and how many entries each holds (so a "not found" can be read against
+what was searched), and where the record was found (a character may be in ``living``, ``dead_unprunable`` or
+``characters/dead_prunable``), then one table: a row per field, a column per save. When a record occurs more than once
+in a save (a key held twice in one home is a fault in the save), a WARNING line says so and every occurrence gets its
+own column, ``label#1``, ``label#2``: never only the first or the last. A row is marked ``*`` when the columns do not
+all agree.
+
+How it is tested against a wrong "not found", the worst fault it can have (it is believed): entries are found by the
+grammar (``key={ ... }`` at the home's depth, by counting braces), never by an indentation or a key shape read from
+one entry; the tests hold homes with entries at column 0 and indented side by side, keyed by numbers and by words,
+with a duplicated key, in both the 1.20 and the 1.21 title layout (tests/test_toolbox_record.py). A field that is a block is shown one level down (``landed_data.domain``); a long value is
 cut, with its length and a short tag so two long values that differ still show as different. ``-`` means the save
 has no such field; ``(not found)`` in the heading row means the save has no such record.
 
@@ -21,18 +29,31 @@ import argparse
 import hashlib
 import re
 import sys
+from dataclasses import dataclass, field
 
 from .. import gamestate as gs
 from . import saves as S
 
 CHARACTER_HOMES = ("living", "dead_unprunable", "characters/dead_prunable", "characters/dead_unprunable")
-# an entry's indentation may be none at all: the game writes landed_titles/landed_titles' entries at column 0
-# (2026-11-25: every --title lookup said "(not found)" while this read required a tab)
-_FIRST_ENTRY = re.compile(rb"\n(\t*)\d+=\{")
+_FIRST_NAME = re.compile(rb'\n\t+first_name="([^"]*)"')
 ABSENT = "-"
 
+# How a record is found, and why this way (2026-11-25, three misses in one day, each a "not found" for a record that
+# was there, which is the worst fault this tool can have, because it is believed): a home's entries are read by the
+# grammar, `key={ ... }` at the home's own depth by counting braces (gamestate.iter_entries), never by an indentation
+# or a key shape remembered from the home's first entry. Entries may sit at column 0 or indented in the same home
+# (the carry appends reference rows unindented), be keyed by a number or a word, and a key may occur more than once
+# in one home (a fault in a save, which must be shown, never hidden). Every occurrence is returned.
 
-# ----------------------------------------------------------------------------- finding the record
+
+@dataclass
+class Found:
+    """Where a record was looked for and what was there: every occurrence, and how many entries each home holds,
+    so a "not found" can be read against the size of what was searched."""
+    hits: list = field(default_factory=list)      # (home path, Block), in file order, every occurrence
+    homes: dict = field(default_factory=dict)     # home path -> number of entries it holds (absent home: not listed)
+
+
 def _block(g: bytes, path: str) -> gs.Block | None:
     try:
         return gs.locate(g, path)
@@ -40,57 +61,61 @@ def _block(g: bytes, path: str) -> gs.Block | None:
         return None
 
 
-def entry(g: bytes, home: gs.Block, key: bytes) -> gs.Block | None:
-    """The direct entry ``key={...}`` of ``home``. The indentation is taken from the home's own first entry, never
-    assumed (a save written by another version nests a level deeper), so an id that also appears deeper inside
-    someone else's record is not mistaken for the entry."""
-    first = _FIRST_ENTRY.search(g, home.open, home.close)
-    if not first:
-        return None
-    m = re.compile(rb"\n" + first.group(1) + re.escape(key) + rb"=\{").search(g, home.open, home.close)
-    if not m:
-        return None
-    op = m.end() - 1
-    return gs.Block(key, m.start() + 1 + len(first.group(1)), op, gs.match_brace(g, op))
+def _entries(g: bytes, home: gs.Block) -> list[gs.Block]:
+    return list(gs.iter_entries(g, *home.body))
 
 
-def find_character(g: bytes, cid: str) -> tuple[str, gs.Block] | None:
-    for path in CHARACTER_HOMES:
+def look(g: bytes, paths, match) -> Found:
+    """Every entry of the homes at ``paths`` for which ``match(g, entry)`` holds."""
+    out = Found()
+    for path in paths:
         home = _block(g, path)
-        hit = entry(g, home, cid.encode()) if home else None
-        if hit:
-            return path, hit
-    return None
+        if home is None:
+            continue
+        ents = _entries(g, home)
+        out.homes[path] = len(ents)
+        out.hits += [(path, e) for e in ents if match(g, e)]
+    return out
 
 
-def find_title(g: bytes, key: str) -> tuple[str, gs.Block] | None:
-    """A title by its key (``k_vladimir``) or by its number in the save."""
-    home = _block(g, "landed_titles/landed_titles")
-    if not home:
+def by_key(key: str):
+    k = key.encode()
+    return lambda g, e: e.key == k
+
+
+def by_title_key(key: str):
+    """A title entry whose own `key` field (a direct child, not one deeper) is ``key``."""
+    k = key.encode()
+
+    def match(g, e):
+        if k not in g[e.open:e.close]:                # cheap filter before reading the entry's children
+            return False
+        return any(c.key == b"key" and g[c.value_start:c.value_end].strip(b'"') == k
+                   for c in gs.iter_children(g, *e.body))
+    return match
+
+
+def find_character(g: bytes, cid: str) -> Found:
+    return look(g, CHARACTER_HOMES, by_key(cid))
+
+
+def find_title(g: bytes, key: str) -> Found:
+    """A title by its number in the save, or by its key (``k_vladimir``)."""
+    return look(g, ("landed_titles/landed_titles",), by_key(key) if key.isdigit() else by_title_key(key))
+
+
+def find_by_path(g: bytes, path: str, key: str) -> Found:
+    return look(g, (path,), by_key(key))
+
+
+def name_of(g: bytes, cid: str) -> str | None:
+    """A character's first name, from his first record (``None`` when he has none, or none is named)."""
+    hits = find_character(g, cid).hits if cid.isdigit() else []
+    if not hits:
         return None
-    if key.isdigit():
-        hit = entry(g, home, key.encode())
-        return ("landed_titles/landed_titles", hit) if hit else None
-    # 1.21 writes `type=title_type_x\tkey=c_y` on one line, where 1.20 wrote `key=` alone: gamestate's prefix
-    # reads both layouts (S10, 2026-11-18)
-    m = re.compile(rb"\n\t+" + gs.TITLE_KEY_PREFIX + rb"key=\"?" + re.escape(key.encode()) + rb"\"?\s").search(
-        g, home.open, home.close)
-    if not m:
-        return None
-    # the entry that holds this key line: the last entry opening before it at the home's own indentation
-    first = _FIRST_ENTRY.search(g, home.open, home.close)
-    opens = list(re.compile(rb"\n" + first.group(1) + rb"(\d+)=\{").finditer(g, max(home.open, m.start() - 4000), m.start()))
-    if not opens:
-        return None
-    o = opens[-1]
-    op = o.end() - 1
-    return f"landed_titles/landed_titles/{o.group(1).decode()}", gs.Block(o.group(1), o.start() + 1, op, gs.match_brace(g, op))
-
-
-def find_by_path(g: bytes, path: str, key: str) -> tuple[str, gs.Block] | None:
-    home = _block(g, path)
-    hit = entry(g, home, key.encode()) if home else None
-    return (path, hit) if hit else None
+    blk = hits[0][1]
+    m = _FIRST_NAME.search(g, blk.open, blk.close)
+    return m.group(1).decode("utf-8", "replace") if m else None
 
 
 # ----------------------------------------------------------------------------- the record as fields
@@ -134,7 +159,12 @@ def main(argv: list[str] | None = None) -> int:
     which.add_argument("--char", metavar="ID", help="a character, by its number")
     which.add_argument("--title", metavar="KEY", help="a title, by its key (k_vladimir) or its number")
     which.add_argument("--path", metavar="DATABASE", help="any database, by its path (vassal_contracts/database)")
-    ap.add_argument("--id", help="with --path: the entry's key")
+    which.add_argument("--county", metavar="KEY", help="a county's own record (county_manager/counties), by its "
+                                                        "title key: development, culture, faith, control")
+    ap.add_argument("--id", help="with --path: the entry's key (a number, or a word such as a title key)")
+    ap.add_argument("--fields", metavar="NAME[,...]",
+                    help="only these fields (a block's name takes its parts: --fields landed_data takes "
+                         "landed_data.domain and the rest)")
     ap.add_argument("--changed", action="store_true", help="only the fields that differ")
     ap.add_argument("--width", type=int, default=44, help="cut a value after this many characters (default 44)")
     ap.add_argument("--raw", action="store_true", help="also print the record whole, as each save has it")
@@ -142,6 +172,9 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if a.path and not a.id:
         ap.error("--path needs --id")
+    if a.county:
+        a.path, a.id = "county_manager/counties", a.county
+    wanted = [f.strip() for f in (a.fields or "").split(",") if f.strip()]
 
     try:
         named = S.parse(a.saves, S.read_names(a.saves_file))
@@ -157,14 +190,30 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2
         g = save.gamestate
-        hit = (find_character(g, a.char) if a.char else find_title(g, a.title) if a.title
-               else find_by_path(g, a.path, a.id))
-        print(f"{label}: {path}\n    game {save.version or '?'}, date {save.date or '?'}; "
-              + (f"in {hit[0]}, {hit[1].end - hit[1].start:,} bytes" if hit else "(not found)"))
-        labels.append(label)
-        places.append(hit[0] if hit else "(not found)")
-        tables.append(fields(g, hit[1]) if hit else None)
-        raws.append(g[hit[1].start:hit[1].end].decode("utf-8", "replace") if hit else "")
+        found = (find_character(g, a.char) if a.char else find_title(g, a.title) if a.title
+                 else find_by_path(g, a.path, a.id))
+        searched = ", ".join(f"{p} ({n:,} entries)" for p, n in found.homes.items()) or "no such home in this save"
+        print(f"{label}: {path}\n    game {save.version or '?'}, date {save.date or '?'}; searched {searched}")
+        if not found.hits:
+            print("    (not found)")
+        elif len(found.hits) > 1:
+            print(f"    WARNING: found {len(found.hits)} times; every occurrence is shown, in file order "
+                  f"({label}#1, {label}#2, ...). A key held twice in one home is a fault in the save.")
+        for n, (home, blk) in enumerate(found.hits or [(None, None)], 1):
+            col = label if len(found.hits) <= 1 else f"{label}#{n}"
+            if blk is not None:
+                print(f"    {col}: in {home} at offset {blk.start:,}, {blk.end - blk.start:,} bytes")
+            labels.append(col)
+            places.append(home or "(not found)")
+            table = fields(g, blk) if blk is not None else None
+            if table and a.title and table.get("holder", "").isdigit():
+                who = name_of(g, table["holder"])        # the holder's name beside the number, from this save
+                if who:
+                    table["holder"] = f"{table['holder']} ({who})"
+            if table is not None and wanted:
+                table = {k: v for k, v in table.items() if any(k == w or k.startswith(w + ".") for w in wanted)}
+            tables.append(table)
+            raws.append(g[blk.start:blk.end].decode("utf-8", "replace") if blk is not None else "")
         del save, g                                   # one gamestate in memory at a time (they are 200 MB and more)
     if not any(t is not None for t in tables):
         print(f"\n{what}: not found in any of the {len(labels)} save(s)")
@@ -183,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         rows.append([k, *[shown(v, a.width) for v in vals]])
         marks.append(differs)
-    print(f"\n{what}: {sum(marks)} of {len(names) + 1} row(s) differ across the {len(labels)} save(s)"
+    print(f"\n{what}: {sum(marks)} of {len(names) + 1} row(s) differ across the {len(labels)} column(s)"
           + (" (only those shown)" if a.changed else "") + "\n")
     print(S.table(["field", *labels], rows, marks))
     if a.raw:
