@@ -1,0 +1,4164 @@
+{
+ "arenas": [
+  {
+   "expected": {
+    "holder": 69497,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 69497
+   },
+   "id": "c_amalfi",
+   "parts": [
+    {
+     "holder": 69497,
+     "id": "b_amalfi",
+     "required": true,
+     "under": 64057
+    },
+    {
+     "holder": 118749,
+     "id": "b_avellino",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "118749": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "62431": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 4
+    },
+    "64057": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 62431,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 2
+    },
+    "69497": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 64057,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 67592,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 16819549
+   },
+   "id": "c_bugur",
+   "parts": [
+    {
+     "holder": 67592,
+     "id": "b_bugur",
+     "required": true,
+     "under": 16819549
+    },
+    {
+     "holder": null,
+     "id": "b_manas",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16819549": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "67592": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16819549,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 75802,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 75802
+   },
+   "id": "c_caltagirone",
+   "parts": [
+    {
+     "holder": 75802,
+     "id": "b_caltagirone",
+     "required": true,
+     "under": 16849882
+    },
+    {
+     "holder": 118739,
+     "id": "b_terranova",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "118739": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16826584": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 62431,
+     "nearby": [
+      "b_agricento",
+      "b_caltanisetta"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "16849882": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16826584,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "62431": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [
+      "b_mazara"
+     ],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 4
+    },
+    "75802": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16849882,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16829496,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 16829496
+   },
+   "id": "c_catania",
+   "parts": [
+    {
+     "holder": 16829496,
+     "id": "b_catania",
+     "required": true,
+     "under": 16824497
+    },
+    {
+     "holder": null,
+     "id": "b_lentini",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": 118741,
+     "id": "b_nicosia_sicily",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "118741": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16824497": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16826584,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 2
+    },
+    "16826584": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 62431,
+     "nearby": [
+      "b_agricento",
+      "b_caltanisetta"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "16829496": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16824497,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "62431": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [
+      "b_mazara"
+     ],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 33599179,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 33599179
+   },
+   "id": "c_civitas_castelli",
+   "parts": [
+    {
+     "holder": 33599179,
+     "id": "b_civitas_castelli",
+     "required": true,
+     "under": 108496
+    },
+    {
+     "holder": 57420,
+     "id": "b_gubbio",
+     "required": false,
+     "under": 108496
+    }
+   ],
+   "path": "route",
+   "people": {
+    "108496": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33599179": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 52478,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "52478": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 65171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "57420": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [
+      "b_ascoli_piceno"
+     ],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 3
+    },
+    "65171": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 69359,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 33578109
+   },
+   "id": "c_dondan_oilik",
+   "parts": [
+    {
+     "holder": 69359,
+     "id": "b_dondan_oilik",
+     "required": true,
+     "under": 33578109
+    },
+    {
+     "holder": null,
+     "id": "b_laodamogou",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_mahas",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "33578109": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "69359": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33578109,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 75607,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 75607
+   },
+   "id": "c_gaeta",
+   "parts": [
+    {
+     "holder": 75607,
+     "id": "b_gaeta",
+     "required": true,
+     "under": 33577949
+    },
+    {
+     "holder": 54099,
+     "id": "b_fondi",
+     "required": false,
+     "under": 112663
+    }
+   ],
+   "path": "route",
+   "people": {
+    "112663": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33577949": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 54099,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 2
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "54099": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 3
+    },
+    "75607": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33577949,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 61249,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 50352027
+   },
+   "id": "c_gent",
+   "parts": [
+    {
+     "holder": 61249,
+     "id": "b_gent",
+     "required": true,
+     "under": 50352027
+    },
+    {
+     "holder": null,
+     "id": "b_hulst",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": 114951,
+     "id": "b_aalst",
+     "required": false,
+     "under": 114951
+    },
+    {
+     "holder": null,
+     "id": "b_oudenaarde",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "114951": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50352027": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "61249": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50352027,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 50366468,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 50366468
+   },
+   "id": "c_guastalla",
+   "parts": [
+    {
+     "holder": 50366468,
+     "id": "b_guastalla",
+     "required": true,
+     "under": 50354748
+    },
+    {
+     "holder": null,
+     "id": "b_brescello",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "50354748": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "50366468": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50354748,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 58369,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 50347759
+   },
+   "id": "c_jimsar",
+   "parts": [
+    {
+     "holder": 58369,
+     "id": "b_jimsar",
+     "required": true,
+     "under": 50347759
+    },
+    {
+     "holder": null,
+     "id": "b_yizhi",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16819549": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "50347759": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16819549,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "58369": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50347759,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 59774,
+    "how": "(a) swap b_dongting",
+    "step": "a",
+    "winner": 59774
+   },
+   "id": "c_jiuquan",
+   "parts": [
+    {
+     "holder": 68881,
+     "id": "b_jiuquan",
+     "required": true,
+     "under": 59774
+    },
+    {
+     "holder": 59774,
+     "id": "b_dongting",
+     "required": false,
+     "under": 59774
+    },
+    {
+     "holder": 59774,
+     "id": "b_fulu",
+     "required": false,
+     "under": 59774
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16824900": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [
+      "b_yanzhi",
+      "b_ganjun",
+      "b_heli",
+      "b_qilian"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "59774": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16824900,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "68881": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 59774,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 33570181,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 33570181
+   },
+   "id": "c_jizhou_3",
+   "parts": [
+    {
+     "holder": 33570181,
+     "id": "b_luling",
+     "required": true,
+     "under": 55600
+    },
+    {
+     "holder": 120405,
+     "id": "b_anfu_2",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": 64055,
+     "id": "b_taihe",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_yongxin",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_wanan",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "120405": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16828489": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "33570181": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 55600,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33578931": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33593127,
+     "nearby": [
+      "b_pingxiang",
+      "b_xingan"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "33593127": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "55600": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16828489,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "64055": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33578931,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16826414,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 16826414
+   },
+   "id": "c_joinville",
+   "parts": [
+    {
+     "holder": 16826414,
+     "id": "b_joinville",
+     "required": true,
+     "under": 16813653
+    },
+    {
+     "holder": null,
+     "id": "b_wassy",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_ligny",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16813653": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 65171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "16826414": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16813653,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "65171": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 67140038,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 67140038
+   },
+   "id": "c_kalif",
+   "parts": [
+    {
+     "holder": 67140038,
+     "id": "b_kalif",
+     "required": true,
+     "under": 33608594
+    },
+    {
+     "holder": 16829242,
+     "id": "b_akhsisak",
+     "required": false,
+     "under": 33608594
+    },
+    {
+     "holder": null,
+     "id": "b_subakh",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16829242": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33608594,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33608594": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 65590,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "65590": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [
+      "b_ghujduvan"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "67140038": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33608594,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 33564053,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 33564053
+   },
+   "id": "c_mamadych",
+   "parts": [
+    {
+     "holder": 33564053,
+     "id": "b_mamadych",
+     "required": true,
+     "under": 33568805
+    },
+    {
+     "holder": null,
+     "id": "b_arsk",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16844279": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "33564053": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33568805,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33568805": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 55506,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "55506": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16844279,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16830291,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 16830291
+   },
+   "id": "c_medininkai",
+   "parts": [
+    {
+     "holder": 16830291,
+     "id": "b_medeniken",
+     "required": true,
+     "under": 33579145
+    },
+    {
+     "holder": null,
+     "id": "b_kraziai",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_laukuva",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16829058": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "16830291": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33579145,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33579145": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 52672,
+     "nearby": [
+      "b_telsiai"
+     ],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 2
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "52672": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16829058,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 80543,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 80543
+   },
+   "id": "c_mezotne",
+   "parts": [
+    {
+     "holder": 80543,
+     "id": "b_mitau",
+     "required": true,
+     "under": 50342153
+    },
+    {
+     "holder": null,
+     "id": "b_bauska",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_mezotne",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16829058": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "50342153": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 52672,
+     "nearby": [
+      "b_dobele"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "52672": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16829058,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "80543": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50342153,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 60800,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 50341387
+   },
+   "id": "c_nimes",
+   "parts": [
+    {
+     "holder": 60800,
+     "id": "b_nimes",
+     "required": true,
+     "under": 50341387
+    },
+    {
+     "holder": 119267,
+     "id": "b_beaucaire",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_aiguesmortes",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "119267": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50341387": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 65171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "60800": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50341387,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "65171": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 63094,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 63094
+   },
+   "id": "c_piacenza",
+   "parts": [
+    {
+     "holder": 63094,
+     "id": "b_piacenza",
+     "required": true,
+     "under": 59554
+    },
+    {
+     "holder": null,
+     "id": "b_roncaglia",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16847117": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "59554": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16847117,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "63094": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 59554,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 33586036,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 52478
+   },
+   "id": "c_rimini",
+   "parts": [
+    {
+     "holder": 33586036,
+     "id": "b_rimini",
+     "required": true,
+     "under": 52478
+    },
+    {
+     "holder": null,
+     "id": "b_pesaro",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_senigallia",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "33586036": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 52478,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "52478": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 65171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "65171": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16817123,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 16817123
+   },
+   "id": "c_savona",
+   "parts": [
+    {
+     "holder": 16817123,
+     "id": "b_savona",
+     "required": true,
+     "under": 67126799
+    },
+    {
+     "holder": 66917,
+     "id": "b_ventimiglia",
+     "required": false,
+     "under": 67126799
+    },
+    {
+     "holder": 112470,
+     "id": "b_albenga",
+     "required": false,
+     "under": 112470
+    }
+   ],
+   "path": "route",
+   "people": {
+    "112470": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16817123": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 67126799,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33580778": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 65171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 3
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "65171": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "66917": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 67126799,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "67126799": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33580778,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 48239,
+    "how": "(a) swap b_parchim",
+    "step": "a",
+    "winner": 48239
+   },
+   "id": "c_schwerin",
+   "parts": [
+    {
+     "holder": 16825117,
+     "id": "b_schwerin",
+     "required": true,
+     "under": 48239
+    },
+    {
+     "holder": null,
+     "id": "b_wittenburg",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": 48239,
+     "id": "b_parchim",
+     "required": false,
+     "under": 48239
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16825117": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 48239,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16829058": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "33573351": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16829058,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "48239": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33573351,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 33594824,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 56506
+   },
+   "id": "c_stralsund",
+   "parts": [
+    {
+     "holder": 33594824,
+     "id": "b_stralsund",
+     "required": true,
+     "under": 56506
+    },
+    {
+     "holder": null,
+     "id": "b_barth",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_griefswald",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "33594824": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 56506,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50380718": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "56506": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50380718,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 3
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16828812,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 16828812
+   },
+   "id": "c_szczecinek",
+   "parts": [
+    {
+     "holder": 16828812,
+     "id": "b_szczecinek",
+     "required": true,
+     "under": 117352
+    },
+    {
+     "holder": 68471,
+     "id": "b_dramberg",
+     "required": false,
+     "under": 117352
+    },
+    {
+     "holder": 64037,
+     "id": "b_belgard",
+     "required": false,
+     "under": 117352
+    }
+   ],
+   "path": "route",
+   "people": {
+    "117352": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16828812": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33592392,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33592392": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "64037": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 68471,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "68471": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33592392,
+     "nearby": [
+      "b_cammin"
+     ],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 2
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 50358434,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 33585306
+   },
+   "id": "c_taranto",
+   "parts": [
+    {
+     "holder": 50358434,
+     "id": "b_taranto",
+     "required": true,
+     "under": 33585306
+    },
+    {
+     "holder": 51648,
+     "id": "b_matera",
+     "required": false,
+     "under": 33585306
+    }
+   ],
+   "path": "route",
+   "people": {
+    "33585306": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 62431,
+     "nearby": [
+      "b_gallipoli"
+     ],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 3
+    },
+    "50358434": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33585306,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "51648": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "62431": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 62431,
+    "how": "(a) swap b_mazara",
+    "step": "a",
+    "winner": 62431
+   },
+   "id": "c_trapani",
+   "parts": [
+    {
+     "holder": 16833894,
+     "id": "b_trapani",
+     "required": true,
+     "under": 62431
+    },
+    {
+     "holder": 118740,
+     "id": "b_alcamo",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_partanna",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": 62431,
+     "id": "b_mazara",
+     "required": false,
+     "under": 62431
+    }
+   ],
+   "path": "route",
+   "people": {
+    "118740": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16833894": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 62431,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "62431": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 33588671,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 33588671
+   },
+   "id": "c_uzgend",
+   "parts": [
+    {
+     "holder": 33588671,
+     "id": "b_uzgend",
+     "required": true,
+     "under": 54601
+    },
+    {
+     "holder": 33566719,
+     "id": "b_osh",
+     "required": false,
+     "under": 54601
+    },
+    {
+     "holder": null,
+     "id": "b_naqad",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_miyan-rudan",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "16832146": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 65590,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "33566719": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 54601,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33588671": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 54601,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "54601": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16832146,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "65590": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16834637,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 16834637
+   },
+   "id": "c_verden",
+   "parts": [
+    {
+     "holder": 16834637,
+     "id": "b_verden",
+     "required": true,
+     "under": 50367107
+    },
+    {
+     "holder": null,
+     "id": "b_zeven",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": 118442,
+     "id": "b_lesum",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "118442": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16826662": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "16834637": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50367107,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50367107": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16826662,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 33596804,
+    "how": "(a) swap b_diekirch",
+    "step": "a",
+    "winner": 33596804
+   },
+   "id": "c_vianden",
+   "parts": [
+    {
+     "holder": 33579071,
+     "id": "b_vianden",
+     "required": true,
+     "under": 33596804
+    },
+    {
+     "holder": 33596804,
+     "id": "b_diekirch",
+     "required": false,
+     "under": 33596804
+    },
+    {
+     "holder": 59601,
+     "id": "b_clervaux",
+     "required": false,
+     "under": 33596804
+    }
+   ],
+   "path": "route",
+   "people": {
+    "33571409": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "33579071": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33596804,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33596804": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33571409,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "59601": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33596804,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 71386,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 50338750
+   },
+   "id": "c_yuanzhou",
+   "parts": [
+    {
+     "holder": 71386,
+     "id": "b_yichun",
+     "required": true,
+     "under": 50338750
+    },
+    {
+     "holder": 120399,
+     "id": "b_fenyi",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": 33578931,
+     "id": "b_pingxiang",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "120399": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33578931": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33593127,
+     "nearby": [
+      "b_xingan"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "33593127": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "50338750": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [
+      "b_shade"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "71386": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50338750,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 71994,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 57171
+   },
+   "id": "c_zamakhshar",
+   "parts": [
+    {
+     "holder": 71994,
+     "id": "b_zamakhshar",
+     "required": true,
+     "under": 57171
+    },
+    {
+     "holder": null,
+     "id": "b_ruzvand",
+     "required": false,
+     "under": null
+    }
+   ],
+   "path": "route",
+   "people": {
+    "57171": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [
+      "b_madminiya"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "71994": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 57171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16829474,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 16817665
+   },
+   "id": "c_corfu",
+   "parts": [
+    {
+     "holder": 16829474,
+     "id": "b_corfu",
+     "required": true,
+     "under": 16817665
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16812437": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "16817665": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 16812437,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "16829474": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16817665,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 75607,
+    "how": "(c) raised to count under the nearest ruler above",
+    "step": "c",
+    "winner": 75607
+   },
+   "id": "c_gaeta",
+   "parts": [
+    {
+     "holder": 75607,
+     "id": "b_gaeta",
+     "required": true,
+     "under": 33577949
+    },
+    {
+     "holder": 54099,
+     "id": "b_fondi",
+     "required": false,
+     "under": 54099
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "33577949": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 54099,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 2
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "54099": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 3
+    },
+    "75607": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33577949,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 64074,
+    "how": "(a) swap b_changle",
+    "step": "a",
+    "winner": 64074
+   },
+   "id": "c_guazhou",
+   "parts": [
+    {
+     "holder": 33592122,
+     "id": "b_jinchang",
+     "required": true,
+     "under": 64074
+    },
+    {
+     "holder": 64074,
+     "id": "b_changle",
+     "required": false,
+     "under": 64074
+    },
+    {
+     "holder": 64074,
+     "id": "b_yonggui",
+     "required": false,
+     "under": 64074
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16824900": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "33592122": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 64074,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "64074": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16824900,
+     "nearby": [
+      "b_changle",
+      "b_yonggui"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16823861,
+    "how": "(a) swap b_hohenburg",
+    "step": "a",
+    "winner": 16823861
+   },
+   "id": "c_hohenburg",
+   "parts": [
+    {
+     "holder": 16834974,
+     "id": "b_cham",
+     "required": true,
+     "under": 16823861
+    },
+    {
+     "holder": 16823861,
+     "id": "b_hohenburg",
+     "required": false,
+     "under": 16823861
+    },
+    {
+     "holder": 50354832,
+     "id": "b_wenzenbach",
+     "required": false,
+     "under": 16823861
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16823861": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33602933,
+     "nearby": [
+      "b_hohenburg"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "16834974": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16823861,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33602933": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 65171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "50354832": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16823861,
+     "nearby": [
+      "b_wenzenbach"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "65171": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 33582263,
+    "how": "(a) swap b_jilib",
+    "step": "a",
+    "winner": 33582263
+   },
+   "id": "c_jilib",
+   "parts": [
+    {
+     "holder": 77344,
+     "id": "b_marka",
+     "required": true,
+     "under": 33582263
+    },
+    {
+     "holder": null,
+     "id": "b_baraawe",
+     "required": false,
+     "under": 33582263
+    },
+    {
+     "holder": 33582263,
+     "id": "b_jilib",
+     "required": false,
+     "under": 33582263
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16830247": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33582263,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "33582263": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 61559,
+     "nearby": [
+      "b_jilib"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "61559": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "77344": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16830247,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 54543,
+    "how": "(a) swap b_kalos_limen",
+    "step": "a",
+    "winner": 54543
+   },
+   "id": "c_kalos_limen",
+   "parts": [
+    {
+     "holder": 50358350,
+     "id": "b_kerkinitis",
+     "required": true,
+     "under": 54543
+    },
+    {
+     "holder": 54543,
+     "id": "b_kalos_limen",
+     "required": false,
+     "under": 54543
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "50358350": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 54543,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "54543": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 79743,
+     "nearby": [
+      "b_kalos_limen"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "79743": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 67121329,
+    "how": "(a) swap b_sankt_gallen",
+    "step": "a",
+    "winner": 67121329
+   },
+   "id": "c_konstanz",
+   "parts": [
+    {
+     "holder": 16825101,
+     "id": "b_konstanz",
+     "required": true,
+     "under": 67121329
+    },
+    {
+     "holder": 67121329,
+     "id": "b_sankt_gallen",
+     "required": false,
+     "under": 67121329
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16825101": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 67121329,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "67121329": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16797140,
+    "how": "(a) swap b_laksmanavati",
+    "step": "a",
+    "winner": 16797140
+   },
+   "id": "c_laksmanavati",
+   "parts": [
+    {
+     "holder": 58969,
+     "id": "b_gaur",
+     "required": true,
+     "under": 16797140
+    },
+    {
+     "holder": 16797140,
+     "id": "b_laksmanavati",
+     "required": false,
+     "under": 16797140
+    },
+    {
+     "holder": 16797140,
+     "id": "b_hazrat_pandua",
+     "required": false,
+     "under": 16797140
+    },
+    {
+     "holder": null,
+     "id": "b_rampur_boalia",
+     "required": false,
+     "under": 16797140
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16797140": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [
+      "b_laksmanavati",
+      "b_hazrat_pandua"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "58969": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16797140,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16828489,
+    "how": "(a) swap b_changsong",
+    "step": "a",
+    "winner": 16828489
+   },
+   "id": "c_liangzhou",
+   "parts": [
+    {
+     "holder": 67114989,
+     "id": "b_guzang",
+     "required": true,
+     "under": 16828489
+    },
+    {
+     "holder": 16828489,
+     "id": "b_changsong",
+     "required": false,
+     "under": 16828489
+    },
+    {
+     "holder": 16828489,
+     "id": "b_shenwu",
+     "required": false,
+     "under": 16828489
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16828489": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [
+      "b_changsong",
+      "b_shenwu"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "67114989": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16828489,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16824900,
+    "how": "(a) swap b_ganjun",
+    "step": "a",
+    "winner": 16824900
+   },
+   "id": "c_liaoquan",
+   "parts": [
+    {
+     "holder": 68850,
+     "id": "b_liaoquan",
+     "required": true,
+     "under": 16824900
+    },
+    {
+     "holder": 16824900,
+     "id": "b_ganjun",
+     "required": false,
+     "under": 16824900
+    },
+    {
+     "holder": 16824900,
+     "id": "b_heli",
+     "required": false,
+     "under": 16824900
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16824900": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [
+      "b_ganjun",
+      "b_heli"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "68850": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16824900,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 16832356,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 16835700
+   },
+   "id": "c_lxj_fengzhou",
+   "parts": [
+    {
+     "holder": 16832356,
+     "id": "b_jiuyuan",
+     "required": true,
+     "under": 16835700
+    },
+    {
+     "holder": 114931,
+     "id": "b_yongfeng",
+     "required": false,
+     "under": 16835700
+    },
+    {
+     "holder": 106311,
+     "id": "b_xishouxiang",
+     "required": false,
+     "under": 16835700
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "106311": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [
+      "b_xishouxiang"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    },
+    "114931": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": 16835700,
+     "nearby": [
+      "b_yongfeng"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16832356": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16835700,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16835700": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 33575221,
+    "how": "(a) swap b_perekop",
+    "step": "a",
+    "winner": 33575221
+   },
+   "id": "c_perekop",
+   "parts": [
+    {
+     "holder": 54543,
+     "id": "b_aqmescit",
+     "required": true,
+     "under": 33575221
+    },
+    {
+     "holder": 33575221,
+     "id": "b_perekop",
+     "required": false,
+     "under": 33575221
+    },
+    {
+     "holder": null,
+     "id": "b_dzhankoi",
+     "required": false,
+     "under": 33575221
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "33575221": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [
+      "b_perekop"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "54543": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 79743,
+     "nearby": [
+      "b_kalos_limen"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "79743": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 67126799,
+    "how": "(a) swap b_toulon",
+    "step": "a",
+    "winner": 67126799
+   },
+   "id": "c_provence",
+   "parts": [
+    {
+     "holder": 47394,
+     "id": "b_marseille",
+     "required": true,
+     "under": 67126799
+    },
+    {
+     "holder": 67126799,
+     "id": "b_toulon",
+     "required": false,
+     "under": 67126799
+    },
+    {
+     "holder": null,
+     "id": "b_dragugnian",
+     "required": false,
+     "under": 67126799
+    },
+    {
+     "holder": 16842983,
+     "id": "b_aix",
+     "required": false,
+     "under": 67126799
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16842983": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 67126799,
+     "nearby": [
+      "b_aix"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33580778": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 65171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 3
+    },
+    "47394": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 67126799,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "65171": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "67126799": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33580778,
+     "nearby": [
+      "b_toulon"
+     ],
+     "primary_is_arena": true,
+     "side": 0,
+     "tier": 2
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 54099,
+    "how": "(a) swap b_palestrina",
+    "step": "a",
+    "winner": 54099
+   },
+   "id": "c_segni",
+   "parts": [
+    {
+     "holder": 66063,
+     "id": "b_segni",
+     "required": true,
+     "under": 54099
+    },
+    {
+     "holder": null,
+     "id": "b_frosinone",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": 54099,
+     "id": "b_palestrina",
+     "required": false,
+     "under": 54099
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "54099": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 3
+    },
+    "66063": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 54099,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": null,
+    "how": "stage one: capital held from above, left",
+    "step": "one",
+    "winner": null
+   },
+   "id": "c_shanzhou",
+   "parts": [
+    {
+     "holder": 106125,
+     "id": "b_shanfu",
+     "required": true,
+     "under": 33567179
+    },
+    {
+     "holder": 114784,
+     "id": "b_yutai",
+     "required": false,
+     "under": 33567179
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "106125": {
+     "from_above": true,
+     "holds_above": true,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [
+      "b_yongqiu",
+      "b_xiayi",
+      "b_mengcheng",
+      "b_xiacai"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 6
+    },
+    "114784": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": 33567179,
+     "nearby": [
+      "b_yutai"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "33567179": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": null,
+    "how": "stage one: capital held from above, left",
+    "step": "one",
+    "winner": null
+   },
+   "id": "c_shunzhou",
+   "parts": [
+    {
+     "holder": 106125,
+     "id": "b_qushui_1",
+     "required": true,
+     "under": 55600
+    },
+    {
+     "holder": null,
+     "id": "b_humao",
+     "required": false,
+     "under": 55600
+    },
+    {
+     "holder": null,
+     "id": "b_zheyuan",
+     "required": false,
+     "under": 55600
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "106125": {
+     "from_above": true,
+     "holds_above": true,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 6
+    },
+    "16828489": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "55600": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16828489,
+     "nearby": [],
+     "primary_is_arena": true,
+     "side": 0,
+     "tier": 2
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 57365,
+    "how": "(a) swap b_orbetello",
+    "step": "a",
+    "winner": 57365
+   },
+   "id": "c_soana",
+   "parts": [
+    {
+     "holder": 16820165,
+     "id": "b_soana",
+     "required": true,
+     "under": 57365
+    },
+    {
+     "holder": 57365,
+     "id": "b_orbetello",
+     "required": false,
+     "under": 57365
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16820165": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 57365,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16832258": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "57365": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16832258,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 2
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 53534,
+    "how": "(a) swap b_biescas",
+    "step": "a",
+    "winner": 53534
+   },
+   "id": "c_sobrarbe",
+   "parts": [
+    {
+     "holder": 61240,
+     "id": "b_ainsa",
+     "required": true,
+     "under": 53534
+    },
+    {
+     "holder": null,
+     "id": "b_ribagorza",
+     "required": false,
+     "under": 53534
+    },
+    {
+     "holder": 53534,
+     "id": "b_biescas",
+     "required": false,
+     "under": 53534
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16812743": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 33571409,
+     "nearby": [
+      "b_alto_aragon",
+      "b_fraga"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "33571409": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "53534": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16812743,
+     "nearby": [
+      "b_biescas"
+     ],
+     "primary_is_arena": true,
+     "side": 1,
+     "tier": 2
+    },
+    "61240": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 53534,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": null,
+    "how": "stage one: capital held from above, left",
+    "step": "one",
+    "winner": null
+   },
+   "id": "c_suzhou",
+   "parts": [
+    {
+     "holder": 106125,
+     "id": "b_fuli",
+     "required": true,
+     "under": 59774
+    },
+    {
+     "holder": 114807,
+     "id": "b_hong",
+     "required": false,
+     "under": 59774
+    },
+    {
+     "holder": 106125,
+     "id": "b_linhuan",
+     "required": false,
+     "under": 59774
+    },
+    {
+     "holder": null,
+     "id": "b_qi",
+     "required": false,
+     "under": 59774
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "106125": {
+     "from_above": true,
+     "holds_above": true,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [
+      "b_linhuan"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 6
+    },
+    "114807": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": 59774,
+     "nearby": [
+      "b_hong"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16824900": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "59774": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16824900,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 59988,
+    "how": "(b) count under the winner",
+    "step": "b",
+    "winner": 33580778
+   },
+   "id": "c_venaissin",
+   "parts": [
+    {
+     "holder": 59988,
+     "id": "b_avignon",
+     "required": true,
+     "under": 33580778
+    },
+    {
+     "holder": null,
+     "id": "b_carpentras",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_vaison",
+     "required": false,
+     "under": 33580778
+    },
+    {
+     "holder": 62979,
+     "id": "b_orange",
+     "required": false,
+     "under": 33580778
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "33580778": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 65171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 1,
+     "tier": 3
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "59988": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33580778,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "62979": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 33580778,
+     "nearby": [
+      "b_orange"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "65171": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 53601,
+    "how": "(c) barred, near b_monteil",
+    "step": "c barred",
+    "winner": 53601
+   },
+   "id": "c_viennois",
+   "parts": [
+    {
+     "holder": 16849651,
+     "id": "b_vienne",
+     "required": true,
+     "under": 53601
+    },
+    {
+     "holder": null,
+     "id": "b_la_tour_du_pin",
+     "required": false,
+     "under": null
+    },
+    {
+     "holder": null,
+     "id": "b_romans",
+     "required": false,
+     "under": 53601
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16849651": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 53601,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "50822": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 2,
+     "tier": 5
+    },
+    "53601": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 55592,
+     "nearby": [
+      "b_monteil"
+     ],
+     "primary_is_arena": true,
+     "side": 0,
+     "tier": 2
+    },
+    "55592": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": 65171,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "65171": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 50822,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 4
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 54721,
+    "how": "(a) swap b_mingshui",
+    "step": "a",
+    "winner": 54721
+   },
+   "id": "c_xincheng",
+   "parts": [
+    {
+     "holder": 79637,
+     "id": "b_xincheng",
+     "required": true,
+     "under": 54721
+    },
+    {
+     "holder": 54721,
+     "id": "b_mingshui",
+     "required": false,
+     "under": 54721
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16824900": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "54721": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16824900,
+     "nearby": [
+      "b_mingshui"
+     ],
+     "primary_is_arena": true,
+     "side": 0,
+     "tier": 2
+    },
+    "79637": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 54721,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": null,
+    "how": "stage one: capital held from above, left",
+    "step": "one",
+    "winner": null
+   },
+   "id": "c_xingqing",
+   "parts": [
+    {
+     "holder": 106125,
+     "id": "b_shunzheng",
+     "required": true,
+     "under": 55600
+    },
+    {
+     "holder": 114896,
+     "id": "b_changju",
+     "required": false,
+     "under": 55600
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "106125": {
+     "from_above": true,
+     "holds_above": true,
+     "in_earlier": false,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 6
+    },
+    "114896": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": false,
+     "liege": 55600,
+     "nearby": [
+      "b_changju"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    },
+    "16828489": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "55600": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16828489,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 2
+    }
+   },
+   "tier": 2
+  },
+  {
+   "expected": {
+    "holder": 54705,
+    "how": "(a) swap b_jinshan",
+    "step": "a",
+    "winner": 54705
+   },
+   "id": "c_yumen",
+   "parts": [
+    {
+     "holder": 69694,
+     "id": "b_yumen",
+     "required": true,
+     "under": 54705
+    },
+    {
+     "holder": 54705,
+     "id": "b_jinshan",
+     "required": false,
+     "under": 54705
+    },
+    {
+     "holder": 54705,
+     "id": "b_dudeng",
+     "required": false,
+     "under": 54705
+    }
+   ],
+   "path": "1.20",
+   "people": {
+    "16824900": {
+     "from_above": false,
+     "holds_above": true,
+     "in_earlier": true,
+     "liege": null,
+     "nearby": [
+      "b_yanzhi",
+      "b_ganjun",
+      "b_heli",
+      "b_qilian"
+     ],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 3
+    },
+    "54705": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 16824900,
+     "nearby": [
+      "b_jinshan",
+      "b_dudeng"
+     ],
+     "primary_is_arena": true,
+     "side": 0,
+     "tier": 2
+    },
+    "69694": {
+     "from_above": false,
+     "holds_above": false,
+     "in_earlier": true,
+     "liege": 54705,
+     "nearby": [],
+     "primary_is_arena": false,
+     "side": 0,
+     "tier": 1
+    }
+   },
+   "tier": 2
+  }
+ ],
+ "note": "generated by tests/one-offs/thinking/settlement-poc/round2.py fixtures; ids and keys only"
+}

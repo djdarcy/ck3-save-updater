@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.116] - 2026-11-25
+
+### Added
+- Internal, nothing uses it yet: the rule for who holds a title that a new map makes from parts of old ones is now one function, kept apart from the rest of the tool. It is tested on 55 real cases from the founding campaign. The next releases will switch each part of the update over to it, one at a time.
+
 ## [0.6.115] - 2026-11-25
 
 ### Added
@@ -1614,7 +1619,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.115...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.116...HEAD
+[0.6.116]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.115...v0.6.116
 [0.6.115]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.114...v0.6.115
 [0.6.114]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.113...v0.6.114
 [0.6.113]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.112...v0.6.113
