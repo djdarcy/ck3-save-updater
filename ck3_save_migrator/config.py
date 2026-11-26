@@ -14,7 +14,7 @@ player's own packs, and the code packs the player trusts (each with the hash of 
 
 The file: ``CK3SM_CONFIG`` when set (tests point it at a temporary folder), else
 ``%APPDATA%\\ck3-save-migrator\\config.toml`` on Windows and ``~/.config/ck3-save-migrator/config.toml`` (or under
-``XDG_CONFIG_HOME``) elsewhere. It is read with ``tomllib`` (``tomli`` on Python 3.10) and written by hand, so it
+``XDG_CONFIG_HOME``) elsewhere. It is read with ``tomllib`` and written by hand, so it
 needs no new dependency. A missing file means nothing is turned off.
 
 A turned-off rule is left out of ``--rules all`` in ``migrate`` and ``check``; naming it in ``--rules`` still runs it.

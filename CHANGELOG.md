@@ -4,6 +4,12 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.119] - 2026-11-26
+
+### Changed
+- Updates are about a third faster. The step that finds where each part of the save begins and ends now runs inside Python's own pattern matcher. The results are the same.
+- The tool now needs Python 3.11 or newer. On Python 3.10, pip will not install this version; install a newer Python from python.org first.
+
 ## [0.6.118] - 2026-11-26
 
 ### Fixed
@@ -1629,7 +1635,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.118...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.119...HEAD
+[0.6.119]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.118...v0.6.119
 [0.6.118]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.117...v0.6.118
 [0.6.117]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.116...v0.6.117
 [0.6.116]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.115...v0.6.116

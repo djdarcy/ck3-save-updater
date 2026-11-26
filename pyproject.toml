@@ -9,7 +9,7 @@ description = "Migrate old Crusader Kings III saves forward to the current game 
 readme = "README.md"
 license = "PolyForm-Noncommercial-1.0.0 AND LicenseRef-ck3-save-updater-grant-back"
 license-files = ["LICENSE", "GRANT-BACK.md"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [
     {name = "Dustin Darcy", email = "6962246+djdarcy@users.noreply.github.com"},
 ]
@@ -20,7 +20,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -33,7 +32,6 @@ dependencies = [
     "dazzle-lib>=0.8.2",           # Groupable: the one preference the choices are read along (also filekit's dependency)
     "dazzle-filekit>=0.5.3",       # atomic writes, file hashing, the soak's lock (exclusive_lock is new in 0.5.3)
     "dazzlecmd-lib>=0.10.35a0",    # `ck3update setup` only (imported inside that command)
-    "tomli>=1.1.0; python_version < \"3.11\"",
 ]
 
 [project.optional-dependencies]

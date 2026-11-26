@@ -138,8 +138,6 @@ def _build_wheel(out: Path) -> Path:
 
 
 def test_the_built_wheel_carries_the_pack_and_loads_it_from_an_empty_directory(tmp_path):
-    if sys.version_info < (3, 11):                  # tomli is the only dependency the pack loader needs on 3.10
-        pytest.skip("Python 3.10: the wheel's tomli dependency cannot be installed offline")
     whl = _build_wheel(tmp_path / "dist")
     env = tmp_path / "venv"
     venv.EnvBuilder(with_pip=False, clear=True).create(env)

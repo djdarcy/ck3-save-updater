@@ -83,8 +83,36 @@ class Child:
 # --------------------------------------------------------------------------- #
 # scanning
 # --------------------------------------------------------------------------- #
-def match_brace(data: bytes, open_pos: int, limit: int | None = None) -> int:
-    """Index of the "}" matching the "{" at ``open_pos``, skipping quoted strings."""
+# Two ways to find where a block closes, with the same results:
+#
+# * the pattern (``_match_brace_pattern``, ``_iter_entries_pattern``), which the public names use: one regular
+#   expression that matches a whole balanced block up to BALANCED_DEPTH levels deep, so the walk runs inside the
+#   regex engine. Its possessive quantifiers (Python 3.11) keep the engine from backtracking.
+# * the walk (``_match_brace_walk``, ``_iter_entries_walk``): one regex match per brace or quoted string, the depth
+#   counted in Python. It answers what the pattern cannot match to a close: a block deeper than BALANCED_DEPTH, an
+#   unclosed one, a quote that never closes. It is the pattern's fallback, and the reference the tests hold it to.
+#
+# Measured 2026-11-25 on the 1.20-path update: 208,041 calls replayed through both, every result the same; the update
+# 286 s with the walk, 182 s with the pattern (tests/one-offs/thinking/poc-scanner/, the design note of 2026-11-25
+# 03:31 and its addenda). Until the package required Python 3.11 the walk was also what 3.10 ran.
+# tests/test_gamestate_scanners.py runs both on the same inputs.
+BALANCED_DEPTH = 12
+_STRING_POSSESSIVE = rb'"(?:[^"\\]|\\.)*+"'
+_OPEN_OR_QUOTE = re.compile(rb'[{"}]')
+
+
+def _balanced_pattern(depth: int) -> bytes:
+    pat = rb"\{(?:[^{}\"]++|" + _STRING_POSSESSIVE + rb")*+\}"
+    for _ in range(depth - 1):
+        pat = rb"\{(?:[^{}\"]++|" + _STRING_POSSESSIVE + rb"|" + pat + rb")*+\}"
+    return pat
+
+
+_BALANCED = re.compile(_balanced_pattern(BALANCED_DEPTH))
+
+
+def _match_brace_walk(data: bytes, open_pos: int, limit: int | None = None) -> int:
+    """Index of the "}" matching the "{" at ``open_pos``, skipping quoted strings: the walk."""
     if data[open_pos:open_pos + 1] != b"{":
         raise GamestateError(f"no '{{' at offset {open_pos}")
     depth = 0
@@ -98,6 +126,16 @@ def match_brace(data: bytes, open_pos: int, limit: int | None = None) -> int:
             if depth == 0:
                 return m.start()
     raise GamestateError(f"unbalanced '{{' at offset {open_pos}")
+
+
+def _match_brace_pattern(data: bytes, open_pos: int, limit: int | None = None) -> int:
+    """The same as the walk, by the balanced-block pattern; the walk answers what the pattern cannot match."""
+    if data[open_pos:open_pos + 1] != b"{":
+        raise GamestateError(f"no '{{' at offset {open_pos}")
+    m = _BALANCED.match(data, open_pos, len(data) if limit is None else limit)
+    if m is not None:
+        return m.end() - 1
+    return _match_brace_walk(data, open_pos, limit)
 
 
 def _key_before(data: bytes, open_pos: int, floor: int) -> tuple[bytes | None, int]:
@@ -116,8 +154,8 @@ def _key_before(data: bytes, open_pos: int, floor: int) -> tuple[bytes | None, i
     return data[i + 1:end], i + 1
 
 
-def iter_entries(data: bytes, start: int, end: int) -> Iterator[Block]:
-    """Yield the direct child blocks of the body ``data[start:end]``, lazily.
+def _iter_entries_walk(data: bytes, start: int, end: int) -> Iterator[Block]:
+    """Yield the direct child blocks of the body ``data[start:end]``, lazily: the walk.
 
     Keyed (``id={``) and anonymous (``{``) blocks both; scalar children are skipped.
     Copes with the game's ``}\\n {`` list layout and with braces inside strings.
@@ -139,6 +177,39 @@ def iter_entries(data: bytes, start: int, end: int) -> Iterator[Block]:
                 raise GamestateError(f"unbalanced '}}' at offset {m.start()}")
     if depth != 0:
         raise GamestateError(f"unclosed '{{' at offset {open_pos}")
+
+
+def _iter_entries_pattern(data: bytes, start: int, end: int) -> Iterator[Block]:
+    """The same as the walk, child by child: each child's "{" is found (a quoted string at depth 0 skipped whole) and
+    its close matched by the balanced-block pattern, so the braces inside a child are not visited in Python."""
+    pos = start
+    while True:
+        m = _OPEN_OR_QUOTE.search(data, pos, end)
+        if m is None:
+            return
+        p = m.start()
+        c = data[p]
+        if c == 0x22:                                   # a quoted string at depth 0: skipped whole, as the walk does
+            s = _BRACE_OR_STRING.match(data, p, end)
+            pos = s.end() if s is not None else p + 1
+            continue
+        if c == 0x7D:
+            raise GamestateError(f"unbalanced '}}' at offset {p}")
+        b = _BALANCED.match(data, p, end)
+        if b is not None:
+            close = b.end() - 1
+        else:
+            try:
+                close = _match_brace_walk(data, p, end)
+            except GamestateError:
+                raise GamestateError(f"unclosed '{{' at offset {p}") from None
+        key, key_start = _key_before(data, p, start)
+        yield Block(key, key_start, p, close)
+        pos = close + 1
+
+
+# the two public names: the pattern, whose fallback is the walk (see above)
+match_brace, iter_entries = _match_brace_pattern, _iter_entries_pattern
 
 
 _TOP_INDEX: list[tuple[bytes, dict[bytes, list[Block]] | None]] = []   # the last few gamestates' sections

@@ -441,7 +441,7 @@ def load_successors(path=None) -> dict:
     from pathlib import Path
 
     from . import gamedata
-    from .patches.model import tomllib   # the shared reader: tomllib, or tomli on Python 3.10 (CI run 44663465967)
+    from .patches.model import tomllib   # the package's shared TOML reader
     p = Path(path) if path else gamedata.kind_dir("successors") / "vanilla_1.21.0" / "from_vanilla_1.20.1.2.toml"
     return tomllib.loads(p.read_text(encoding="utf-8"))["families"]
 

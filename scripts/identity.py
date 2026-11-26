@@ -78,10 +78,7 @@ from dazzle_filekit.locking import exclusive_lock
 from dazzle_filekit.operations import atomic_write_json
 from dazzle_filekit.verification import calculate_file_hash
 
-try:
-    import tomllib
-except ModuleNotFoundError:          # Python 3.10
-    import tomli as tomllib
+import tomllib
 
 REPO =Path(__file__).resolve().parents[1]
 PACKAGE = "ck3_save_migrator"

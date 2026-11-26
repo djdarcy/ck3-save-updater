@@ -16,15 +16,11 @@ from __future__ import annotations
 
 import dataclasses
 import re
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-if sys.version_info >= (3, 11):
-    import tomllib
-else:                                   # pragma: no cover - exercised on 3.10 only
-    import tomli as tomllib
+import tomllib                          # the package's TOML reader; other modules import it from here (Python 3.11+)
 
 FORMAT = 2                          # the newest format this version reads; FORMATS lists every one it reads
 FORMATS = (1, 2)                    # 2 (0.5.x, the save editor): kind = "edit" and [params] on a patch

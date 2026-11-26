@@ -19,7 +19,7 @@ from pathlib import Path
 
 from .. import savefile
 from ..discover import save_versions
-from ..patches.model import tomllib     # the shared reader: tomllib, or tomli on Python 3.10
+from ..patches.model import tomllib     # the package's shared TOML reader
 
 _DATE = re.compile(rb"^\s*(?:meta_)?date=\"?([\d.]+)", re.M)
 
