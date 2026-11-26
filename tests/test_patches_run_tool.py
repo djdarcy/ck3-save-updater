@@ -95,12 +95,64 @@ def test_a_tool_run_patch_from_a_folder_needs_allow_run_and_runs_nothing_without
     assert not marker.exists()
 
 
+# --------------------------------------------------------------------------- a script that acts on the game
+# The same gate as `tools run` (the director, 2026-11-24): a script marked `# ck3update-tools: acts-on-game` runs from
+# a patch only when the patch says `acts_on_game = true`. Every test below replaces the spawn first, so none of them
+# is ABLE to start the script, whatever the code under test does.
+ACTS = '"""Drives the game."""\n# ck3update-tools: acts-on-game\nraise SystemExit("must never run in a test")\n'
+ACTS_TOOL = 'tool = "acts"\nargs = ["@@input@@", "@@output@@"]\n'
+
+
+class Spawned(AssertionError):
+    """A test reached the point of starting a process."""
+
+
+@pytest.fixture
+def no_spawn(monkeypatch):
+    calls = []
+
+    def refuse(*a, **kw):
+        calls.append(a[0] if a else kw.get("args"))
+        raise Spawned(f"a process was about to start: {calls[-1]}")
+    monkeypatch.setattr(subprocess, "run", refuse)
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    return calls
+
+
+def test_a_patch_naming_a_script_that_acts_on_the_game_is_refused_unless_it_says_so(tmp_path, no_scripts_folder,
+                                                                                     no_spawn):
+    pack = tool_pack(tmp_path, ACTS_TOOL)
+    (tmp_path / "scripts" / "acts.py").write_text(ACTS, encoding="utf-8")
+    save = sf.read_save(a_save(tmp_path))
+    before = save.gamestate
+    with pytest.raises(PatchError, match=r"run.tool 'acts' acts on the game .*acts_on_game = true"):
+        run_rule(pack, save, {"scripts_dir": str(tmp_path / "scripts")})
+    assert no_spawn == [] and save.gamestate == before
+
+
+def test_with_acts_on_game_true_the_script_is_started(tmp_path, no_scripts_folder, no_spawn):
+    pack = tool_pack(tmp_path, ACTS_TOOL + "acts_on_game = true\n")
+    (tmp_path / "scripts" / "acts.py").write_text(ACTS, encoding="utf-8")
+    with pytest.raises(Spawned):
+        run_rule(pack, sf.read_save(a_save(tmp_path)), {"scripts_dir": str(tmp_path / "scripts")})
+    assert len(no_spawn) == 1 and no_spawn[0][1] == str((tmp_path / "scripts" / "acts.py").resolve())
+
+
+def test_an_unmarked_script_needs_no_field(tmp_path, no_scripts_folder, no_spawn):
+    pack = tool_pack(tmp_path, TOOL)                       # edit_save.py carries no mark
+    with pytest.raises(Spawned):
+        run_rule(pack, sf.read_save(a_save(tmp_path)), {"scripts_dir": str(tmp_path / "scripts")})
+    assert len(no_spawn) == 1
+
+
 @pytest.mark.parametrize("table, message", [
     ('tool = "edit_save"\ncommand = ["x"]\n', "exactly one of 'command' or 'tool'"),
     ('needs = []\n', "exactly one of 'command' or 'tool'"),
     ('command = ["x"]\nargs = ["y"]\n', "'run.args' goes with 'run.tool'"),
     ('tool = "../edit_save"\n', "'run.tool' must be a script name"),
     ('tool = "edit_save"\nargs = "x"\n', "'run.args' must be a list of strings"),
+    ('tool = "edit_save"\nacts_on_game = "yes"\n', "'run.acts_on_game' must be true or false"),
+    ('command = ["x"]\nacts_on_game = true\n', "'run.acts_on_game' goes with 'run.tool'"),
 ])
 def test_a_malformed_tool_table_is_refused(tmp_path, table, message):
     pack = tool_pack(tmp_path, table)

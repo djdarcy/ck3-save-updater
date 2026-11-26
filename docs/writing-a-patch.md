@@ -333,7 +333,7 @@ A run patch runs a program with your permissions, so a pack folder with one is r
 ck3update migrate "My_Old_Campaign.ck3" --pack "my_pack" --var tools_dir="my_tools" --allow-run
 ```
 
-When the script sits in a scripts folder, `tool = "fix_faces"` with `args = ["@@input@@", "@@output@@"]` is a shorter way to write the same command; [Tools](tools.md#a-tool-in-a-run-patch) explains it.
+When the script sits in a scripts folder, `tool = "fix_faces"` with `args = ["@@input@@", "@@output@@"]` is a shorter way to write the same command; [Tools](tools.md#a-tool-in-a-run-patch) explains it. A script that acts on the game says so in its own source. Such a script starts the game, sends input to it, or writes the game's folder under Documents. A patch may name one only with `acts_on_game = true` in its `[run]` table; without it the patch is refused before anything runs.
 
 A run patch can say how to tell it has already run, so `update` does not run it again and `check` can say "done":
 

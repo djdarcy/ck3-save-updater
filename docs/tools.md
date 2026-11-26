@@ -67,3 +67,14 @@ args = ["@@input@@", "@@output@@"]
 ```
 
 This runs `<scripts folder>/edit_save.py` with the Python running the tool, followed by `args`, which take the same `@@name@@` variables as `command`: the same command `tools run` builds. It is the same as `command = ["@@python@@", "<scripts folder>/edit_save.py", "@@input@@", "@@output@@"]`. The scripts folder is the variable `scripts_dir` when given (`--var scripts_dir=<folder>`), else found as above; when there is none, or the script is not in it, the patch is refused, naming the folder. Like any run patch in a pack folder, it needs `--allow-run`, or a trusted pack in your packs folder.
+
+A script marked as acting on the game (the `# ck3update-tools: acts-on-game` line above) gets the same gate here as in `tools run`. The patch must say so in its `[run]` table:
+
+```toml
+[run]
+tool = "launch_load_test"
+args = ["@@input@@"]
+acts_on_game = true
+```
+
+Without `acts_on_game = true`, a patch naming such a script is refused before anything is written or started, naming the script. A patch naming an unmarked script needs no such line. `acts_on_game` goes with `tool` only.

@@ -13,7 +13,9 @@ Variables in ``command`` (``@@name@@``): the ``RuleContext`` fields, ``python`` 
 
 ``tool = "<name>"`` with ``args = [...]`` stands for ``command = ["@@python@@", "<scripts folder>/<name>.py",
 *args]``: the script in the tools add-on's scripts folder (``tool_script``), run by the same interpreter. It needs
-no dazzlecmd-lib.
+no dazzlecmd-lib. A script that acts on the game (its source has the line ``# ck3update-tools: acts-on-game``, as
+``tools run`` reads it) runs only when the patch says ``acts_on_game = true`` in ``[run]``; otherwise the patch is
+refused before anything is written.
 """
 
 from __future__ import annotations
@@ -152,6 +154,12 @@ def tool_script(patch: Patch, values: dict) -> Path:
     script = folder / f"{name}.py"
     if not script.is_file():
         raise PatchError(f"{patch.source}: run.tool {name!r}: no script {script} (the scripts folder is {folder})")
+    if tools.acts_on_game(script) and not patch.run.get("acts_on_game"):
+        # the same gate as `tools run` (the director, 2026-11-24): a script that acts on the game says so in its own
+        # source, and a patch may name it only by saying so too; refused before anything is written or started
+        raise PatchError(f"{patch.source}: run.tool {name!r} acts on the game (its source says so: "
+                         f"`# ck3update-tools: acts-on-game`); a patch may run it only with `acts_on_game = true` in "
+                         f"its [run] table")
     return script.resolve()
 
 

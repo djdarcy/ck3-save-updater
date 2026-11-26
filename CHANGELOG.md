@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.124] - 2026-11-26
+
+### Changed
+- A run patch that names a development script which acts on the game (one marked so in its source) now needs `acts_on_game = true` in its `[run]` table, as `tools run` needs `--acts-on-game`. Without it the patch is refused before anything runs.
+
 ## [0.6.121] - 2026-11-26
 
 ### Added
@@ -1645,7 +1650,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.123...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.124...HEAD
+[0.6.124]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.123...v0.6.124
 [0.6.121]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.120...v0.6.121
 [0.6.120]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.119...v0.6.120
 [0.6.119]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.118...v0.6.119

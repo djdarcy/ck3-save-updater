@@ -356,7 +356,7 @@ def load_patch(folder, *, from_disk: bool, context_fields: set[str]) -> Patch:
         if "matched" in d:
             raise PatchError(f"{where}: field 'matched' is for declarative patches")
         run = _need(d, "run", dict, where)
-        extra = set(run) - {"command", "tool", "args", "needs", "timeout", "done_command"}
+        extra = set(run) - {"command", "tool", "args", "needs", "timeout", "done_command", "acts_on_game"}
         if extra:
             raise PatchError(f"{where}: unknown field 'run.{sorted(extra)[0]}'")
         if ("command" in run) == ("tool" in run):
@@ -393,7 +393,14 @@ def load_patch(folder, *, from_disk: bool, context_fields: set[str]) -> Patch:
             args = run.get("args", [])
             if not isinstance(args, list) or not all(isinstance(a, str) for a in args):
                 raise PatchError(f"{where}: field 'run.args' must be a list of strings")
-            return Patch(**common, run={"command": None, "tool": tool, "args": tuple(args), **common_run})
+            acts = run.get("acts_on_game", False)
+            if not isinstance(acts, bool):
+                raise PatchError(f"{where}: field 'run.acts_on_game' must be true or false")
+            return Patch(**common, run={"command": None, "tool": tool, "args": tuple(args), "acts_on_game": acts,
+                                        **common_run})
+        if "acts_on_game" in run:
+            raise PatchError(f"{where}: field 'run.acts_on_game' goes with 'run.tool' (it says the named script "
+                             "acts on the game)")
         if "args" in run:
             raise PatchError(f"{where}: field 'run.args' goes with 'run.tool'; put arguments in 'run.command'")
         cmd = run.get("command")
