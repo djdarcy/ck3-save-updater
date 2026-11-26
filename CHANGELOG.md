@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.127] - 2026-11-26
+
+### Changed
+- Development: comments, a checklist and three development scripts that named commits by hash now name the same commits after a history rewrite gave them new hashes.
+
 ## [0.6.126] - 2026-11-26
 
 ### Added
@@ -18,6 +23,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - A run patch that names a development script which acts on the game (one marked so in its source) now needs `acts_on_game = true` in its `[run]` table, as `tools run` needs `--acts-on-game`. Without it the patch is refused before anything runs.
+
+## [0.6.123] - 2026-11-26
+
+### Removed
+- Development: two scripts that printed one record of a save are gone; the toolbox's `record` does the same job.
+
+## [0.6.122] - 2026-11-26
+
+### Fixed
+- Development: the scripts that clean up test runs and guard copies never walk, move or delete through a folder link.
 
 ## [0.6.121] - 2026-11-26
 
@@ -1660,7 +1675,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.126...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.127...HEAD
+[0.6.127]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.126...v0.6.127
 [0.6.126]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.125...v0.6.126
 [0.6.125]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.124...v0.6.125
 [0.6.124]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.123...v0.6.124

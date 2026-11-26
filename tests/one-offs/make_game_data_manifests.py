@@ -18,7 +18,7 @@ GD = ROOT / "ck3_save_migrator" / "game_data"
 sys.path.insert(0, str(ROOT))
 from ck3_save_migrator.patches.model import tomllib  # noqa: E402
 
-BEFORE = "2b9d3be"                      # the commit before the move, which still has created_at_load.json
+BEFORE = "ba02baf"                      # the commit before the move, which still has created_at_load.json
 
 
 def q(s: str) -> str:

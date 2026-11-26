@@ -304,7 +304,7 @@ def _set_title_field(text: bytes, key: bytes, value: int | None) -> bytes:
 # How far into a title's entry a reader looks for its own fields (X1b, the director's decision 2026-11-22 18:19).
 # Three windows are in use, each kept as it was: the planners read the first 4,096 bytes (TitleView); reparent_plan's
 # capital check reads 2,048; the three editors that rewrite a field in place search the whole entry (None). X1b
-# measured the 4,096 question (v0.6.62, `a481ce1`): no title field lies beyond the window.
+# measured the 4,096 question (v0.6.62, `bbadc3b`): no title field lies beyond the window.
 WINDOW_PLANNERS = 4096
 WINDOW_CAPITAL_CHECK = 2048
 WINDOW_WHOLE = None
