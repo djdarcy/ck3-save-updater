@@ -91,3 +91,24 @@ def test_ignored_folders_never_count(guard, docs, tmp_path):
     (docs / "crashes").mkdir()
     (docs / "crashes" / "dump.dmp").write_bytes(b"x")
     assert guard.differences(docs, b) == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="junctions are a Windows feature")
+def test_a_junctioned_folder_is_never_backed_up_written_or_emptied(guard, docs, tmp_path, capsys):
+    """2026-11-25: os.walk descends a junction even with followlinks=False. A mod folder junctioned to its repository
+    (both under tmp_path here) must stay exactly as the run left it: restore neither copies over it nor moves its new
+    files out."""
+    import _winapi
+    repo = tmp_path / "wos_repo"
+    repo.mkdir()
+    (repo / "common.txt").write_text("before the run\n")
+    _winapi.CreateJunction(str(repo), str(docs / "mod" / "wos"))
+    b = snap(guard, docs, tmp_path)
+    assert not any("wos" in rel for rel in json.loads((b / "manifest.json").read_text())["files"])
+    assert "linked, not guarded: mod/wos/" in capsys.readouterr().out
+    (repo / "common.txt").write_text("edited during the run\n")
+    (repo / "new_event.txt").write_text("new during the run\n")
+    assert guard.differences(docs, b) == []
+    assert guard.restore(docs, b) == 0
+    assert (repo / "common.txt").read_text() == "edited during the run\n"
+    assert (repo / "new_event.txt").is_file()

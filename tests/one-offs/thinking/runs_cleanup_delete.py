@@ -7,12 +7,20 @@ For each row of the list (path, sha256, bytes, reason):
      by size among the run saves and the Documents save games, then confirmed by sha256 (else skipped, reported).
 A plain delete (os.remove), never anything not on the list. Prints a per-reason account and the bytes freed.
 Run: python -I tests/one-offs/thinking/runs_cleanup_delete.py <list.tsv>
+
+RETIRED 2026-11-25 (the deleting one-offs read, note 2026-11-25 22:08): it ran once, on 2026-11-07, and its files are
+gone. It deletes any path its list names, with no check that the path is under the runs folder, and it does not
+refuse links. So it now refuses to run and deletes nothing. It is kept as the record of how that cleanup was done.
+To delete files, use `dz safedel` (recoverable).
 """
 import hashlib
 import os
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+raise SystemExit("runs_cleanup_delete is retired (2026-11-25): it ran once, on 2026-11-07; nothing was deleted. "
+                 "Use `dz safedel` to delete files; see the script's docstring.")
 
 RUNS = Path(r"C:\code\ck3-save-migrator\private\data\runs")
 DOCS = Path.home() / "Documents" / "Paradox Interactive" / "Crusader Kings III" / "save games"

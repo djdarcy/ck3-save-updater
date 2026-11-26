@@ -11,7 +11,9 @@ store and the R: copy it checks; the game's own save folder is not touched.
     python -I tests/one-offs/guard_dedupe.py plan      # what apply would do (read-only)
     python -I tests/one-offs/guard_dedupe.py apply     # move one copy per content to the store, manifest, delete
 
-`apply` refuses unless `check-r` passes in the same run, and stops at the first file whose hash does not match.
+`apply` refuses unless `check-r` passes in the same run, and stops at the first file whose hash does not match, or
+that is not a plain file inside the runs folder. Linked folders and files (symlinks, junctions) are never walked, moved
+or deleted (2026-11-25: os.walk descends junctions by default).
 
 The R: backup gets the same treatment once C: is done (djdarcy, 2026-11-22: "after you're certain we didn't lose at
 least one original backup we can then also apply the same concept on our R:\\ drive"), with the check turned round:
@@ -41,11 +43,25 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def linked(p: Path) -> bool:
+    """A symlink or a junction. os.walk descends a junction even with followlinks=False (Python 3.12, observed
+    2026-11-25), so every walk here prunes them: nothing reached through a link is moved or deleted."""
+    return p.is_symlink() or p.is_junction()
+
+
+def walk(root: Path):
+    """os.walk(root) with linked folders pruned and linked files left out."""
+    for dirpath, dirs, files in os.walk(root):
+        here = Path(dirpath)
+        dirs[:] = [d for d in dirs if not linked(here / d)]
+        yield here, [f for f in files if not linked(here / f)]
+
+
 def guard_files() -> list[Path]:
     out = []
-    for dirpath, _dirs, files in os.walk(RUNS):
-        if Path(dirpath).name == "autosave-guard":
-            out.extend(Path(dirpath) / f for f in files if f != "MANIFEST.json")
+    for here, files in walk(RUNS):
+        if here.name == "autosave-guard":
+            out.extend(here / f for f in files if f != "MANIFEST.json")
     return sorted(out)
 
 
@@ -72,10 +88,10 @@ def check_r(groups) -> bool:
         print(f"R: copy not found at {R_RUNS}")
         return False
     sized = defaultdict(list)
-    for dirpath, _dirs, files in os.walk(R_RUNS):
-        if Path(dirpath).name == "autosave-guard":
+    for here, files in walk(R_RUNS):
+        if here.name == "autosave-guard":
             for f in files:
-                p = Path(dirpath) / f
+                p = here / f
                 sized[p.stat().st_size].append(p)
     ok = True
     for sha, copies in groups.items():
@@ -141,7 +157,9 @@ def main() -> int:
                 return 1
         else:
             src = copies[0][0]
-            assert inside(src, RUNS)
+            if not inside(src, RUNS) or linked(src):        # an explicit stop: an assert vanishes under python -O
+                print(f"STOP: {src} is not a plain file inside {RUNS}; nothing more moved")
+                return 1
             os.rename(src, dest)
             if sha256(dest) != sha:
                 print(f"STOP: {dest} does not hash to {sha} after the move")
@@ -164,7 +182,9 @@ def main() -> int:
         for p, st in copies:
             if not p.exists():
                 continue                                    # the copy moved into the store
-            assert inside(p, RUNS) and p.parent.name == "autosave-guard"
+            if not inside(p, RUNS) or p.parent.name != "autosave-guard" or linked(p):
+                print(f"STOP: {p} is not a plain guard file inside {RUNS}; left in place, nothing more deleted")
+                return 1
             if store_sha != sha or sha256(p) != store_sha:
                 print(f"STOP: {p} does not match its store copy; left in place")
                 return 1

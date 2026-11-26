@@ -13,6 +13,9 @@ Three classes of path under <docs> (Documents\\Paradox Interactive\\Crusader Kin
              are allowed; any other new save is reported.
   ignored    logs/, crashes/, dumps/, exceptions/, cache/, .launcher-cache/, shadercache/, pops_filestorage/, account/
              (the game's own session file): counted, never restored.
+  linked     a folder or file that is a symlink or a junction (a mod folder linked to its repository): never entered,
+             backed up or restored, so nothing outside Documents is written; each is printed as "linked, not
+             guarded" (2026-11-25: os.walk descends junctions by default).
 
 Usage:
   python -I tests/one-offs/docs_guard.py snapshot <box> [--docs PATH]   -> private/data/backups/<stamp>__docs-<box>/
@@ -59,16 +62,46 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
+def linked(p: Path) -> bool:
+    """A symlink or a junction. os.walk descends a junction even with followlinks=False (Python 3.12, observed
+    2026-11-25), and shutil.copy2 writes through a link, so a linked folder or file is never guarded: a mod folder
+    junctioned to its repository would otherwise be backed up, and restore would copy over it and move new files out
+    of it, outside Documents."""
+    return p.is_symlink() or p.is_junction()
+
+
+_SAID: set[str] = set()
+
+
+def _say_linked(rel: str) -> None:
+    if rel not in _SAID:
+        _SAID.add(rel)
+        print(f"  linked, not guarded: {rel}")
+
+
 def walk(docs: Path) -> dict[str, dict]:
+    """Every file under ``docs`` by its relative path, with its class, size and mtime; ignored folders are not
+    entered, and linked folders and files are left out (named once, as "linked, not guarded")."""
     out = {}
     for root, dirs, files in os.walk(docs):
-        rroot = Path(root).relative_to(docs).as_posix()
+        here = Path(root)
+        rroot = here.relative_to(docs).as_posix()
         if rroot != "." and classify(rroot) == "ignored":
             dirs[:] = []
             continue
+        keep = []
+        for d in dirs:
+            if linked(here / d):
+                _say_linked((Path(rroot) / d).as_posix() + "/" if rroot != "." else d + "/")
+            else:
+                keep.append(d)
+        dirs[:] = keep
         for name in files:
-            p = Path(root) / name
+            p = here / name
             rel = (Path(rroot) / name).as_posix() if rroot != "." else name
+            if linked(p):
+                _say_linked(rel)
+                continue
             st = p.stat()
             out[rel] = {"class": classify(rel), "size": st.st_size, "mtime": st.st_mtime_ns}
     return out
