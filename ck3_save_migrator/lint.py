@@ -582,12 +582,17 @@ def check_scopes(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> 
 
 
 def check_capital_holders(g: bytes, rep: LintReport, game_dir: Path) -> None:
-    """A held county whose capital barony (the first barony under it in the target's landed_titles) someone else holds.
-    A new 1.21 game has none (0 of 3,549 held counties, 2026-11-25); at its load the game takes such a barony for the
-    county's holder, so its baron loses it (E37; Gaeta: Vacho stripped of b_gaeta for Flann). Named, as the loss it
-    leads to; the update's own land check cannot see it, since it compares the update's input with its output."""
+    """A held county whose capital barony someone else holds. The capital is the one the save flags
+    (``capital_barony=yes``), and the first barony under the county in the target's landed_titles only where the save
+    flags none: a save carries a county's capital from the version it started in, and the game honours the flag at
+    load (E47, the tools worker, 2026-11-26: by file order 11 of 24 warnings on a game-written save were false, c_provence
+    being b_toulon, not b_marseille). A new 1.21 game has none (0 of 3,549 held counties, 2026-11-25); at its load the
+    game takes such a barony for the county's holder, so its baron loses it (E37; Gaeta: Vacho stripped of b_gaeta for
+    Flann). Named, as the loss it leads to; the update's own land check cannot see it, since it compares the update's
+    input with its output."""
     from . import deadtitles as D
     from . import translate as T
+    from .settlement_ck3 import campaign_capitals
     lt = Path(game_dir) / "common" / "landed_titles"
     if not lt.is_dir():
         return
@@ -597,14 +602,17 @@ def check_capital_holders(g: bytes, rep: LintReport, game_dir: Path) -> None:
         if k.startswith("b_") and p and p.startswith("c_") and p not in capital:
             capital[p] = k
     holder: dict[str, int | None] = {}
+    key_of: dict[int, str] = {}
     try:
         for i, e in T.entries(g, "landed_titles/landed_titles"):
             k = T._depth0(g, e, T._KEY)
             if k:
                 m = re.search(rb"\n\tholder=(\d+)", g[e.open:e.close])
                 holder[k.decode()] = int(m.group(1)) if m else None
+                key_of[i] = k.decode()
     except T.TranslationError:
         return
+    capital.update(campaign_capitals(g, key_of))       # the save's own flag wins over file order (E47)
     bad = [f"{c}: held by {holder[c]}, its capital {b} by {holder[b]} (the game gives {b} to {holder[c]} at load)"
            for c, b in sorted(capital.items())
            if holder.get(c) is not None and holder.get(b) is not None and holder[b] != holder[c]]

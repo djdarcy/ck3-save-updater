@@ -34,6 +34,30 @@ def _titles(g: bytes) -> dict[str, tuple[int, int | None]]:
     return out
 
 
+def campaign_capitals(g: bytes, key_of: dict[int, str]) -> dict[str, str]:
+    """county key -> the barony the save flags as its capital (``capital_barony=yes``, by its de jure county), read
+    through the transplant's TitleView (X1), the reader settle_plan uses. A save carries a county's capital from the
+    version it started in (c_provence: b_toulon, while 1.21's files list b_marseille first), and the game honours the
+    flag at load (E47, the tools worker, 2026-11-26)."""
+    from .transplant import TITLES, TitleView
+    entries = dict(T.entries(g, TITLES))
+    tv = TitleView(g, entries)
+    out = {}
+    for i in entries:
+        k = key_of.get(i, "")
+        if k.startswith("b_") and tv.capital_barony(i) and (dj := tv.de_jure(i)) in key_of:
+            out[key_of[dj]] = k
+    return out
+
+
+def county_capital(c: str, baronies: list[str], campaign: dict[str, str]) -> str:
+    """The capital a county has after the re-cut (the director's E47 ruling, 2026-11-26, from djdarcy's standing words
+    "adhere to what the original had where possible"): the campaign's capital where that barony is still in the
+    county; else the new map's (its first barony in file order, which is what a fresh game flags)."""
+    mine = campaign.get(c)
+    return mine if mine in baronies else baronies[0]
+
+
 def _people(g: bytes, key_of: dict[int, str]) -> tuple[dict, dict, dict, set]:
     """(domains: id -> [title keys, primary first], houses: id -> house, lieges: id -> liege, everyone's ids)."""
     doms, houses, everyone = {}, {}, set()
@@ -101,7 +125,8 @@ def arenas(before: bytes, old_lt: Path, new_lt: Path, earliest: bytes | None = N
     for b, p in old_prov.items():
         if old_parent.get(b, "").startswith("c_"):
             old_land[old_parent[b]].add(p)
-    for k, p in new_parent.items():                 # file order: the first barony under a county is its capital
+    for k, p in new_parent.items():                 # file order: the new map's capital is its first barony (E47:
+        #                                             the county keeps the campaign's capital if still in it)
         if k.startswith("b_") and p and p.startswith("c_"):
             new_bars[p].append(k)
             if k in new_prov:
@@ -111,7 +136,9 @@ def arenas(before: bytes, old_lt: Path, new_lt: Path, earliest: bytes | None = N
     doms, houses, lieges, everyone = _people(before, key_of)
     earlier = _people(earliest, {})[3] if earliest is not None else everyone
     player = player if player is not None else played_character(before)
-    caps = {bs[0] for bs in new_bars.values()}
+    campaign = campaign_capitals(before, key_of)
+    cap_of = {c: county_capital(c, bs, campaign) for c, bs in new_bars.items()}
+    caps = set(cap_of.values())
 
     def holder(k):
         return ti.get(k, (None, None))[1] if k else None
@@ -121,8 +148,9 @@ def arenas(before: bytes, old_lt: Path, new_lt: Path, earliest: bytes | None = N
         unchanged = old_land.get(c) == new_land[c]
         if unchanged != inherited:
             continue
+        cap = cap_of[c]
         if inherited:
-            ch, bh = holder(c), holder(bs[0])
+            ch, bh = holder(c), holder(cap)
             if ch is None or bh is None or ch == bh:
                 continue
         parts, came = [], {}
@@ -130,7 +158,7 @@ def arenas(before: bytes, old_lt: Path, new_lt: Path, earliest: bytes | None = N
             ob = old_at.get(new_prov.get(b))
             oc = old_parent.get(ob) if ob else None
             came[b] = oc
-            parts.append(Part(b, holder(ob), holder(oc), required=(b == bs[0])))
+            parts.append(Part(b, holder(ob), holder(oc), required=(b == cap)))
         if not any(p.under for p in parts) and not any(p.holder for p in parts):
             continue                                 # land nobody held before: not the campaign's to settle
         unders = {p.under for p in parts if p.under}
@@ -138,7 +166,7 @@ def arenas(before: bytes, old_lt: Path, new_lt: Path, earliest: bytes | None = N
         for _ in range(4):
             pids |= {lieges[x] for x in list(pids) if x in lieges}
         above = holder(new_parent.get(c))
-        cap_came = came.get(bs[0])
+        cap_came = came.get(cap)
         duchy = new_parent.get(c)
         people = {}
         for pid in sorted(pids):

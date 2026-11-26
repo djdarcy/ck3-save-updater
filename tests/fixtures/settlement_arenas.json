@@ -128,300 +128,6 @@
   },
   {
    "expected": {
-    "holder": 64074,
-    "step": "a"
-   },
-   "id": "c_guazhou",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 33592122,
-     "id": "b_jinchang",
-     "required": true,
-     "under": 64074
-    },
-    {
-     "holder": 64074,
-     "id": "b_changle",
-     "required": false,
-     "under": 64074
-    },
-    {
-     "holder": 64074,
-     "id": "b_yonggui",
-     "required": false,
-     "under": 64074
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "16824900": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 3
-    },
-    "33592122": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 64074,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
-    },
-    "64074": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16824900,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 2
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
-    "holder": 16823861,
-    "step": "a"
-   },
-   "id": "c_hohenburg",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 16834974,
-     "id": "b_cham",
-     "required": true,
-     "under": 16823861
-    },
-    {
-     "holder": 16823861,
-     "id": "b_hohenburg",
-     "required": false,
-     "under": 16823861
-    },
-    {
-     "holder": 50354832,
-     "id": "b_wenzenbach",
-     "required": false,
-     "under": 16823861
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "16823861": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 33602933,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 2
-    },
-    "16834974": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16823861,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
-    },
-    "33602933": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 65171,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 1,
-     "tier": 3
-    },
-    "50354832": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16823861,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
-    },
-    "50822": {
-     "from_above": true,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 2,
-     "tier": 5
-    },
-    "65171": {
-     "from_above": true,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 50822,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 1,
-     "tier": 4
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
-    "holder": 33582263,
-    "step": "a"
-   },
-   "id": "c_jilib",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 77344,
-     "id": "b_marka",
-     "required": true,
-     "under": 33582263
-    },
-    {
-     "holder": null,
-     "id": "b_baraawe",
-     "required": false,
-     "under": 33582263
-    },
-    {
-     "holder": 33582263,
-     "id": "b_jilib",
-     "required": false,
-     "under": 33582263
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "16830247": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 33582263,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 2
-    },
-    "33582263": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": 61559,
-     "nearby": [
-      "b_jubba-ajuraan"
-     ],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 3
-    },
-    "61559": {
-     "from_above": true,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 4
-    },
-    "77344": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16830247,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
-    "holder": 54543,
-    "step": "a"
-   },
-   "id": "c_kalos_limen",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 50358350,
-     "id": "b_kerkinitis",
-     "required": true,
-     "under": 54543
-    },
-    {
-     "holder": 54543,
-     "id": "b_kalos_limen",
-     "required": false,
-     "under": 54543
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "50358350": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 54543,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
-    },
-    "50822": {
-     "from_above": true,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 2,
-     "tier": 5
-    },
-    "54543": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": 79743,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 3
-    },
-    "79743": {
-     "from_above": true,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 50822,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 1,
-     "tier": 4
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
     "holder": 67121329,
     "step": "a"
    },
@@ -472,171 +178,6 @@
      "primary_is_arena": false,
      "side": 0,
      "tier": 2
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
-    "holder": 16797140,
-    "step": "a"
-   },
-   "id": "c_laksmanavati",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 58969,
-     "id": "b_gaur",
-     "required": true,
-     "under": 16797140
-    },
-    {
-     "holder": 16797140,
-     "id": "b_laksmanavati",
-     "required": false,
-     "under": 16797140
-    },
-    {
-     "holder": 16797140,
-     "id": "b_hazrat_pandua",
-     "required": false,
-     "under": 16797140
-    },
-    {
-     "holder": null,
-     "id": "b_rampur_boalia",
-     "required": false,
-     "under": 16797140
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "16797140": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 4
-    },
-    "58969": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16797140,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
-    "holder": 16828489,
-    "step": "a"
-   },
-   "id": "c_liangzhou",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 67114989,
-     "id": "b_guzang",
-     "required": true,
-     "under": 16828489
-    },
-    {
-     "holder": 16828489,
-     "id": "b_changsong",
-     "required": false,
-     "under": 16828489
-    },
-    {
-     "holder": 16828489,
-     "id": "b_shenwu",
-     "required": false,
-     "under": 16828489
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "16828489": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 3
-    },
-    "67114989": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16828489,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
-    "holder": 16824900,
-    "step": "a"
-   },
-   "id": "c_liaoquan",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 68850,
-     "id": "b_liaoquan",
-     "required": true,
-     "under": 16824900
-    },
-    {
-     "holder": 16824900,
-     "id": "b_ganjun",
-     "required": false,
-     "under": 16824900
-    },
-    {
-     "holder": 16824900,
-     "id": "b_heli",
-     "required": false,
-     "under": 16824900
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "16824900": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [
-      "b_yanzhi",
-      "b_qilian"
-     ],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 3
-    },
-    "68850": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16824900,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
     }
    },
    "tier": 2
@@ -715,82 +256,8 @@
   },
   {
    "expected": {
-    "holder": 33575221,
-    "step": "a"
-   },
-   "id": "c_perekop",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 54543,
-     "id": "b_aqmescit",
-     "required": true,
-     "under": 33575221
-    },
-    {
-     "holder": 33575221,
-     "id": "b_perekop",
-     "required": false,
-     "under": 33575221
-    },
-    {
-     "holder": null,
-     "id": "b_dzhankoi",
-     "required": false,
-     "under": 33575221
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "33575221": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 4
-    },
-    "50822": {
-     "from_above": true,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 2,
-     "tier": 5
-    },
-    "54543": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": 79743,
-     "nearby": [
-      "b_kalos_limen"
-     ],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 3
-    },
-    "79743": {
-     "from_above": true,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 50822,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 1,
-     "tier": 4
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
     "holder": 67126799,
-    "step": "a"
+    "step": "won"
    },
    "id": "c_provence",
    "kind": "re-cut",
@@ -798,13 +265,13 @@
     {
      "holder": 47394,
      "id": "b_marseille",
-     "required": true,
+     "required": false,
      "under": 67126799
     },
     {
      "holder": 67126799,
      "id": "b_toulon",
-     "required": false,
+     "required": true,
      "under": 67126799
     },
     {
@@ -1140,91 +607,6 @@
   },
   {
    "expected": {
-    "holder": 53534,
-    "step": "a"
-   },
-   "id": "c_sobrarbe",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 61240,
-     "id": "b_ainsa",
-     "required": true,
-     "under": 53534
-    },
-    {
-     "holder": null,
-     "id": "b_ribagorza",
-     "required": false,
-     "under": 53534
-    },
-    {
-     "holder": 53534,
-     "id": "b_biescas",
-     "required": false,
-     "under": 53534
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "16812743": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": 33571409,
-     "nearby": [
-      "b_fraga",
-      "b_alto_aragon"
-     ],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 3
-    },
-    "33571409": {
-     "from_above": true,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 50822,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 1,
-     "tier": 4
-    },
-    "50822": {
-     "from_above": true,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 2,
-     "tier": 5
-    },
-    "53534": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16812743,
-     "nearby": [],
-     "primary_is_arena": true,
-     "side": 1,
-     "tier": 2
-    },
-    "61240": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 53534,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
     "holder": null,
     "step": "one"
    },
@@ -1448,7 +830,7 @@
      "in_earlier": true,
      "liege": 55592,
      "nearby": [
-      "b_monteil"
+      "b_valence"
      ],
      "primary_is_arena": true,
      "side": 0,
@@ -1473,62 +855,6 @@
      "primary_is_arena": false,
      "side": 1,
      "tier": 4
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
-    "holder": 54721,
-    "step": "a"
-   },
-   "id": "c_xincheng",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 79637,
-     "id": "b_xincheng",
-     "required": true,
-     "under": 54721
-    },
-    {
-     "holder": 54721,
-     "id": "b_mingshui",
-     "required": false,
-     "under": 54721
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "16824900": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 3
-    },
-    "54721": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16824900,
-     "nearby": [],
-     "primary_is_arena": true,
-     "side": 0,
-     "tier": 2
-    },
-    "79637": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 54721,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
     }
    },
    "tier": 2
@@ -1595,73 +921,6 @@
      "primary_is_arena": false,
      "side": 0,
      "tier": 2
-    }
-   },
-   "tier": 2
-  },
-  {
-   "expected": {
-    "holder": 54705,
-    "step": "a"
-   },
-   "id": "c_yumen",
-   "kind": "inherited from an earlier update",
-   "parts": [
-    {
-     "holder": 69694,
-     "id": "b_yumen",
-     "required": true,
-     "under": 54705
-    },
-    {
-     "holder": 54705,
-     "id": "b_jinshan",
-     "required": false,
-     "under": 54705
-    },
-    {
-     "holder": 54705,
-     "id": "b_dudeng",
-     "required": false,
-     "under": 54705
-    }
-   ],
-   "path": "1.20",
-   "people": {
-    "16824900": {
-     "from_above": false,
-     "holds_above": true,
-     "in_earlier": true,
-     "liege": null,
-     "nearby": [
-      "b_yanzhi",
-      "b_qilian",
-      "b_ganjun",
-      "b_heli"
-     ],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 3
-    },
-    "54705": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 16824900,
-     "nearby": [],
-     "primary_is_arena": true,
-     "side": 0,
-     "tier": 2
-    },
-    "69694": {
-     "from_above": false,
-     "holds_above": false,
-     "in_earlier": true,
-     "liege": 54705,
-     "nearby": [],
-     "primary_is_arena": false,
-     "side": 0,
-     "tier": 1
     }
    },
    "tier": 2
@@ -1807,7 +1066,6 @@
      "in_earlier": true,
      "liege": 62431,
      "nearby": [
-      "b_agricento",
       "b_caltanisetta"
      ],
      "primary_is_arena": false,
@@ -1904,7 +1162,6 @@
      "in_earlier": true,
      "liege": 62431,
      "nearby": [
-      "b_agricento",
       "b_caltanisetta"
      ],
      "primary_is_arena": false,
@@ -3472,9 +2729,7 @@
      "holds_above": false,
      "in_earlier": true,
      "liege": 33592392,
-     "nearby": [
-      "b_cammin"
-     ],
+     "nearby": [],
      "primary_is_arena": false,
      "side": 1,
      "tier": 2

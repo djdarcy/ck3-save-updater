@@ -47,7 +47,10 @@ def test_the_55_real_arenas_come_out_as_the_simulation_settled_them():
     assert not wrong, "\n".join(wrong)
     # the route on the adapter's arenas (before = the 1.8.1 save): c_civitas_castelli and c_szczecinek are swaps
     assert steps["route"] == {"a": 6, "b": 10, "c": 15}
-    assert steps["1.20"] == {"a": 15, "b": 3, "c": 1, "c barred": 1, "one": 4}
+    # the 1.20 path, with each county's capital as E47 rules it (the campaign's where it is still in the county): 11
+    # "inherited" arenas were the file-order premise's (their count holds the campaign's capital), and c_provence's
+    # campaign capital (b_toulon) is the winner's, so it is won outright
+    assert steps["1.20"] == {"a": 3, "b": 3, "c": 1, "won": 1, "c barred": 1, "one": 4}
 
 
 def test_the_worked_cases():
@@ -59,7 +62,8 @@ def test_the_worked_cases():
     out = S.settle(arena_of(by[("route", "c_vianden")]))  # c_vianden: Julienne; Jacques to b_diekirch
     assert out.holder == 33596804 and out.exchanges == [(33579071, "b_vianden", "b_diekirch")]
     out = S.settle(arena_of(by[("1.20", "c_viennois")]))  # Ekkehard keeps his primary; Mael-Bresail nearby
-    assert out.holder == 53601 and out.step == "c barred" and out.exchanges == [(16849651, "b_vienne", "b_monteil")]
+    # nearby is b_valence: b_monteil is c_valentinois's capital in the campaign (E47), and a capital is never given
+    assert out.holder == 53601 and out.step == "c barred" and out.exchanges == [(16849651, "b_vienne", "b_valence")]
 
 
 def test_only_the_default_mode_is_built():

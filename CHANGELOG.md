@@ -4,6 +4,12 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.130] - 2026-11-26
+
+### Fixed
+- A county keeps the capital barony your campaign gave it, wherever that barony is still in the county after the new map re-cuts it. Your save may carry a capital from the version the campaign started in (Provence's is Toulon, where 1.21's files list Marseille first), and the game honours it. Only a county whose old capital has left it takes the new map's capital. Who holds a re-cut county is now decided with that capital in mind.
+- The check "capital barony held by someone other than the count" reads each county's capital from your save, so it no longer warns about counties whose real capital the count holds. On the founding campaign it falls from 28 warnings to 16, and from 24 to 11 for a 1.20 save.
+
 ## [0.6.129] - 2026-11-26
 
 ### Fixed
@@ -1688,7 +1694,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.129...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.130...HEAD
+[0.6.130]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.129...v0.6.130
 [0.6.129]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.128...v0.6.129
 [0.6.128]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.127...v0.6.128
 [0.6.127]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.126...v0.6.127

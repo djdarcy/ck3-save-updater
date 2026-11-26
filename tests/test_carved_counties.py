@@ -163,3 +163,15 @@ def test_lint_names_a_capital_barony_held_by_someone_other_than_the_count(tmp_pa
     L.check_capital_holders(g, rep, tmp_path)
     f = next(x for x in rep.findings if x.check.startswith("capital barony"))
     assert f.count == 1 and f.severity == "warn" and "c_a" in f.examples[0] and "b_a1" in f.examples[0]
+    # E47: the save's own capital flag wins over file order. Flagged b_a2 (the count's), c_a is fine, although b_a1 (the
+    # file's first) is someone else's; flagged b_a1, the warning stands
+    flagged = gamestate(titles=title(0, "c_a", "\tholder=40\n") + title(1, "b_a1", "\tholder=41\n\tde_jure_liege=0\n")
+                        + title(2, "b_a2", "\tholder=40\n\tde_jure_liege=0\n\tcapital_barony=yes\n")
+                        + title(3, "c_b", "\tholder=50\n") + title(4, "b_b1", "\tholder=50\n"))
+    rep = L.LintReport()
+    L.check_capital_holders(flagged, rep, tmp_path)
+    assert not [x for x in rep.findings if x.check.startswith("capital barony")]
+    rep = L.LintReport()
+    L.check_capital_holders(flagged.replace(b"\tcapital_barony=yes\n", b"").replace(
+        b"\tholder=41\n\tde_jure_liege=0\n", b"\tholder=41\n\tde_jure_liege=0\n\tcapital_barony=yes\n"), rep, tmp_path)
+    assert next(x for x in rep.findings if x.check.startswith("capital barony")).count == 1

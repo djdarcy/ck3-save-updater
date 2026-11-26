@@ -88,3 +88,11 @@ def test_the_adapter_builds_the_55_fixture_arenas_part_for_part():
         a = built[r["path"]][r["id"]]
         assert sorted((p.id, p.holder, p.under, p.required) for p in a.parts) == \
                sorted((p["id"], p["holder"], p["under"], p["required"]) for p in r["parts"]), (r["path"], r["id"])
+
+
+def test_a_county_keeps_the_campaigns_capital_while_that_barony_is_still_in_it():
+    """E47, the director's ruling of 2026-11-26: the campaign's capital where it is still in the county after the
+    re-cut; the new map's (its first barony) where the campaign has none or its capital left the county."""
+    assert A.county_capital("c_a", ["b_1", "b_2"], {"c_a": "b_2"}) == "b_2"        # kept: still in the county
+    assert A.county_capital("c_a", ["b_1", "b_2"], {"c_a": "b_9"}) == "b_1"        # gone from the county: the new map's
+    assert A.county_capital("c_n", ["b_1", "b_2"], {}) == "b_1"                    # a county new on this map
