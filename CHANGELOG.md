@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.120] - 2026-11-26
+
+### Changed
+- `ck3update tools list` now shows the toolbox: the read-only tools that ship with the package, `record` and `holders`. The project's couple of hundred development scripts are listed with `tools list --dev`, or when `CK3UPDATE_TOOLS_ALL=1` is set. `tools run` runs a tool of either kind by name, and the toolbox works in an installed package.
+
 ## [0.6.119] - 2026-11-26
 
 ### Changed
@@ -1635,7 +1640,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.119...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.120...HEAD
+[0.6.120]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.119...v0.6.120
 [0.6.119]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.118...v0.6.119
 [0.6.118]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.117...v0.6.118
 [0.6.117]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.116...v0.6.117

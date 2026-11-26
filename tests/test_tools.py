@@ -74,11 +74,27 @@ def run_tools(scripts: Path, *rest: str, **kw):
     return cli("tools", "--scripts-dir", str(scripts), *rest, **kw)
 
 
+def sections(stdout: bytes) -> dict[str, list[str]]:
+    """`tools list --dev` output as {"toolbox": [row, ...], "scripts": [row, ...]}, rows without their indent."""
+    out: dict[str, list[str]] = {}
+    current = None
+    for line in stdout.decode().splitlines():
+        if not line.startswith("  "):
+            current = line.split(" ", 1)[0]
+            out[current] = []
+        else:
+            out[current].append(line[2:])
+    return out
+
+
+TOOLBOX_NAMES = [t.name for t in tools.toolbox_tools()]
+
+
 # --------------------------------------------------------------------------- list and path
 def test_list_shows_each_script_with_the_first_docstring_line(scripts):
-    r = run_tools(scripts, "list")
+    r = run_tools(scripts, "list", "--dev")
     assert r.returncode == 0, r.stderr
-    rows = [line.split(None, 1) for line in r.stdout.decode().splitlines()]
+    rows = [line.split(None, 1) for line in sections(r.stdout)["scripts"]]
     assert rows == [["echo_args", "Print the arguments given."], ["no_doc"], ["where"]]
 
 
@@ -88,8 +104,61 @@ def test_list_never_runs_or_imports_a_script(tmp_path):
     marker = tmp_path / "ran"
     (d / "loud.py").write_text(f'"""Loud."""\nopen({str(marker)!r}, "w").write("x")\nraise SystemExit(9)\n',
                                encoding="utf-8")
-    r = run_tools(d, "list")
-    assert r.returncode == 0 and r.stdout.decode().split() == ["loud", "Loud."] and not marker.exists()
+    r = run_tools(d, "list", "--dev")
+    assert r.returncode == 0 and sections(r.stdout)["scripts"][0].split() == ["loud", "Loud."]
+    assert not marker.exists()
+
+
+# --------------------------------------------------------------------------- the toolbox by default, the scripts with --dev
+def test_list_shows_the_toolbox_by_default_and_counts_the_scripts_it_hides(scripts):
+    """djdarcy, 2026-11-24: the general tools for players by default, every script behind --dev or an environment
+    variable. The toolbox is every module of the package's toolbox with a main(); helper modules are not tools."""
+    r = run_tools(scripts, "list")
+    assert r.returncode == 0, r.stderr
+    names = [line.split(None, 1)[0] for line in r.stdout.decode().splitlines()]
+    assert names == TOOLBOX_NAMES
+    assert {"record", "holders"} <= set(names) and not {"holdings", "saves", "__init__"} & set(names)
+    assert not r.stdout.decode().startswith(("record:", "holders:"))             # no name repeated in the text
+    assert "3 scripts" in r.stderr.decode() and "--dev" in r.stderr.decode()
+
+
+@pytest.mark.parametrize("how", [("list", "--dev"), ("list",)])
+def test_dev_and_the_environment_switch_list_the_scripts_too(scripts, how):
+    env = {} if "--dev" in how else {"CK3UPDATE_TOOLS_ALL": "1"}
+    got = sections(run_tools(scripts, *how, env=env).stdout)
+    assert [r.split()[0] for r in got["toolbox"]] == TOOLBOX_NAMES
+    assert [r.split()[0] for r in got["scripts"]] == ["echo_args", "no_doc", "where"]
+
+
+@pytest.mark.parametrize("value", ["0", "", "no"])
+def test_the_environment_switch_off_lists_the_toolbox_only(scripts, value):
+    r = run_tools(scripts, "list", env={"CK3UPDATE_TOOLS_ALL": value})
+    assert [line.split()[0] for line in r.stdout.decode().splitlines()] == TOOLBOX_NAMES
+
+
+def test_a_toolbox_tool_runs_as_its_module_and_its_help_is_its_own(scripts, monkeypatch, capsys):
+    started = []
+
+    class Done:
+        returncode = 4
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: started.append(cmd) or Done())
+    assert main("tools", "--scripts-dir", str(scripts), "run", "record", "--help") == 4
+    assert started == [[sys.executable, "-m", "ck3_save_migrator.toolbox.record", "--help"]]
+    assert main("tools", "path", "record") == 0
+    assert Path(capsys.readouterr().out.strip()) == tools.toolbox_folder() / "record.py"
+
+
+def test_a_name_both_kinds_have_is_the_toolboxs_and_list_says_so(scripts, monkeypatch):
+    (scripts / "record.py").write_text('"""A script named like a toolbox tool."""\n', encoding="utf-8")
+    rows = sections(run_tools(scripts, "list", "--dev").stdout)["scripts"]
+    assert any(r.startswith("record") and "toolbox tool has this name" in r for r in rows)
+    started = []
+
+    class Done:
+        returncode = 0
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: started.append(cmd) or Done())
+    assert main("tools", "--scripts-dir", str(scripts), "run", "record") == 0
+    assert started[0][1:3] == ["-m", "ck3_save_migrator.toolbox.record"]
 
 
 def test_path_prints_the_script_path(scripts):
@@ -104,21 +173,29 @@ def test_an_unknown_tool_exits_2_naming_it(scripts, verb):
 
 
 def test_the_scripts_folder_comes_from_the_environment(scripts):
-    r = cli("tools", "list", env={"CK3SM_SCRIPTS_DIR": str(scripts)})
-    assert r.returncode == 0 and r.stdout.decode().split()[0] == "echo_args"
+    r = cli("tools", "list", "--dev", env={"CK3SM_SCRIPTS_DIR": str(scripts)})
+    assert r.returncode == 0 and sections(r.stdout)["scripts"][0].split()[0] == "echo_args"
 
 
 def test_a_missing_scripts_folder_is_named(tmp_path):
-    r = run_tools(tmp_path / "absent", "list")
+    r = run_tools(tmp_path / "absent", "list", "--dev")
     assert r.returncode == 2 and "absent" in r.stderr.decode()
 
 
-def test_with_no_scripts_folder_at_all_it_says_so_and_exits_2():
-    probe = ("import sys; from ck3_save_migrator import cli, tools; tools.checkout_scripts_dir = lambda: None; "
-             "sys.exit(cli.main(['tools', 'list']))")
-    env = {k: v for k, v in os.environ.items() if k != "CK3SM_SCRIPTS_DIR"}
-    r = subprocess.run([sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True, env=env)
-    assert r.returncode == 2 and "no scripts folder" in r.stderr and "--scripts-dir" in r.stderr
+def test_with_no_scripts_folder_the_toolbox_still_lists_and_dev_says_why_not_more():
+    """An installed package has no tests/one-offs: the toolbox lists and runs; --dev names what is missing."""
+    env = {k: v for k, v in os.environ.items() if k not in ("CK3SM_SCRIPTS_DIR", "CK3UPDATE_TOOLS_ALL")}
+    got = {}
+    for argv in (["tools", "list"], ["tools", "list", "--dev"], ["tools", "path", "nope"]):
+        probe = ("import sys; from ck3_save_migrator import cli, tools; tools.checkout_scripts_dir = lambda: None; "
+                 f"sys.exit(cli.main({argv!r}))")
+        r = subprocess.run([sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True, env=env)
+        got[argv[-1]] = r
+    assert got["list"].returncode == 0 and got["list"].stdout.split()[0] == TOOLBOX_NAMES[0]
+    assert got["list"].stderr == ""                                         # nothing hidden, nothing to say
+    assert got["--dev"].returncode == 2 and "no scripts folder" in got["--dev"].stderr
+    assert "--scripts-dir" in got["--dev"].stderr
+    assert got["nope"].returncode == 2 and "no scripts folder" in got["nope"].stderr
 
 
 # --------------------------------------------------------------------------- run
@@ -185,9 +262,9 @@ def test_the_command_is_python_then_the_script_then_the_arguments(tmp_path):
 
 # --------------------------------------------------------------------------- the repository's one-offs, listed only
 def test_list_over_the_repository_one_offs_has_one_tool_per_py_file():
-    r = cli("tools", "list")
+    r = cli("tools", "list", "--dev")
     assert r.returncode == 0, r.stderr
-    names = [line.split(None, 1)[0] for line in r.stdout.decode().splitlines()]
+    names = [line.split(None, 1)[0] for line in sections(r.stdout)["scripts"]]
     assert names == sorted(p.stem for p in (ROOT / "tests" / "one-offs").glob("*.py"))
 
 
@@ -299,7 +376,7 @@ def test_the_flag_is_not_needed_and_changes_nothing_for_other_tools(acting, monk
 
 
 def test_list_marks_a_tool_that_acts_on_the_game(acting):
-    lines = run_tools(acting, "list").stdout.decode().splitlines()
+    lines = sections(run_tools(acting, "list", "--dev").stdout)["scripts"]
     assert [ln for ln in lines if ln.startswith("acts ")] == [
         "acts       [acts on the game: run needs --acts-on-game] Close the running game."]
     assert [ln for ln in lines if "acts on the game" in ln and not ln.startswith("acts ")] == []

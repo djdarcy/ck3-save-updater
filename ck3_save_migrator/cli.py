@@ -1652,22 +1652,42 @@ def cmd_untrust(args) -> int:
     return 0
 
 
+NO_SCRIPTS_FOLDER = ("no scripts folder: give --scripts-dir <folder> or set CK3SM_SCRIPTS_DIR (the source "
+                     "checkout's tests/one-offs is used only when running from one)")
+
+
 def cmd_tools(args) -> int:
-    """The tools add-on (tools.py): list, run or locate the standalone scripts. Exit 2 when it cannot start (no
-    scripts folder, no such tool); ``run`` otherwise returns the script's exit code."""
+    """The tools add-on (tools.py): list, run or locate the toolbox and the standalone scripts. ``list`` shows the
+    toolbox, and the scripts too with ``--dev`` or ``CK3UPDATE_TOOLS_ALL=1``; ``run`` and ``path`` find either kind
+    by name. Exit 2 when it cannot start (no such tool; ``list --dev`` with no scripts folder); ``run`` otherwise
+    returns the tool's exit code."""
     from . import tools
     folder = tools.scripts_dir(args.scripts_dir)
-    if folder is None:
-        say(ERROR, "ERROR: no scripts folder: give --scripts-dir <folder> or set CK3SM_SCRIPTS_DIR (the source "
-                   "checkout's tests/one-offs is used only when running from one)", "io", err=True)
-        return 2
     try:
         if args.verb == "list":
-            found = tools.list_tools(folder)
-            width = max((len(t.name) for t in found), default=0)
-            for t in found:
-                mark = f"[acts on the game: run needs {tools.ACTS_FLAG}] " if t.acts_on_game else ""
-                say(MINIMAL, f"{t.name:{width}}  {mark}{t.description}".rstrip(), "io")
+            box = tools.toolbox_tools()
+            dev = tools.dev_requested(args.dev)
+            scripts = tools.list_tools(folder) if dev and folder is not None else []
+            width = max((len(t.name) for t in box + scripts), default=0)
+            names = {t.name for t in box}
+            if dev:
+                say(MINIMAL, "toolbox (ships with the package):", "io")
+            for t in box:
+                say(MINIMAL, f"{'  ' if dev else ''}{t.name:{width}}  {t.description}".rstrip(), "io")
+            if dev and folder is not None:
+                say(MINIMAL, f"scripts ({folder}):", "io")
+                for t in scripts:
+                    mark = f"[acts on the game: run needs {tools.ACTS_FLAG}] " if t.acts_on_game else ""
+                    if t.name in names:
+                        mark += "[a toolbox tool has this name: run and path find the toolbox's] "
+                    say(MINIMAL, f"  {t.name:{width}}  {mark}{t.description}".rstrip(), "io")
+            if dev and folder is None:
+                say(ERROR, f"ERROR: {NO_SCRIPTS_FOLDER}", "io", err=True)
+                return 2
+            if not dev and folder is not None and folder.is_dir():
+                count = sum(1 for p in folder.glob("*.py") if p.is_file())
+                say(MINIMAL, f"({count} scripts in {folder} are not listed: `tools list {tools.DEV_FLAG}` or "
+                             f"{tools.ALL_ENV}=1 lists them; `tools run <name>` runs one either way)", "io", err=True)
             return 0
         if args.verb == "path":
             say(MINIMAL, str(tools.find(folder, args.name).path), "io")
@@ -2062,19 +2082,25 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("pack", help="the pack's id")
     p.set_defaults(func=cmd_untrust)
 
-    p = sub.add_parser("tools", help="list and run the standalone scripts as they are (see docs/tools.md)")
+    p = sub.add_parser("tools", help="list and run the toolbox, and the standalone scripts as they are (see "
+                                     "docs/tools.md)")
     p.add_argument("--scripts-dir", metavar="FOLDER",
                    help="the scripts folder (default: $CK3SM_SCRIPTS_DIR, else the source checkout's tests/one-offs)")
     verbs = p.add_subparsers(dest="verb", required=True)
-    verbs.add_parser("list", help="each script's name and the first line of its docstring")
+    v = verbs.add_parser("list", help="each toolbox tool's name and the first line of its docstring; the scripts too "
+                                      "with --dev")
+    v.add_argument("--dev", action="store_true",
+                   help="list the scripts folder's scripts too (as CK3UPDATE_TOOLS_ALL=1 does)")
     # -h before the name is about `run`; after the name it is among the script's arguments (its docstring, nothing run)
-    v = verbs.add_parser("run", help="run a script with the arguments given, as its own process; its exit code")
+    v = verbs.add_parser("run", help="run a tool (toolbox or script) with the arguments given, as its own process; "
+                                     "its exit code")
     v.add_argument("--acts-on-game", action="store_true",
                    help="run a script that acts on the game (one marked so in `tools list`)")
     v.add_argument("name")
     v.add_argument("args", nargs=argparse.REMAINDER,
-                   help="passed to the script unchanged; -h or --help prints its docstring and runs nothing")
-    v = verbs.add_parser("path", help="the script's full path")
+                   help="passed to the tool unchanged; a script that reads its arguments by hand gets -h or --help "
+                        "answered with its docstring, and nothing runs")
+    v = verbs.add_parser("path", help="the tool's full path")
     v.add_argument("name")
     p.set_defaults(func=cmd_tools)
 

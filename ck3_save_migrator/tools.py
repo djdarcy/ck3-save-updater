@@ -1,14 +1,23 @@
-"""The ``tools`` add-on: list and run a folder of standalone scripts exactly as they are.
+"""The ``tools`` add-on: list and run the toolbox, and a folder of standalone scripts exactly as they are.
 
-Each ``*.py`` file in the scripts folder (not recursive) is one tool, named by its file's stem; its description is
-the first line of its module docstring, read with ``ast`` (a script is never imported or run to list it). A tool
-runs as its own process, ``[python, <script>] + args`` (``script_command``), from the caller's working directory,
-with the caller's input and output, and its exit code is the command's. It always runs as a file, never with
-``-m``, whatever else the folder holds (an ``__init__.py`` included). Nothing is copied, rewritten or written
-anywhere. A run patch's ``tool =`` builds its command with the same ``script_command``.
+Two kinds of tool (djdarcy, 2026-11-24: "make the general ones available to users and the rest through perhaps a
+--dev flag or something similar or an envirnoment variable available so ALL the tools are exposed"):
+
+- **the toolbox**: every module of ``ck3_save_migrator.toolbox`` that defines ``main`` (read with ``ast``, so the
+  list follows the package with no list kept by hand). These ship with the package, read saves and write nothing
+  unless told where, and are what ``tools list`` shows by default. One runs as ``[python, -m, <module>] + args``.
+- **the scripts**: each ``*.py`` file in the scripts folder (not recursive), named by its file's stem. ``tools
+  list`` shows them only with ``--dev`` or ``CK3UPDATE_TOOLS_ALL=1``; ``tools run`` and ``tools path`` find one by
+  name either way. A script runs as its own process, ``[python, <script>] + args`` (``script_command``): always a
+  file, never with ``-m``, whatever else the folder holds (an ``__init__.py`` included). A run patch's ``tool =``
+  builds its command with the same ``script_command``.
+
+Either kind is described by the first line of its module docstring, read with ``ast`` (nothing is imported or run to
+list it); runs from the caller's working directory, with the caller's input and output; and its exit code is the
+command's. Nothing is copied, rewritten or written anywhere. A name both kinds have is the toolbox's.
 
 The scripts folder: ``--scripts-dir``, else ``CK3SM_SCRIPTS_DIR``, else the ``tests/one-offs`` folder of the source
-checkout the package is running from.
+checkout the package is running from. The toolbox needs none.
 
 Two things ``run`` does before it starts anything (2026-11-07: ``close_game.py --help`` took ``--help`` as its output
 folder and posted a close message to a running game; most of the scripts read ``sys.argv`` by hand and know no
@@ -38,6 +47,9 @@ DIST = "ck3-save-updater"      # the distribution (pip) name
 ACTS_ON_GAME = re.compile(rb"^#[ \t]*ck3update-tools:[ \t]*acts-on-game\b", re.M)
 ACTS_FLAG = "--acts-on-game"
 HELP_FLAGS = ("-h", "--help")
+TOOLBOX = "ck3_save_migrator.toolbox"
+DEV_FLAG = "--dev"
+ALL_ENV = "CK3UPDATE_TOOLS_ALL"     # set to 1 (true, yes): `tools list` shows the scripts too, as --dev does
 
 
 class ToolsError(Exception):
@@ -50,6 +62,7 @@ class Tool:
     description: str
     path: Path
     acts_on_game: bool = False
+    module: str = ""        # a toolbox tool's module (run with -m); "" for a script (run as a file)
 
 
 def checkout_scripts_dir() -> Path | None:
@@ -125,6 +138,41 @@ def list_tools(folder: Path) -> list[Tool]:
             for p in sorted(folder.glob("*.py")) if p.is_file()]
 
 
+def defines_main(path: Path) -> bool:
+    """Whether the module's source defines a top-level ``main``, read without importing it."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(path.read_bytes(), filename=str(path))
+    except (SyntaxError, ValueError, OSError):
+        return False
+    return any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == "main" for n in tree.body)
+
+
+def toolbox_folder() -> Path:
+    """The toolbox package's folder, found beside this module (nothing imported)."""
+    return Path(__file__).resolve().parent / "toolbox"
+
+
+def toolbox_tools(folder: Path | None = None) -> list[Tool]:
+    """One tool per toolbox module that defines ``main``, sorted by name; helper modules (no ``main``) and
+    ``__init__`` are not tools."""
+    folder = folder or toolbox_folder()
+    found = []
+    for p in sorted(folder.glob("*.py")):
+        if p.is_file() and not p.stem.startswith("_") and defines_main(p):
+            text = description(p)
+            text = text[len(p.stem) + 2:] if text.startswith(f"{p.stem}: ") else text   # "record: one record's ..."
+            found.append(Tool(p.stem, text, p, False, f"{TOOLBOX}.{p.stem}"))
+    return found
+
+
+def dev_requested(flag: bool = False, env=None) -> bool:
+    """``--dev`` given, or ``CK3UPDATE_TOOLS_ALL`` set to 1, true or yes."""
+    value = (os.environ if env is None else env).get(ALL_ENV, "")
+    return flag or value.strip().lower() in ("1", "true", "yes")
+
+
 def help_text(tool: Tool) -> str:
     """What ``run <name> --help`` prints instead of starting the script: its docstring and where it is."""
     lines = [docstring(tool.path) or f"{tool.name} has no docstring.", "", f"script: {tool.path}"]
@@ -136,11 +184,20 @@ def help_text(tool: Tool) -> str:
     return "\n".join(lines)
 
 
-def find(folder: Path, name: str) -> Tool:
+def find(folder: Path | None, name: str) -> Tool:
+    """The tool ``name``: the toolbox's when it has one by that name, else the scripts folder's (``folder`` may be
+    None when there is none)."""
+    for t in toolbox_tools():
+        if t.name == name:
+            return t
+    if folder is None:
+        raise ToolsError(f"no toolbox tool named {name!r}, and no scripts folder to look in (give --scripts-dir "
+                         f"<folder> or set CK3SM_SCRIPTS_DIR; `tools list` shows the toolbox)")
     for t in list_tools(folder):
         if t.name == name:
             return t
-    raise ToolsError(f"no tool named {name!r} in {folder} (no {name}.py there; `tools list` shows them)")
+    raise ToolsError(f"no tool named {name!r} in the toolbox or in {folder} (no {name}.py there; "
+                     f"`tools list {DEV_FLAG}` shows them all)")
 
 
 def script_command(script: Path, args) -> list[str]:
@@ -149,13 +206,25 @@ def script_command(script: Path, args) -> list[str]:
     return [sys.executable, str(script), *[str(a) for a in args]]
 
 
+def tool_command(tool: Tool, args) -> list[str]:
+    """The command that runs ``tool``: a toolbox module with ``-m``, a script as a file (``script_command``)."""
+    if tool.module:
+        return [sys.executable, "-m", tool.module, *[str(a) for a in args]]
+    return script_command(tool.path, args)
+
+
 def run_script(script: Path, args, *, cwd=None, **kw) -> int:
     """Run ``script`` with ``args`` as its own process (from ``cwd``, by default the caller's folder, with the
     caller's input and output unless ``kw`` says otherwise); its exit code."""
     return subprocess.run(script_command(script, args), cwd=cwd, **kw).returncode
 
 
-def run(folder: Path, name: str, args: list[str], *, allow_acts_on_game: bool = False, out=print) -> int:
+def run_tool(tool: Tool, args, *, cwd=None, **kw) -> int:
+    """Run ``tool`` with ``args`` as its own process, as ``run_script`` does; its exit code."""
+    return subprocess.run(tool_command(tool, args), cwd=cwd, **kw).returncode
+
+
+def run(folder: Path | None, name: str, args: list[str], *, allow_acts_on_game: bool = False, out=print) -> int:
     """Run tool ``name`` with ``args``; its exit code.
 
     ``-h`` or ``--help`` among ``args`` belongs to the tool when the tool can answer it: a script with an argument
@@ -170,4 +239,4 @@ def run(folder: Path, name: str, args: list[str], *, allow_acts_on_game: bool = 
     if blocked:
         raise ToolsError(f"{name} acts on the game (its source says so), so it runs only when asked: "
                          f"tools run {ACTS_FLAG} {name} ...  (`tools run {name} --help` prints what it does)")
-    return run_script(tool.path, args)
+    return run_tool(tool, args)
