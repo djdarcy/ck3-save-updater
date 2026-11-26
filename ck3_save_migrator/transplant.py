@@ -134,6 +134,8 @@ class Report:
     # culture in the output: "written" (made explicit), "no source" (the reference head has none), "not carried"
     # (the reference head's culture is neither in the save nor carried; left for a question, never defaulted)
     culture_kept: Counter = field(default_factory=Counter)
+    # the claim ledger (Claims below): every second, different claim on one title, holder, liege or court, by whom
+    claim_conflicts: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
         r = self.rewrite
@@ -159,10 +161,40 @@ class Report:
                 "coa_next_id": list(self.coa_next_id), "traits_appended": self.traits_appended,
                 "character_lookup_added": self.character_lookup_added,
                 "culture_kept": dict(self.culture_kept),
+                "claim_conflicts": self.claim_conflicts,
                 "translated": dict(r.translated), "dropped_total": sum(r.dropped.values()),
                 "dropped": {f"{k} | {p}": n for (k, p), n in r.dropped.most_common()},
                 "unlisted": {f"{k} | {p}": n for (k, p), n in r.unlisted.items()},
                 "unknown_types": dict(r.unknown_types), "to_pruned": dict(r.to_pruned)}
+
+
+class Claims:
+    """The claim ledger, observing only (the settlement design's build step 1; the refactor review of 2026-11-25,
+    row 1). Each planner and each merge in ``Transplant.edits`` says what it wants for a title, a contract or a
+    person: ``claim(kind, what, value, by, why, wins)``. The first claim is kept. A later claim with a different value
+    becomes one row in the report's ``claim_conflicts``, naming both claimants and which one the code lets win today
+    (``wins``: "first", "last", or a phrase). Nothing here changes what is written: the planners still decide by the
+    order they write in. A conflict seen once is recorded once."""
+
+    def __init__(self, conflicts: list):
+        self.first: dict = {}
+        self.conflicts = conflicts
+        self._seen: set = set()
+
+    def claim(self, kind: str, what, value, by: str, why: str = "", wins: str = "first") -> None:
+        key = (kind, what)
+        if key not in self.first:
+            self.first[key] = (value, by, why)
+            return
+        v, b, w = self.first[key]
+        if v == value:
+            return
+        sig = (kind, what, repr(v), repr(value), b, by)
+        if sig in self._seen:
+            return
+        self._seen.add(sig)
+        self.conflicts.append({"kind": kind, "what": what, "first": {"value": v, "by": b, "why": w},
+                               "second": {"value": value, "by": by, "why": why}, "wins": wins})
 
 
 def contract_entry(cid: int, vassal, liege, date: str, group: bytes | None) -> str:
@@ -348,6 +380,7 @@ class Transplant:
         # rows {key, holder, successors, old_liege_key}; their successors go to the holder (holdings_plan)
         self.r15_kept: list[dict] = []
         self.report = Report()
+        self.claims = Claims(self.report.claim_conflicts)
         self._ent: dict[str, dict[int, gs.Block]] = {}
         self._refs: dict[tuple[str, int], list] = {}
         self._closed = False
@@ -964,6 +997,12 @@ class Transplant:
                 r = by_key.get(s)
                 why = ("not in the reference" if r is None else "not carried" if r not in self.carry["title"]
                        else "settled by the redrawn-county rule" if r in settled else None)
+                if why == "settled by the redrawn-county rule":   # the ledger: settle_plan pre-empts the held title
+                    sp = self.settle_plan()[r]
+                    self.claims.claim("holder", s, sp["new"], "settle_plan", "the 1.20 step's settled county",
+                                      wins="first")
+                    self.claims.claim("holder", s, row["holder"], "holdings_plan",
+                                      f"R15's held titles, from {row['key']}", wins="first")
                 if why:
                     self.report.kept_skipped.append({"title": s, "from": row["key"], "why": why})
                     continue
@@ -972,6 +1011,9 @@ class Transplant:
         regained: dict[int, int] = {}
         for r, hs in claims.items():
             if len(hs) > 1:
+                for h in sorted(hs):                    # the ledger: every claimant named; none wins (skipped)
+                    self.claims.claim("holder", keys[r], h, "holdings_plan", f"R15's held titles, from "
+                                      f"{src[r]['key']}", wins="none: skipped, the reference's holder stays")
                 self.report.kept_skipped.append({"title": keys[r], "from": src[r]["key"],
                                                  "why": f"claimed by {len(hs)} campaign holders"})
                 continue
@@ -1689,40 +1731,57 @@ class Transplant:
         x_new: dict[int, int] = {}
         title_set: dict[int, tuple[int, int | None, bool]] = {}  # ref title -> (new holder, de facto liege, county?)
         contract_liege: dict[int, int] = {}                      # ref contract -> new liege (save id)
+        # the claim ledger (observe only): each write below is also a claim; the values and the order are unchanged,
+        # so a later claim with a different value is the one today's write order lets win ("last") or not ("first")
+        cl = self.claims
+        tk = lambda r: self.title_keys().get(r, str(r))          # noqa: E731
         for c, d in settle.items():
             x = d["x"]
             x_drop[x].add(tmap.translate(c))
             title_set[c] = (d["new"], d["liege_title"], True)
+            cl.claim("holder", tk(c), d["new"], "settle_plan", "the 1.20 step's settled county", wins="last")
             if d["capital"] is not None:
                 x_drop[x].add(tmap.translate(d["capital"]))
                 title_set[d["capital"]] = (d["new"], None, False)
+                cl.claim("holder", tk(d["capital"]), d["new"], "settle_plan", "the settled county's capital",
+                         wins="last")
             x_vc[x] |= {kmap.translate(i) for i in d["carried_contracts"]}
             for i in d["carried_contracts"]:
                 contract_liege[i] = d["new"]
+                cl.claim("contract liege", i, d["new"], "settle_plan", "a carried contract", wins="last")
             x_new.setdefault(x, d["new"])
+            cl.claim("court", x, d["new"], "settle_plan", "the displaced ruler", wins="first")
         # R15's held titles (djdarcy 2026-10-27): the successors go to the campaign holder, through the same path
         hp = self.holdings_plan()
         for r, (holder, liege, set_liege) in hp["titles"].items():
             title_set[r] = (holder, liege, set_liege)
+            cl.claim("holder", tk(r), holder, "holdings_plan", "R15's held titles", wins="last")
         # B1: a new duchy goes to its old duke (duchy_holders), answering to what his old duchy answered to
         for d, info in self.duchy_holders().items():
             title_set[d] = (info["holder"], info["liege"], True)
+            cl.claim("holder", tk(d), info["holder"], "duchy_holders", "B1: the new duchy's old duke", wins="last")
         for x, lost in hp["x_drop"].items():
             x_drop[x] |= lost
             x_new.setdefault(x, hp["x_new"][x])
+            cl.claim("court", x, hp["x_new"][x], "holdings_plan", "the displaced ruler", wins="first")
         for i, (holder, x) in hp["contracts"].items():
             contract_liege[i] = holder
+            cl.claim("contract liege", i, holder, "holdings_plan", "a contract under a regained title", wins="last")
             x_vc[x].add(kmap.translate(i))
         # where a copied ruler's lands put him (attach_plan): his contract binds him to his campaign liege
         at = self.attach_plan()
         attach_gains: dict[int, list[int]] = defaultdict(list)   # campaign liege -> contracts (output ids) gained
         for i, liege in at["contracts"].items():
             contract_liege[i] = liege
+            cl.claim("contract liege", i, liege, "attach_plan", "his campaign liege", wins="last")
             attach_gains[liege].append(kmap.translate(i))
         for x, lost in x_drop.items():
             ch = self.character(x)
             m = re.search(rb"\n\t\tdomain=\{([^}]*)\}", self.ref[ch[1].start:ch[1].end]) if ch else None
             held = {tmap.translate(int(t)) for t in (m.group(1).split() if m else [])}
+            if held <= lost and x in self.employer:          # R16's court stands; the landless one is not written
+                cl.claim("court", x, self.employer[x], "R16 (the people plan)", "his court", wins="first")
+                cl.claim("court", x, x_new[x], "settle_plan / holdings_plan", "left with nothing", wins="first")
             if held <= lost and x not in self.employer:
                 self.employer[x] = x_new[x]
                 self.report.settled_landless_rulers.append(cm.translate(x))
@@ -1757,6 +1816,14 @@ class Transplant:
                 nxt[m.group(1)] = max(nxt.get(m.group(1), 0), int(m.group(2)) + 1)
         for t in sorted(self.carry["title"]):
             text = rewrite(TITLES, self.entries(TITLES)[t])
+            # the ledger: a title liege claimed by more than one of the three writers below (the first that applies
+            # wins, as the if/elif order has it)
+            if t in title_set and title_set[t][2]:
+                cl.claim("title liege", tk(t), title_set[t][1], "title_set", "the holder's liege")
+            if t in at["titles"]:
+                cl.claim("title liege", tk(t), at["titles"][t], "attach_plan", "his campaign liege")
+            if t in hp["repoint"]:
+                cl.claim("title liege", tk(t), hp["repoint"][t], "holdings_plan repoint", "a handed-back liege")
             if t in title_set:                      # 1c-bis and R15's held titles: the title comes to the campaign
                 holder, liege, set_liege = title_set[t]
                 text = _set_title_field(text, b"holder", holder)

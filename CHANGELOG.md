@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.115] - 2026-11-25
+
+### Added
+- The report lists `claim_conflicts`: every place where two parts of the update wanted different answers for the same title, liege or court, with both answers and which one won. Until now the order the parts ran in decided it without a word. The list changes nothing in the save. On the founding campaign it shows four counties settled one way before another rule could give them to the holder of the title they replaced.
+
 ## [0.6.114] - 2026-11-25
 
 ### Fixed
@@ -1609,7 +1614,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.114...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.115...HEAD
+[0.6.115]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.114...v0.6.115
 [0.6.114]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.113...v0.6.114
 [0.6.113]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.112...v0.6.113
 [0.6.112]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.111...v0.6.112

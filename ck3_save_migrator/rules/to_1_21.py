@@ -161,7 +161,8 @@ def r53_prosperity_rename(save: CK3Save, ctx, rule):
                               "markers now on a finished innovation": r.marker_on_finished})
 
 
-def carved_counties(t, game_dir: Path, exclude: set[str]) -> tuple[list[dict], dict[int, int]]:
+def carved_counties(t, game_dir: Path, exclude: set[str],
+                    kind_a: dict[str, int] | None = None) -> tuple[list[dict], dict[int, int]]:
     """E33 kind (b) (the we-create design, addenda J to P.7): counties 1.21 carved from counties that still exist,
     for which a campaign person holds a barony. Each gets one row {key, holder, successors=[county]} for
     holdings_plan, as kind (a)'s rows: the holder of its capital barony (J); else, when the capital is unheld or new
@@ -179,8 +180,18 @@ def carved_counties(t, game_dir: Path, exclude: set[str]) -> tuple[list[dict], d
     sv = t.save_titles()
     save_id = {t.save_title_key(s): s for s in sv.ids()}
     rows, carved = [], {}
+    ledger = getattr(t, "claims", None)
     for c, bs in baronies.items():
-        if c in save_id or c not in by_key or c in exclude:
+        if c in save_id or c not in by_key:
+            continue
+        if c in exclude:
+            # the claim ledger (observe only): kind (a) gives this county; record whom the carved step would have
+            # given it to, its capital's holder, when that is someone else (c_gaeta: Flann by kind (a), Vacho here)
+            cap0 = save_id.get(bs[0])
+            h0 = sv.holder(cap0) if cap0 is not None else None
+            if ledger is not None and kind_a and c in kind_a and h0 is not None:
+                ledger.claim("holder", c, kind_a[c], "R54 kind (a)", "a removed title's successor, to its holder")
+                ledger.claim("holder", c, h0, "R50 carved (excluded)", "its capital's holder", wins="first")
             continue
         cap = save_id.get(bs[0])
         h = sv.holder(cap) if cap is not None else None
@@ -497,7 +508,8 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
         # kind (a)'s successors from the run's state, not only the carrier's: on the stale-plan branch a fresh carrier
         # is built without r15_kept (the refactor review's inference, 2026-11-25)
         done_by_a = {s for row in list(kept) + list(t.r15_kept) for s in row["successors"]}
-        rows, carved = carved_counties(t, ctx.game_dir, done_by_a)
+        holder_by_a = {s: row["holder"] for row in list(kept) + list(t.r15_kept) for s in row["successors"]}
+        rows, carved = carved_counties(t, ctx.game_dir, done_by_a, holder_by_a)
     if carved:
         t.carved.update(carved)
         t.r15_kept = list(t.r15_kept) + rows
@@ -571,6 +583,7 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
                               "counties_redrawn": rep["counties_redrawn"],  # B4
                               "carved_counties": sorted(carved_lines),     # E33 kind (b)
                               "removed_counties": split_lines,             # E39
+                              "claim_conflicts": rep["claim_conflicts"],   # the claim ledger (observe only)
                               "inserted": rep["inserted"]})
 
 
