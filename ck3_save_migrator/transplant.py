@@ -851,6 +851,8 @@ class Transplant:
         settled = self.settled_baronies()
         settle = self.settle_plan()
         new_liege = {}
+        for row in self.arena_plan():               # unit 4, (i): the promoted baron serves the liege the rule names
+            new_liege[row["baron"]] = row["liege"]
         for b, (_, want, case) in plan.items():
             if b in settled:                        # 1c-bis: the county came to the campaign
                 c, fate = settled[b]
@@ -962,6 +964,50 @@ class Transplant:
                                                      else self.save, self.settle_maps[0], self.settle_maps[1])}
             self._ent["_settle_arenas"] = arenas
         return self._ent["_settle_arenas"]
+
+    def arena_plan(self) -> list[dict]:
+        """Unit 4, (i), the general arena consumer, its first step: a county the campaign already holds, that no
+        other plan touches, whose capital (by the rule) a campaign baron holds. The settlement's (b) or (c) makes
+        that baron its count, under the winner (b) or the nearest ruler above who outranks a count (c)
+        (c_venaissin: 59988 under 33580778; the director's known answers, 2026-11-27). Taken only where the rule's
+        winner is the county's holder in the save, its new holder holds the capital in the save, and the liege it
+        names holds a title. Rows: {"county": save id, "key", "baron", "winner", "liege": character,
+        "liege_title": save id, "step"}."""
+        if "_arena_plan" in self._ent:
+            return self._ent["_arena_plan"]
+        out: list[dict] = []
+        self._ent["_arena_plan"] = out
+        arenas = self.settle_arenas()
+        if not arenas:
+            return out
+        from . import settlement as SR
+        sv = self.save_titles()
+        save_of = {self.save_title_key(i): i for i in sv.ids()}
+        settled_keys = {self.title_keys().get(c, "") for c in self.settle_plan()}
+        kept_keys = {s for row in self.r15_kept for s in row["successors"]}
+        chars = self._save_chars()
+
+        def primary(c):
+            e = chars.get(c)
+            m = re.search(rb"\n\t\tdomain=\{\s*(\d+)", self.save[e.start:e.end]) if e is not None else None
+            return int(m.group(1)) if m else None
+
+        for k, a in sorted(arenas.items()):
+            c = save_of.get(k)
+            if c is None or k in settled_keys or k in kept_keys or sv.holder(c) is None:
+                continue
+            cap = next((p for p in a.parts if p.required), None)
+            if cap is None or cap.id not in save_of:
+                continue
+            al = SR.settle(a)
+            if al.step not in ("b", "c") or al.liege is None:
+                continue
+            lt = primary(al.liege)
+            if al.winner == sv.holder(c) and al.holder == sv.holder(save_of[cap.id]) and al.holder != al.winner \
+                    and lt is not None and lt != c:
+                out.append({"county": c, "key": k, "baron": al.holder, "winner": al.winner, "liege": al.liege,
+                            "liege_title": lt, "step": al.step})
+        return out
 
     def settle_plan(self) -> dict[int, dict]:
         """Step 1c-bis (transplant DWP 16:45 addendum; director rulings 2026-10-26 17:3x). For each COPIED county
@@ -2525,6 +2571,7 @@ class Transplant:
             ops[x]["vc_add"].extend(cids)
         self._settle_save_side(ep, stitles, head, ops)
         self._kept_save_side(ep, ops)
+        self._arena_save_side(ep, stitles, ops)
         for d, info in self.duchy_holders().items():  # B1: the new duchy joins its duke's domain, and is reported
             ops[info["holder"]]["dom_add"].append(tmo.translate(d))
             limit = f"; over the duchy limit: holds {info['duchies']} duchies" if info["over_limit"] else ""
@@ -2549,6 +2596,35 @@ class Transplant:
                 new = _set_employer(new, op["employer"])
             if new != text:
                 ep.add(gs.Edit(ent.start, ent.end, new, "transplant", "1c character"))
+
+    def _arena_save_side(self, ep: gs.EditPass, stitles: dict, ops: dict) -> None:
+        """Unit 4, (i), the save side of ``arena_plan``: the county's holder becomes the capital's baron, the county
+        joins his domain (his primary, by the ops pass) and leaves the winner's, and its de facto liege is the title
+        of the liege the rule names. His contract follows by ``contract_moves``. Report rows."""
+        for row in self.arena_plan():
+            e = stitles.get(row["county"])
+            if e is None:
+                continue
+            body = self.save[e.open:e.close]
+            m = re.search(rb"\n\tholder=(\d+)", body)
+            if m is None:
+                continue
+            ep.add(gs.Edit(e.open + m.start(1), e.open + m.end(1), str(row["baron"]).encode(), "transplant",
+                           "arena: the capital's holder is count"))
+            df = re.search(rb"\n\tde_facto_liege=(\d+)", body)
+            if df is not None:
+                ep.add(gs.Edit(e.open + df.start(1), e.open + df.end(1), str(row["liege_title"]).encode(),
+                               "transplant", "arena: de facto liege"))
+            else:
+                at = self.save.rfind(b"\n", 0, e.close) + 1
+                ep.add(gs.Edit(at, at, f"\tde_facto_liege={row['liege_title']}\n".encode(), "transplant",
+                               "arena: de facto liege"))
+            ops[row["winner"]]["dom_drop"].add(row["county"])
+            ops[row["baron"]]["dom_add"].append(row["county"])
+            self.report.kept_relinked.append({
+                "holder": row["baron"], "title": row["key"], "liege": self.save_title_key(row["liege_title"]),
+                "why": f"the settlement's ({row['step']}): the capital's holder becomes count under {row['liege']}; "
+                       f"{row['winner']} keeps his other titles"})
 
     def _kept_save_side(self, ep: gs.EditPass, ops: dict) -> None:
         """R15's held titles, the campaign side: the holder gains the regained titles in his domain (primary first,

@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.136] - 2026-11-27
+
+### Fixed
+- Where the new map re-cuts a county your campaign already holds, and one of its barons holds its capital, that baron now becomes the county's count, as the vassal of the lord who held it. Before, the lord kept the county while the baron kept the capital, and the game took the capital from the baron at its first load. On the founding campaign this is Venaissin.
+
 ## [0.6.135] - 2026-11-27
 
 ### Fixed
@@ -1722,7 +1727,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.135...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.136...HEAD
+[0.6.136]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.135...v0.6.136
 [0.6.135]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.134...v0.6.135
 [0.6.134]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.133...v0.6.134
 [0.6.133]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.132...v0.6.133
