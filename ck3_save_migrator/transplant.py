@@ -810,6 +810,14 @@ class Transplant:
                 if re_ is not None and re.search(rb"\n\tcapital_barony=yes", self.ref[re_.open:min(
                         re_.close, re_.open + WINDOW_CAPITAL_CHECK)]):
                     case = "capital"
+                    # capital first (E51, the director 2026-11-27): the capital is the rule's, the campaign's followed
+                    # by land, not the reference's flag. A barony the rule does not take for its county's capital is
+                    # a lone baron's like any other and moves with its holder kept (b_yichun: c_yuanzhou's capital is
+                    # b_pingxiang; b_marka: c_jilib's is b_jilib)
+                    rc = self.rule_capitals()
+                    ck = self.title_keys().get(want[1], "") if want[0] == "ref" else self.save_title_key(want[1])
+                    if rc and rc.get(ck) not in (None, head[s][0]):
+                        case = "baron only"
             # kind (b) (P.7): every held barony 1.21 puts in a carved county moves there with its holder kept (J/L's
             # rule 3); ruling A and "mixed" were written for the 1.20 step and stay there
             if want[0] == "ref" and want[1] in self.carved and case in ("capital", "mixed"):
@@ -929,6 +937,18 @@ class Transplant:
                     return "own house or dynasty" if who == c else "spouse's house or dynasty"
             return ""
         return family
+
+    def rule_capitals(self) -> dict[str, str]:
+        """county key -> its capital by the rule (settlement_ck3.rule_capitals), from R15's two maps and the save before
+        its removals; empty when R14 handed no maps over. The same function R56 writes the flags from."""
+        if "_rule_capitals" not in self._ent:
+            caps: dict[str, str] = {}
+            if self.settle_maps is not None and self.settle_maps[0] is not None:
+                from . import settlement_ck3 as SA
+                caps = SA.rule_capitals(self.settle_before if self.settle_before is not None else self.save,
+                                        self.settle_maps[0], self.settle_maps[1])[0]
+            self._ent["_rule_capitals"] = caps
+        return self._ent["_rule_capitals"]
 
     def settle_arenas(self) -> dict:
         """county key -> the settlement rule's arena by land (settlement_ck3.arenas), from R15's two maps and the save

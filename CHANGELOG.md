@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.135] - 2026-11-27
+
+### Fixed
+- A barony the new map moves to another county now moves there with its holder when it is not that county's capital, even where the new game's own files would have made it the capital. Before, such a barony was left under its old county, on the assumption that the game would hand it to the new count. On the founding campaign this is Yichun and Marka, and one more barony when updating from a 1.20 save.
+
 ## [0.6.134] - 2026-11-27
 
 ### Fixed
@@ -1717,7 +1722,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.134...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.135...HEAD
+[0.6.135]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.134...v0.6.135
 [0.6.134]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.133...v0.6.134
 [0.6.133]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.132...v0.6.133
 [0.6.132]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.131...v0.6.132
