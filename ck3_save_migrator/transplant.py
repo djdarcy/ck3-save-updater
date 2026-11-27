@@ -1172,7 +1172,11 @@ class Transplant:
                 al = SR.settle(a)
                 if al.step != "a" or cap is None or cap.holder in (None, h):
                     continue
-                if cap.id not in save_of or sholder(save_of[cap.id]) != cap.holder:
+                # consumer (2b): a capital R15 removed and holdings_plan hands back to its baron (a held barony that
+                # moved county: c_soana's b_soana, c_segni's b_segni) is swapped in ``regained`` itself
+                cap_ref = by_key.get(cap.id)
+                carried_cap = cap.id not in save_of and cap_ref in regained and regained[cap_ref] == cap.holder
+                if not carried_cap and (cap.id not in save_of or sholder(save_of[cap.id]) != cap.holder):
                     # named, never silent: the swap is done only with the capital as a campaign barony its baron holds
                     # (consumer 2b reads the carried case: c_soana, c_segni on the founding campaign)
                     self.report.kept_skipped.append({"title": k, "from": src[r]["key"], "why": (
@@ -1190,11 +1194,16 @@ class Transplant:
                     if note:
                         self.report.kept_skipped.append({"title": k, "from": src[r]["key"], "why": note})
                     continue
+                cap_s = None
+                if carried_cap:
+                    regained[cap_ref] = h                       # the carried capital: the count holds it
+                else:
+                    cap_s = save_of[cap.id]
                 if got in save_of:
-                    out["swaps"].append((k, save_of[cap.id], cap.holder, save_of[got], h))
+                    out["swaps"].append((k, cap_s, cap.holder, save_of[got], h))
                 else:
                     regained[by_key[got]] = cap.holder          # the carried barony: the baron holds it
-                    out["swaps"].append((k, save_of[cap.id], cap.holder, None, h))
+                    out["swaps"].append((k, cap_s, cap.holder, None, h))
         chars = self._save_chars()
         sv = self.save_titles()
         sdf: dict[int, int | None] = {i: sv.de_facto(i) for i in sv.ids()}
@@ -2520,21 +2529,21 @@ class Transplant:
         # consumer (2), (a): the swap inside a successor county: the capital to the county's holder, the barony the
         # settlement offers to the capital's baron (his contract follows by contract_moves above)
         for k, cap_s, baron, got_s, holder in hp.get("swaps", []):
-            # got_s None: the offered barony is carried, and holdings_plan already made the baron its holder
-            for t, h in ((cap_s, holder),) + (((got_s, baron),) if got_s is not None else ()):
+            # None: a carried barony, whose holder holdings_plan already set (consumer 2b); only campaign ones here
+            for t, h in tuple(x for x in ((cap_s, holder), (got_s, baron)) if x[0] is not None):
                 e = stitles.get(t)
                 m = re.search(rb"\n\tholder=(\d+)", self.save[e.open:e.close]) if e is not None else None
                 if m:
                     ep.add(gs.Edit(e.open + m.start(1), e.open + m.end(1), str(h).encode(), "transplant",
                                    "R15 kept: settlement swap"))
-            ops[baron]["dom_drop"].add(cap_s)
-            ops[holder]["dom_add"].append(cap_s)
+            if cap_s is not None:
+                ops[baron]["dom_drop"].add(cap_s)
+                ops[holder]["dom_add"].append(cap_s)
             if got_s is not None:
                 ops[baron]["dom_add"].append(got_s)
                 ops[holder]["dom_drop"].add(got_s)
             self.report.kept_relinked.append({"holder": baron, "title": k, "liege": None, "why": (
-                f"the settlement's (a): gives the capital {self.save_title_key(cap_s)} to {holder} and takes the "
-                f"barony it offers{'' if got_s is None else ' ' + self.save_title_key(got_s)}")})
+                f"the settlement's (a): gives the county's capital to {holder} and takes the barony it offers")})
         for h, d in hp["holders"].items():
             for s, liege in sorted(d["liege_fix"].items()):
                 e = stitles.get(s)
