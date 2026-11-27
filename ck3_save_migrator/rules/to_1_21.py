@@ -608,3 +608,40 @@ def r34_roads(save: CK3Save, ctx, rule):
     save.set_gamestate(r.gamestate)
     return rule.result(matched=r.carried + len(r.skipped_undefined), edited=r.carried,
                        extra={"carried": r.carried, "undefined": r.skipped_undefined, "route_links_dropped": r.links_dropped})
+
+
+def r56_one_capital_flag(save: CK3Save, ctx, rule):
+    """Exactly one capital flag per held county, on the capital the settlement rule decides (E51; the settlement
+    design's addendum N, the director, 2026-11-27). The game keeps a save's single flag at load and fills a missing
+    one from the map, giving the capital to the count: whoever else held it loses it. The update left counties with
+    no flag (the carried ones), two, or a stale one. Last in the pack, so it sees every title the update wrote.
+
+    The rule's capitals come from the dead-title rule's two maps and its save before the removals (this run's R15 or
+    R54); without them (a save already on the target map) only what the save itself shows is used: a single flag
+    stays, a missing one goes to the county's first barony in the game's file order."""
+    from ..capital_flags import one_flag_per_county
+    from ..settlement_ck3 import rule_capitals
+    if ctx.game_dir is None:
+        return rule.result(extra={"skipped": "needs --game-dir (the target map's baronies, in file order)"})
+    new_lt = Path(ctx.game_dir) / "common" / "landed_titles"
+    maps, before = ctx.state.get("settle_maps"), ctx.state.get("settle_before")
+    if maps is not None and maps[0] is not None and before is not None:
+        caps, order = rule_capitals(before, maps[0], maps[1])
+    else:
+        caps, order = rule_capitals(save.gamestate, new_lt, new_lt)
+        caps = {}
+    r = one_flag_per_county(save.gamestate, order, caps)
+    edits = len(r.added) + len(r.moved) + len(r.cleared)
+    if edits:
+        save.set_gamestate(r.gamestate)
+    held_by_another = [x for x in r.not_counts if " held by None," not in x]
+    return rule.result(matched=r.counties, edited=edits, extra={
+        "flag_added": len(r.added), "flag_moved": r.moved, "second_flag_cleared": r.cleared,
+        "capital_held_by_another": held_by_another,
+        "capital_held_by_another_note": (
+            "the game gives a flagged capital to the count at its first load, so each holder named here loses that "
+            "barony unless a later rule settles the county first: a county no plan touches is settled by the "
+            "settlement rule (to come); a reference ruler's barony goes to the count by swap or outright (to come)"
+        ) if held_by_another else None,
+        "capital_unheld": len(r.not_counts) - len(held_by_another),
+        "left_to_the_game": r.left})

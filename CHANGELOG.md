@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.134] - 2026-11-27
+
+### Fixed
+- Every county you or anyone holds now has exactly one capital marked in the updated save. Before, updating left 141 counties with none, two with two, and some with an old mark on the wrong barony. The game then chose a capital itself at its first load, gave it to the count, and whoever else held that barony lost it.
+- A county's capital is the one your campaign had there, even where the new map renamed the barony. Where the count already holds it, nobody is moved. Several swaps and one promotion that earlier releases made are no longer needed, and each holder keeps his own barony.
+- When a title of yours is split, a successor county that goes to the holder of its capital now takes that barony with it.
+- The report names each county where someone other than its count still holds the capital. On the founding campaign that is seven, to be settled in later releases.
+
 ## [0.6.133] - 2026-11-27
 
 ### Fixed
@@ -1709,7 +1717,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.133...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.134...HEAD
+[0.6.134]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.133...v0.6.134
 [0.6.133]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.132...v0.6.133
 [0.6.132]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.131...v0.6.132
 [0.6.131]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.130...v0.6.131

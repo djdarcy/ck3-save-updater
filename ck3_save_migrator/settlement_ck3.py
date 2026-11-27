@@ -50,12 +50,42 @@ def campaign_capitals(g: bytes, key_of: dict[int, str]) -> dict[str, str]:
     return out
 
 
-def county_capital(c: str, baronies: list[str], campaign: dict[str, str]) -> str:
-    """The capital a county has after the re-cut (the director's E47 ruling, 2026-11-26, from djdarcy's standing words
-    "adhere to what the original had where possible"): the campaign's capital where that barony is still in the
-    county; else the new map's (its first barony in file order, which is what a fresh game flags)."""
+def county_capital(c: str, baronies: list[str], campaign: dict[str, str], flagged_here: list[str] | None = None) -> str:
+    """The capital a county has after the re-cut (the director's rulings E47, 2026-11-26, and E51 / addendum N,
+    2026-11-27, from djdarcy's standing words "adhere to what the original had where possible").
+
+    ``flagged_here``: the county's baronies whose land was a flagged capital in the campaign, followed by land (the
+    barony that held the province on the old map), since an update renames a barony and its flag travels with it
+    (c_jiuquan: the campaign's capital, renamed b_dongting, is the count's, while the new map lists b_jiuquan first).
+    Exactly one: that barony. Two or more: the new map's capital if it is among them. Otherwise the campaign's
+    capital of this county by key where that barony is still in it; else the new map's (its first barony in file
+    order, which is what a fresh game flags). The game keeps a save's single flag at load and fills a missing one
+    from the map (E51: 39 of 41, and 134 of 134, at the proof load)."""
+    flagged_here = flagged_here or []
+    if len(flagged_here) == 1:
+        return flagged_here[0]
+    if len(flagged_here) > 1 and baronies[0] in flagged_here:
+        return baronies[0]
     mine = campaign.get(c)
     return mine if mine in baronies else baronies[0]
+
+
+def rule_capitals(before: bytes, old_lt: Path, new_lt: Path) -> tuple[dict[str, str], dict[str, list[str]]]:
+    """(county key -> its capital by the rule, county key -> its baronies in the new map's file order), for every
+    county of the new map: what ``arenas`` takes as each county's required part, and what the one-flag pass writes
+    (capital_flags.one_flag_per_county). The campaign's flags are followed by land (see ``county_capital``)."""
+    _, old_prov = D.title_tree(old_lt)
+    new_parent, new_prov = D.title_tree(new_lt)
+    old_at = {p: b for b, p in old_prov.items()}
+    new_bars: dict[str, list[str]] = defaultdict(list)
+    for k, p in new_parent.items():
+        if k.startswith("b_") and p and p.startswith("c_"):
+            new_bars[p].append(k)
+    key_of = {i: k for k, (i, _) in _titles(before).items()}
+    campaign = campaign_capitals(before, key_of)
+    was_capital = set(campaign.values())
+    return ({c: county_capital(c, bs, campaign, [b for b in bs if old_at.get(new_prov.get(b)) in was_capital])
+             for c, bs in new_bars.items()}, dict(new_bars))
 
 
 def _people(g: bytes, key_of: dict[int, str]) -> tuple[dict, dict, dict, set]:
@@ -137,7 +167,9 @@ def arenas(before: bytes, old_lt: Path, new_lt: Path, earliest: bytes | None = N
     earlier = _people(earliest, {})[3] if earliest is not None else everyone
     player = player if player is not None else played_character(before)
     campaign = campaign_capitals(before, key_of)
-    cap_of = {c: county_capital(c, bs, campaign) for c, bs in new_bars.items()}
+    was_capital = set(campaign.values())            # the campaign's flagged baronies, by their own (old) keys
+    cap_of = {c: county_capital(c, bs, campaign, [b for b in bs if old_at.get(new_prov.get(b)) in was_capital])
+              for c, bs in new_bars.items()}
     caps = set(cap_of.values())
 
     def holder(k):

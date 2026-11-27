@@ -974,6 +974,9 @@ class Transplant:
         # unit 4, consumer (1): the settlement rule's arenas by land, from R15's two maps; a county whose capital's
         # baron this plan would leave landless takes the rule's ladder instead (see the loop)
         arenas = self.settle_arenas()
+        kept_for = {s: row["holder"] for row in self.r15_kept for s in row["successors"]}   # successor key -> holder
+        stepped_aside: list[str] = []
+        self._ent["_settle_stepped_aside"] = stepped_aside
         by_county: dict[int, list[int]] = defaultdict(list)
         for s, (old, want, case) in plan.items():
             if want[0] != "ref" or want[1] not in self.carry["title"] or case not in ("baron only", "capital",
@@ -1032,6 +1035,22 @@ class Transplant:
                 cap_baron = barons[capital_save]
                 al = SR.settle(arenas[ckey])
                 taken, settle_note = capital_baron_ladder(al, new, cap_baron, primary)
+                rule_cap = next((p.id for p in arenas[ckey].parts if p.required), None)
+                if rule_cap is not None and rule_cap != head[capital_save][0] and al.step in ("won", "one"):
+                    # E51 (addendum N): the county's capital is another barony, the campaign's by land, and the rule
+                    # needs no hand-over; this baron's barony is no capital, so he keeps it as the count's vassal
+                    # (c_jiuquan: b_dongting is the count's own; c_yuanzhou: b_pingxiang, the land of b_maowun)
+                    fates[capital_save], settled_by = "vassal", "kept"
+                    if al.holder != new and kept_for.get(ckey) == al.holder:
+                        # capital first (the director, 2026-11-27): the rule gives the county outright to the holder
+                        # of its capital, and he is the removed title's holder R15 kept it for; this plan does not
+                        # pre-empt him with another count: holdings_plan hands the county back (c_yuanzhou: b_pingxiang
+                        # is the land of b_maowun, c_maowun's capital, 33578931's)
+                        stepped_aside.append(ckey)
+                        continue
+                    if al.holder != new:
+                        settle_note = (f"the settlement gives the county to {al.holder}, who holds its capital "
+                                       f"{rule_cap}; this plan's count is {new}")
                 if al.step == "a":                      # consumer (1b): the swap inside the county
                     by_key = {v[0]: k for k, v in head.items()}
                     got, settle_note = capital_baron_swap(
@@ -1129,6 +1148,7 @@ class Transplant:
         # (a): the plan's holder keeps it and swaps baronies with the capital's baron (written on the save side)
         forced: dict[int, int] = {}                   # new holder -> the liege the rule names
         out["swaps"] = []                             # (county key, capital save id, baron, offered save id, holder)
+        out["ladder_capitals"] = set()                # campaign capitals whose holder the ladder made the count
         arenas = self.settle_arenas()
         if arenas:
             from . import settlement as SR
@@ -1146,6 +1166,11 @@ class Transplant:
                 taken, note = successor_ladder(al, h, cap.holder if cap is not None else None)
                 if taken is not None:
                     regained[r], forced[taken[0]] = taken[0], taken[1]
+                    if cap is not None and cap.id in save_of:
+                        # a successor county takes its capital barony with it: its holder is now the count, so the
+                        # barony is re-parented by the one list of moves (title_moves, "1c"), not left for the game
+                        # (c_gaeta on the 1.20 path: b_gaeta stayed de jure under c_capua, 2026-11-27)
+                        out["ladder_capitals"].add(save_of[cap.id])
                     out["relinked"].append({"holder": taken[0], "title": k, "liege": None, "why": (
                         f"the settlement's ({taken[2]}): the county goes to its capital's holder under {taken[1]}, "
                         f"not whole to {h} (from {src[r]['key']})")})
@@ -1860,7 +1885,8 @@ class Transplant:
     def reparented(self, s: int) -> bool:
         """Is campaign barony ``s`` moved to its 1.20 county: a 1c case, or one step 1c-bis settles."""
         case = self.reparent_plan().get(s, (None, None, ""))[2]
-        return case in REPARENTED or s in self.settled_baronies()
+        return case in REPARENTED or s in self.settled_baronies() \
+            or s in self.holdings_plan().get("ladder_capitals", ())      # consumer (2a): a successor's capital
 
     def settled_baronies(self) -> dict[int, tuple[int, str]]:
         """save barony id -> (ref county id, fate) for every barony step 1c-bis settles."""
@@ -2624,7 +2650,7 @@ class Transplant:
                     else None, "old count": head.get(d["old_county"], ("", None, None))[1],
                     "new county": self.title_keys().get(c, ""), "old holder": self.tr.spaces["character"]
                     .translate(d["x"]), "new holder": new, "branch": d["branch"], "baron": baron,
-                    "settlement": d.get("settled_by") or d.get("settle_note"),
+                    "settlement": "; ".join(x for x in (d.get("settled_by"), d.get("settle_note")) if x) or None,
                     "baron's fate": {"count": "holds the county", "vassal": f"keeps the barony, vassal of {new}",
                                      "liege": f"keeps the barony; the county's count, {new}, is his vassal",
                                      "swap": f"gives the capital to {new} and takes "

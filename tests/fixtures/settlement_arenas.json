@@ -129,7 +129,7 @@
   {
    "expected": {
     "holder": 67121329,
-    "step": "a"
+    "step": "won"
    },
    "id": "c_konstanz",
    "kind": "re-cut",
@@ -137,13 +137,13 @@
     {
      "holder": 16825101,
      "id": "b_konstanz",
-     "required": true,
+     "required": false,
      "under": 67121329
     },
     {
      "holder": 67121329,
      "id": "b_sankt_gallen",
-     "required": false,
+     "required": true,
      "under": 67121329
     }
    ],
@@ -355,7 +355,7 @@
   {
    "expected": {
     "holder": 54099,
-    "step": "a"
+    "step": "won"
    },
    "id": "c_segni",
    "kind": "re-cut",
@@ -363,7 +363,7 @@
     {
      "holder": 66063,
      "id": "b_segni",
-     "required": true,
+     "required": false,
      "under": 54099
     },
     {
@@ -375,7 +375,7 @@
     {
      "holder": 54099,
      "id": "b_palestrina",
-     "required": false,
+     "required": true,
      "under": 54099
     }
    ],
@@ -542,7 +542,7 @@
   {
    "expected": {
     "holder": 57365,
-    "step": "a"
+    "step": "won"
    },
    "id": "c_soana",
    "kind": "re-cut",
@@ -550,13 +550,13 @@
     {
      "holder": 16820165,
      "id": "b_soana",
-     "required": true,
+     "required": false,
      "under": 57365
     },
     {
      "holder": 57365,
      "id": "b_orbetello",
-     "required": false,
+     "required": true,
      "under": 57365
     }
    ],
@@ -1603,7 +1603,7 @@
   {
    "expected": {
     "holder": 59774,
-    "step": "a"
+    "step": "won"
    },
    "id": "c_jiuquan",
    "kind": "re-cut",
@@ -1611,13 +1611,13 @@
     {
      "holder": 68881,
      "id": "b_jiuquan",
-     "required": true,
+     "required": false,
      "under": 59774
     },
     {
      "holder": 59774,
      "id": "b_dongting",
-     "required": false,
+     "required": true,
      "under": 59774
     },
     {
@@ -2765,7 +2765,9 @@
      "holds_above": true,
      "in_earlier": true,
      "liege": 62431,
-     "nearby": [],
+     "nearby": [
+      "b_lecce"
+     ],
      "primary_is_arena": false,
      "side": 1,
      "tier": 3
@@ -3125,8 +3127,8 @@
   },
   {
    "expected": {
-    "holder": 71386,
-    "step": "b"
+    "holder": 33578931,
+    "step": "won"
    },
    "id": "c_yuanzhou",
    "kind": "re-cut",
@@ -3134,7 +3136,7 @@
     {
      "holder": 71386,
      "id": "b_yichun",
-     "required": true,
+     "required": false,
      "under": 50338750
     },
     {
@@ -3146,7 +3148,7 @@
     {
      "holder": 33578931,
      "id": "b_pingxiang",
-     "required": false,
+     "required": true,
      "under": 33578931
     }
    ],
@@ -3177,9 +3179,7 @@
      "holds_above": false,
      "in_earlier": true,
      "liege": null,
-     "nearby": [
-      "b_shade"
-     ],
+     "nearby": [],
      "primary_is_arena": false,
      "side": 0,
      "tier": 3

@@ -373,7 +373,8 @@ def test_to_1_21_runs_its_pre_load_pass_and_says_the_first_load_finishes_it(tmp_
                      ("R50", "to_1_21"),                                           # R50: 1.21's new duchies
                      ("R53", "to_1_21"),                                           # R53: development -> prosperity
                      ("R33", "to_1_21"), ("R34", "to_1_21"), ("R41", "to_1_21"),   # R41: the regular districts
-                     ("R48", "to_1_21")]                                           # R48: the duchy capitals
+                     ("R48", "to_1_21"),                                           # R48: the duchy capitals
+                     ("R56", "to_1_21")]                                           # R56: one capital flag per county
     assert [x.id for x in p.steps].index("R50") > max((i for i, x in enumerate(p.steps) if x.pack == "to_1_20"),
                                                      default=-1)
     assert any("load it once in 1.21.0 and save" in n for n in p.notes)

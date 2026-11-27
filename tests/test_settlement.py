@@ -46,11 +46,13 @@ def test_the_55_real_arenas_come_out_as_the_simulation_settled_them():
             wrong.append(f"{row['path']} {row['id']}: {out.step} holder {out.holder}; expected {exp}")
     assert not wrong, "\n".join(wrong)
     # the route on the adapter's arenas (before = the 1.8.1 save): c_civitas_castelli and c_szczecinek are swaps
-    assert steps["route"] == {"a": 6, "b": 10, "c": 15}
-    # the 1.20 path, with each county's capital as E47 rules it (the campaign's where it is still in the county): 11
-    # "inherited" arenas were the file-order premise's (their count holds the campaign's capital), and c_provence's
-    # campaign capital (b_toulon) is the winner's, so it is won outright
-    assert steps["1.20"] == {"a": 3, "b": 3, "c": 1, "won": 1, "c barred": 1, "one": 4}
+    # E51 (the capital followed by land): c_jiuquan's swap and c_yuanzhou's promotion fall away, since in each the
+    # winner already held the campaign's capital (renamed b_dongting; b_pingxiang, the land of b_maowun)
+    assert steps["route"] == {"a": 5, "b": 9, "c": 15, "won": 2}
+    # the 1.20 path, with each county's capital as E47 and E51 rule it: 11 "inherited" arenas were the file-order
+    # premise's (their count holds the campaign's capital); c_provence (b_toulon), c_konstanz (b_sankt_gallen),
+    # c_soana (b_orbetello) and c_segni (b_palestrina, the land of b_tivoli) are won outright: no swap
+    assert steps["1.20"] == {"b": 3, "c": 1, "won": 4, "c barred": 1, "one": 4}
 
 
 def test_the_worked_cases():

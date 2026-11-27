@@ -1,0 +1,14 @@
+format = 1
+id = "R56"
+name = "one-capital-flag"
+title = "flag exactly one capital barony in every held county, the one your campaign had where it is still there, so the game takes no barony from its holder at the first load"
+since = "1.20<=v<1.21"
+default = true
+requires = []
+tested = { origin = ["1.20.1.2"], target = ["1.21.0"] }
+script = "ck3_save_migrator.rules.to_1_21:r56_one_capital_flag"
+
+# E51 (2026-11-27): a save the game wrote flags exactly one capital per held county, the count's. The game keeps a
+# save's single flag at load and fills a missing one from the map, giving the capital to the count. Runs last in the
+# pack, after every title the update writes. The capital is the settlement rule's (the campaign's, followed by
+# land, else the new map's): the director's rulings E47 and addendum N of the settlement design.
