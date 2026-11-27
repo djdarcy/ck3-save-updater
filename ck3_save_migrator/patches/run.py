@@ -21,6 +21,7 @@ refused before anything is written.
 from __future__ import annotations
 
 import dataclasses
+import os
 import subprocess
 import sys
 import tempfile
@@ -67,6 +68,27 @@ def patch_vars(patch_id: str, user_vars: dict) -> dict:
     return {**bare, **own}
 
 
+def _run(cmd, stdout, stderr, timeout) -> int:
+    """Run ``cmd`` and return its exit code; on timeout stop the whole process tree, wait for it, and raise
+    ``subprocess.TimeoutExpired``.
+
+    ``subprocess.run`` kills only the process it started. In a Windows venv that is the launcher
+    (``Scripts\\python.exe``); the real interpreter runs as its child, outlives it for a moment and still holds the
+    output files, so removing the temporary folder failed with WinError 32 (E49, the tools worker, 2026-11-27: 10 of
+    30 runs in a 3.12 venv, 0 of 20 outside one). ``taskkill /T`` ends the tree; elsewhere the process is killed as
+    before."""
+    p = subprocess.Popen(cmd, stdout=stdout, stderr=stderr)
+    try:
+        return p.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
+        p.kill()
+        p.wait()
+        raise
+
+
 def run_patch(save, patch: Patch, ctx, rule, user_vars: dict):
     """Apply a run patch to ``save`` (a ``CK3Save``); returns the rule result."""
     values = {**context_values(ctx), **patch_vars(patch.id, user_vars), "python": sys.executable}
@@ -89,7 +111,7 @@ def run_patch(save, patch: Patch, ctx, rule, user_vars: dict):
         # the program's output goes to files, never into memory: a chatty program cannot exhaust it
         with out_log.open("wb") as so, err_log.open("wb") as se:
             try:
-                code = subprocess.run(cmd, stdout=so, stderr=se, timeout=timeout).returncode
+                code = _run(cmd, so, se, timeout)
                 why = f"exit code {code}" if code != 0 else None
             except subprocess.TimeoutExpired:
                 code, why = None, f"it did not finish within {timeout:g} seconds (run.timeout) and was stopped"
@@ -119,8 +141,7 @@ def run_done_command(patch: Patch, save_file: Path, values: dict) -> tuple[str, 
         cmd = expand(patch.run["done_command"], {**values, "python": sys.executable, "input": str(copy)},
                      patch.source)
         try:
-            code = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                  timeout=timeout).returncode
+            code = _run(cmd, subprocess.DEVNULL, subprocess.DEVNULL, timeout)
         except subprocess.TimeoutExpired:
             return "unknown", f"done_command did not finish within {timeout:g} seconds"
         except OSError as exc:

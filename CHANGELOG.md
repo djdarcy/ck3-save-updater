@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.133] - 2026-11-27
+
+### Fixed
+- A run patch whose program runs past its time limit is now stopped together with every process it started. When the tool ran from a Python virtual environment on Windows, only the launcher was stopped. The real program lived on for a moment and still held its log file, so the update could fail with a file-in-use error while cleaning up.
+
 ## [0.6.132] - 2026-11-26
 
 ### Fixed
@@ -1704,7 +1709,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.132...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.133...HEAD
+[0.6.133]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.132...v0.6.133
 [0.6.132]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.131...v0.6.132
 [0.6.131]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.130...v0.6.131
 [0.6.130]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.129...v0.6.130
