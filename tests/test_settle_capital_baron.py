@@ -2,7 +2,7 @@
 the new count's court" (E45: the route's 31 dropped contracts), but only where the rule and the plan agree on the
 contest and on the capital. The wiring is checked on the route (the pair, the land check); this pins the decision."""
 from ck3_save_migrator.settlement import Allocation
-from ck3_save_migrator.transplant import capital_baron_ladder, capital_baron_swap
+from ck3_save_migrator.transplant import capital_baron_ladder, capital_baron_swap, successor_ladder
 
 TITLE = {10: 500, 20: 600}                   # character -> his primary title
 primary = TITLE.get
@@ -54,3 +54,20 @@ def test_a_swap_the_plan_cannot_carry_out_is_named_and_changes_nothing():
 def test_the_swap_is_only_step_a():
     for step in ("b", "c", "one", "won"):
         assert capital_baron_swap(alloc(step), 10, 7, "b_cap", held_by) == (None, None)
+
+
+# consumer (2): a removed title's successor county, which holdings_plan gives whole to the removed title's holder
+def test_a_successor_goes_to_its_capitals_holder_under_the_plans_holder_or_the_winner():
+    # c_gaeta, 1.20 path: winner Mael-Dubh (33577949), Vacho (75607) on the capital, raised under Flann (54099)
+    gaeta = Allocation(arena="c_gaeta", holder=75607, liege=54099, winner=33577949, step="c")
+    assert successor_ladder(gaeta, 54099, 75607) == ((75607, 54099, "c"), None)
+    corfu = Allocation(arena="c_corfu", holder=7, liege=10, winner=10, step="b")     # under the plan's holder
+    assert successor_ladder(corfu, 10, 7) == ((7, 10, "b"), None)
+
+
+def test_a_successor_the_plan_cannot_hand_over_is_named_or_left():
+    assert successor_ladder(Allocation(arena="c", holder=7, liege=10, winner=10, step="b"), 10, 8)[0] is None  # capital
+    taken, why = successor_ladder(Allocation(arena="c", holder=7, liege=11, winner=12, step="c"), 10, 7)  # plan unseen
+    assert taken is None and why.startswith("the settlement's (c) not taken")
+    assert successor_ladder(Allocation(arena="c", holder=10, winner=10, step="b"), 10, 10) == (None, None)  # agrees
+    assert successor_ladder(Allocation(arena="c", holder=7, winner=10, step="a"), 10, 7) == (None, None)   # a swap

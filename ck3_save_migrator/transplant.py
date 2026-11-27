@@ -392,8 +392,26 @@ def capital_baron_swap(al, plan_count: int, cap_baron: int, cap_key: str, held_b
     if al.winner == plan_count and got is not None and held_by(got) == plan_count:
         return got, None
     return None, (f"the settlement's (a) not taken: its winner {al.winner}, its exchange {al.exchanges} and the "
-                  f"holder of the barony offered against this plan's count {plan_count} and baron {cap_baron} on "
-                  f"{cap_key}")
+                  f"holder of the barony offered ({held_by(got) if got is not None else 'none offered'}) against this "
+                  f"plan's count {plan_count} and baron {cap_baron} on {cap_key}")
+
+
+def successor_ladder(al, plan_holder: int, cap_holder: int | None) -> tuple[tuple | None, str | None]:
+    """Unit 4, consumer (2): the settlement rule's (b) or (c) for a removed title's successor county, which
+    holdings_plan would give whole to the removed title's holder. The rule gives it instead to the holder of its
+    capital, as count under the winner (b) or under the nearest ruler above who outranks a count (c) (c_gaeta: Vacho
+    under Flann, djdarcy's ruling, the settlement DWP addendum G).
+
+    Taken only where the rule's new holder is the one who holds the county's capital (``cap_holder``, from the
+    arena) and the plan's holder is the rule's winner or the liege it names, so the plan's holder still stands over
+    the county. Returns ((new holder, his liege, step), None) when taken; (None, why) when the rule gives the county
+    to someone else and this is not taken; (None, None) when the rule agrees with the plan or says another step."""
+    if al.step not in ("b", "c") or al.holder in (None, plan_holder):
+        return None, None
+    if al.holder == cap_holder and al.liege is not None and plan_holder in (al.winner, al.liege):
+        return (al.holder, al.liege, al.step), None
+    return None, (f"the settlement's ({al.step}) not taken: its holder {al.holder}, liege {al.liege} and winner "
+                  f"{al.winner} against the plan's holder {plan_holder} and the capital's holder {cap_holder}")
 
 
 class Transplant:
@@ -912,6 +930,19 @@ class Transplant:
             return ""
         return family
 
+    def settle_arenas(self) -> dict:
+        """county key -> the settlement rule's arena by land (settlement_ck3.arenas), from R15's two maps and the save
+        before R15's removals (unit 4); empty when R14 handed no maps over. Built once per transplant: settle_plan
+        (consumer 1) and holdings_plan (consumer 2) read the same arenas."""
+        if "_settle_arenas" not in self._ent:
+            arenas = {}
+            if self.settle_maps is not None and self.settle_maps[0] is not None:
+                from . import settlement_ck3 as SA
+                arenas = {a.id: a for a in SA.arenas(self.settle_before if self.settle_before is not None
+                                                     else self.save, self.settle_maps[0], self.settle_maps[1])}
+            self._ent["_settle_arenas"] = arenas
+        return self._ent["_settle_arenas"]
+
     def settle_plan(self) -> dict[int, dict]:
         """Step 1c-bis (transplant DWP 16:45 addendum; director rulings 2026-10-26 17:3x). For each COPIED county
         a moved campaign barony belongs to in 1.20: the county goes to the campaign. A baron of the player's
@@ -942,11 +973,7 @@ class Transplant:
         ref_field = {r: (rv.de_jure(r), rv.holder(r), rv.capital_barony(r)) for r in rv.ids()}
         # unit 4, consumer (1): the settlement rule's arenas by land, from R15's two maps; a county whose capital's
         # baron this plan would leave landless takes the rule's ladder instead (see the loop)
-        arenas = {}
-        if self.settle_maps is not None and self.settle_maps[0] is not None:
-            from . import settlement_ck3 as SA
-            arenas = {a.id: a for a in SA.arenas(self.settle_before if self.settle_before is not None else self.save,
-                                                 self.settle_maps[0], self.settle_maps[1])}
+        arenas = self.settle_arenas()
         by_county: dict[int, list[int]] = defaultdict(list)
         for s, (old, want, case) in plan.items():
             if want[0] != "ref" or want[1] not in self.carry["title"] or case not in ("baron only", "capital",
@@ -1097,12 +1124,77 @@ class Transplant:
                                                  "why": f"claimed by {len(hs)} campaign holders"})
                 continue
             regained[r] = next(iter(hs))
+        # unit 4, consumer (2): the settlement rule for each successor county with an arena. (b)/(c): the county goes
+        # to the holder of its capital, under the liege the rule names (forced below, in place of the contract walk);
+        # (a): the plan's holder keeps it and swaps baronies with the capital's baron (written on the save side)
+        forced: dict[int, int] = {}                   # new holder -> the liege the rule names
+        out["swaps"] = []                             # (county key, capital save id, baron, offered save id, holder)
+        arenas = self.settle_arenas()
+        if arenas:
+            from . import settlement as SR
+            save_of = {self.save_title_key(i): i for i in self.save_titles().ids()}
+            sholder = self.save_titles().holder
+            for r, h in sorted(regained.items()):
+                k = keys[r]
+                if not k.startswith("c_") or k not in arenas:
+                    continue
+                a = arenas[k]
+                cap = next((p for p in a.parts if p.required), None)
+                al = SR.settle(a)
+                if al.step == "a":
+                    continue                          # the swap: after the capital loop below
+                taken, note = successor_ladder(al, h, cap.holder if cap is not None else None)
+                if taken is not None:
+                    regained[r], forced[taken[0]] = taken[0], taken[1]
+                    out["relinked"].append({"holder": taken[0], "title": k, "liege": None, "why": (
+                        f"the settlement's ({taken[2]}): the county goes to its capital's holder under {taken[1]}, "
+                        f"not whole to {h} (from {src[r]['key']})")})
+                elif note:
+                    self.report.kept_skipped.append({"title": k, "from": src[r]["key"], "why": note})
         for r, h in list(regained.items()):         # a count holds his county's capital barony
             if keys[r].startswith("c_"):
                 cap = next((c for c, f in ref.items() if f[0] == r and f[2]), None)
                 if cap is not None and cap not in regained and cap in self.carry["title"] and cap not in settled \
                         and ref[cap][1] == ref[r][1]:
                     regained[cap], src[cap] = h, src[r]
+        # consumer (2), (a): the swap, after the loop above, since the barony the settlement offers may be a carried
+        # reference barony that loop just gave the count (c_soana: b_orbetello, the reference's capital, while the
+        # campaign's flagged capital b_soana stays the capital by E47 and is the baron's). The capital (a campaign
+        # barony) goes to the count on the save side; the offered barony goes to the baron: on the save side when it is
+        # a campaign barony, by its plan holder when it is carried
+        if arenas:
+            for r, h in sorted(regained.items()):
+                k = keys[r]
+                if not k.startswith("c_") or k not in arenas:
+                    continue
+                a = arenas[k]
+                cap = next((p for p in a.parts if p.required), None)
+                al = SR.settle(a)
+                if al.step != "a" or cap is None or cap.holder in (None, h):
+                    continue
+                if cap.id not in save_of or sholder(save_of[cap.id]) != cap.holder:
+                    # named, never silent: the swap is done only with the capital as a campaign barony its baron holds
+                    # (consumer 2b reads the carried case: c_soana, c_segni on the founding campaign)
+                    self.report.kept_skipped.append({"title": k, "from": src[r]["key"], "why": (
+                        f"the settlement's (a) not taken: the capital {cap.id} is "
+                        f"{'not a campaign barony here (carried)' if cap.id not in save_of else 'held by ' + str(sholder(save_of[cap.id]))}"
+                        f", not by the baron {cap.holder}")})
+                    continue
+
+                def offered(key):
+                    if key in save_of:
+                        return sholder(save_of[key])
+                    return regained.get(by_key.get(key))
+                got, note = capital_baron_swap(al, h, cap.holder, cap.id, offered)
+                if got is None:
+                    if note:
+                        self.report.kept_skipped.append({"title": k, "from": src[r]["key"], "why": note})
+                    continue
+                if got in save_of:
+                    out["swaps"].append((k, save_of[cap.id], cap.holder, save_of[got], h))
+                else:
+                    regained[by_key[got]] = cap.holder          # the carried barony: the baron holds it
+                    out["swaps"].append((k, save_of[cap.id], cap.holder, None, h))
         chars = self._save_chars()
         sv = self.save_titles()
         sdf: dict[int, int | None] = {i: sv.de_facto(i) for i in sv.ids()}
@@ -1118,6 +1210,10 @@ class Transplant:
                         svc.setdefault(int(v.group(1)), (i, int(lg.group(1)), path))
             except T.TranslationError:
                 continue
+        for _k, _cap_s, baron, _got_s, holder in out["swaps"]:    # consumer (2), (a): the baron serves the count
+            ct = svc.get(baron)
+            if ct is not None and ct[1] != holder:
+                out["contract_moves"][ct[0]] = (ct[1], holder, ct[2])
         settle = self.settle_plan()
         rank = lambda k: TIER_RANK.get(k[:1], 0)                 # noqa: E731
         by_holder: dict[int, list[int]] = defaultdict(list)
@@ -1172,7 +1268,17 @@ class Transplant:
             # also when his liege's title ranks no higher than his new one (Folco: his barony's liege is Francois's
             # county, so plg agreed with the contract and the walk below never ran, 2026-11-25)
             low = plg is not None and rank(self.save_title_key(plg) or keys.get(plg, "")) <= top
-            if ct is not None and top > TIER_RANK["b"] and (plg is None or sdh.get(plg) != ct[1] or low):
+            if h in forced:
+                # consumer (2): the settlement names his liege (the winner, or the nearest ruler above who outranks a
+                # count); his primary takes that liege's primary, and his contract moves to him
+                lp, lk = primary_of(forced[h])
+                if lp is not None:
+                    plg = lp
+                    if ct is not None and ct[1] != forced[h]:
+                        out["contract_moves"][ct[0]] = (ct[1], forced[h], ct[2])
+                    out["relinked"].append({"holder": h, "title": prim[2], "liege": lk,
+                                            "why": "the liege the settlement names"})
+            elif ct is not None and top > TIER_RANK["b"] and (plg is None or sdh.get(plg) != ct[1] or low):
                 # the nearest ruler above him whose rank is above his new title's (the director, P.4: a count cannot
                 # serve a count, 0 such on any save read): his contract's liege, else that liege's liege, and so on;
                 # when it is not his own liege, his contract moves with it, so the realm agrees with the contract
@@ -2411,6 +2517,24 @@ class Transplant:
             ops[old]["vc_drop"].add(i)
             ops[new]["vc_add"].append(i)
         stitles = dict(T.entries(self.save, TITLES))
+        # consumer (2), (a): the swap inside a successor county: the capital to the county's holder, the barony the
+        # settlement offers to the capital's baron (his contract follows by contract_moves above)
+        for k, cap_s, baron, got_s, holder in hp.get("swaps", []):
+            # got_s None: the offered barony is carried, and holdings_plan already made the baron its holder
+            for t, h in ((cap_s, holder),) + (((got_s, baron),) if got_s is not None else ()):
+                e = stitles.get(t)
+                m = re.search(rb"\n\tholder=(\d+)", self.save[e.open:e.close]) if e is not None else None
+                if m:
+                    ep.add(gs.Edit(e.open + m.start(1), e.open + m.end(1), str(h).encode(), "transplant",
+                                   "R15 kept: settlement swap"))
+            ops[baron]["dom_drop"].add(cap_s)
+            ops[holder]["dom_add"].append(cap_s)
+            if got_s is not None:
+                ops[baron]["dom_add"].append(got_s)
+                ops[holder]["dom_drop"].add(got_s)
+            self.report.kept_relinked.append({"holder": baron, "title": k, "liege": None, "why": (
+                f"the settlement's (a): gives the capital {self.save_title_key(cap_s)} to {holder} and takes the "
+                f"barony it offers{'' if got_s is None else ' ' + self.save_title_key(got_s)}")})
         for h, d in hp["holders"].items():
             for s, liege in sorted(d["liege_fix"].items()):
                 e = stitles.get(s)

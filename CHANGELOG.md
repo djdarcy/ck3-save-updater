@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.131] - 2026-11-26
+
+### Fixed
+- When a title of yours that the new map splits has a successor county whose capital barony one of your barons holds, that baron now becomes the county's count, under you or under the nearest ruler above him who outranks a count. Before, the whole county went to you while the baron kept the capital, and the game took the capital from him at its first load. On the founding campaign this is Corfu, and Gaeta when updating from a 1.20 save.
+
 ## [0.6.130] - 2026-11-26
 
 ### Fixed
@@ -1694,7 +1699,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.130...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.131...HEAD
+[0.6.131]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.130...v0.6.131
 [0.6.130]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.129...v0.6.130
 [0.6.129]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.128...v0.6.129
 [0.6.128]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.127...v0.6.128

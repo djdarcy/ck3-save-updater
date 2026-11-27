@@ -478,6 +478,9 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
     kept = ctx.state.get("r15_kept", [])
     if kept and not stale:
         t.r15_kept = kept
+        # R54's two maps and its save before the removals: the settlement rule's arenas for the successors (unit 4,
+        # consumer 2), as R14 hands them over on the 1.20 step
+        t.settle_maps, t.settle_before = ctx.state.get("settle_maps"), ctx.state.get("settle_before")
     succ = {s for row in kept for s in row["successors"]}
     want = {i for i, k in ref_keys.items() if k in succ and k not in save_keys} if kept and not stale else set()
     for i, k in ref_keys.items():
