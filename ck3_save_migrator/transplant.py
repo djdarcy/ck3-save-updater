@@ -960,8 +960,12 @@ class Transplant:
             arenas = {}
             if self.settle_maps is not None and self.settle_maps[0] is not None:
                 from . import settlement_ck3 as SA
-                arenas = {a.id: a for a in SA.arenas(self.settle_before if self.settle_before is not None
-                                                     else self.save, self.settle_maps[0], self.settle_maps[1])}
+                before = self.settle_before if self.settle_before is not None else self.save
+                arenas = {a.id: a for a in SA.arenas(before, self.settle_maps[0], self.settle_maps[1])}
+                # and the inherited ones: an existing county whose capital an earlier update left with another
+                # (the director's addendum H, finding 2; c_lxj_fengzhou on the 1.20 path), settled the same way
+                for a in SA.arenas(before, self.settle_maps[0], self.settle_maps[1], inherited=True):
+                    arenas.setdefault(a.id, a)
             self._ent["_settle_arenas"] = arenas
         return self._ent["_settle_arenas"]
 
