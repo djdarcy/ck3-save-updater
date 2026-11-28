@@ -200,6 +200,16 @@ def _won_by_the_rule(t, county: str) -> int | None:
     return al.holder if al.step == "won" and carved_won(a, al, None) else None
 
 
+def _decided_on(t, county: str) -> str:
+    """The rung that decided a county the rule created, in the rule's own words ("more of the land", "the required
+    part's land" ...), or "the only participant"."""
+    from .. import settlement as SR
+    a = t.settle_arenas().get(county)
+    al = SR.settle(a)
+    others = sorted((r for p, r in al.rungs.items() if p != al.holder), reverse=True)
+    return SR._why(al.rungs[al.holder], others[0] if others else None)
+
+
 def carved_won(a, al, row_holder: int) -> bool:
     """The settlement's "won" for a carved county another campaign person would get (c_bogen, c_echternach on the
     1.20 path), on the director's two conditions (2026-11-27): (1) the winner wins on the land or the title above,
@@ -214,7 +224,10 @@ def carved_won(a, al, row_holder: int) -> bool:
         return False
     if others:
         first = next((i for i, (x, y) in enumerate(zip(top, others[0])) if x != y), None)
-        if first is None or first == len(top) - 1:
+        # condition (1) protects a sitting holder: with nobody in the county (``row_holder`` None), a win on the
+        # capital's land is the designed tie-break (djdarcy, the settlement DWP addendum A; the director 2026-11-28:
+        # c_andechs to 33580113)
+        if first is None or (first == len(top) - 1 and row_holder is not None):
             return False
     return not SR.holdings_kept(a, al)
 
@@ -238,6 +251,7 @@ def carved_counties(t, game_dir: Path, exclude: set[str],
     sv = t.save_titles()
     save_id = {t.save_title_key(s): s for s in sv.ids()}
     rows, carved = [], {}
+    created_by_rule: dict[str, str] = {}             # county -> the rung that decided it (the report)
     ledger = getattr(t, "claims", None)
     for c, bs in baronies.items():
         if c in save_id or c not in by_key:
@@ -278,6 +292,7 @@ def carved_counties(t, game_dir: Path, exclude: set[str],
                 if h is None:
                     continue
                 holders = {h}
+                created_by_rule[c] = _decided_on(t, c)
             if len(holders) > 1:
                 raise ValueError(f"carved county {c}: the counties its land came from have different campaign "
                                  f"holders ({sorted(holders)}); refusing to choose")
@@ -288,8 +303,9 @@ def carved_counties(t, game_dir: Path, exclude: set[str],
         # starting record (E38 / GAME-BUGS #20: the game's own creation starts at 0 and loses it for good)
         src = sv.de_jure(cap) if cap is not None else next(
             (sv.de_jure(save_id[b]) for b in bs[1:] if b in save_id and sv.holder(save_id[b]) is not None), None)
-        over = None
-        if h != before:     # the settlement's winner, over the holder J or P.5 named: who he was, what he keeps here
+        over = (f"created by the settlement rule: nobody held a barony of it; decided on {created_by_rule[c]}"
+                if c in created_by_rule else None)
+        if h != before and before is not None:  # the rule's winner over the holder J or P.5 named; what he keeps
             kept = [b for b in bs if b in save_id and sv.holder(save_id[b]) == before]
             over = f"by the settlement rule over {before}, who keeps {', '.join(kept) if kept else 'no barony here'}"
         rows.append({"key": bs[0], "holder": h, "successors": [c], "id": cap, "old_liege_key": None,

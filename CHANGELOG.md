@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.161] - 2026-11-28
+
+### Fixed
+- A new county nobody holds land in now also goes to the lord who controls its capital's land when two lords are otherwise even, instead of being left to the game. The report says, for every county the update creates this way, what decided it. On the founding campaign, updated from 1.20, this is Andechs.
+
 ## [0.6.160] - 2026-11-28
 
 ### Fixed
@@ -1847,7 +1852,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.160...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.161...HEAD
+[0.6.161]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.160...v0.6.161
 [0.6.160]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.159...v0.6.160
 [0.6.159]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.158...v0.6.159
 [0.6.158]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.157...v0.6.158

@@ -210,6 +210,8 @@ def test_a_carved_county_won_on_the_capital_alone_or_at_a_holders_cost_stays():
     a, al = _carved([("b_cap", None, 20, True), ("b_o", None, 21)], 20,
                     {20: (1, 0, False, True), 21: (1, 0, False, False)}, {"b_cap": 20, "b_o": None})
     assert not carved_won(a, al, 21)
+    # ... but with nobody sitting in the county, the capital's land is the designed tie-break (c_andechs, 2026-11-28)
+    assert carved_won(a, al, None)
     # the loser held a part and would hold fewer afterwards
     a, al = _carved([("b_cap", None, 20, True), ("b_o", 21, 20), ("b_p", None, 20)], 20,
                     {20: (3, 0, False, True), 21: (0, 0, False, False)}, {"b_cap": 20, "b_o": 20, "b_p": None})

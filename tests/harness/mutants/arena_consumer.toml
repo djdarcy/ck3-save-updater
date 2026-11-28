@@ -84,8 +84,14 @@ new = '    return al.holder'
 [[mutant]]
 name = 'p carved won: the capital rung may decide'
 file = 'ck3_save_migrator/rules/to_1_21.py'
-old = '        if first is None or first == len(top) - 1:'
+old = '        if first is None or (first == len(top) - 1 and row_holder is not None):'
 new = '        if first is None:'
+
+[[mutant]]
+name = 't carved won: the capital rung refused even with nobody sitting'
+file = 'ck3_save_migrator/rules/to_1_21.py'
+old = '        if first is None or (first == len(top) - 1 and row_holder is not None):'
+new = '        if first is None or first == len(top) - 1:'
 
 [[mutant]]
 name = 'q carved won: a holder may lose parts'
