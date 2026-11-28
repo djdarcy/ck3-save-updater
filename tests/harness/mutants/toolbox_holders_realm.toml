@@ -1,0 +1,38 @@
+# holders --realm (the tooling goal's slice 6, its first option).
+select = ["tests/test_toolbox_holders_realm.py"]
+
+[[mutant]]
+name = "h1 the dead are counted as alive"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = '        kind = ("gone from the living" if c not in b.names'
+new = '        kind = ("gone from the living" if False'
+
+[[mutant]]
+name = "h2 landed is read from the earlier save"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = '                else "alive, out, " + ("landed" if held_b.get(c) else "unlanded"))'
+new = '                else "alive, out, " + ("landed" if held_a.get(c) else "unlanded"))'
+
+[[mutant]]
+name = "h3 who joined is not listed"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = '    for c in sorted(rb - ra, key=int):'
+new = '    for c in []:'
+
+[[mutant]]
+name = "h4 the liege after is the liege before"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = '                     b.liege_of(c) if c in b.names else "-"])'
+new = '                     a.liege_of(c) if c in b.names else "-"])'
+
+[[mutant]]
+name = "h5 one save is accepted"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "            print(\"ERROR: --realm compares the first save with the last: give two\", file=sys.stderr)\n            return 2"
+new = "            print(\"ERROR: --realm compares the first save with the last: give two\", file=sys.stderr)\n            return 0"
+
+[[mutant]]
+name = "h6 who stayed is listed as leaving"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = '    for c in sorted(ra - rb, key=int):'
+new = '    for c in sorted(ra, key=int):'

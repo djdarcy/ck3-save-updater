@@ -19,6 +19,19 @@ is his liege, and is he in the player's realm?" Three probes written on 2026-11-
             grouped by the move (b -> c: barons who became counts), each with his liege before and after. A liege
             he had before and has not after is marked LOST LIEGE. (2026-11-24: the game's conversion promoted five
             barons of the realm to counts and left them without a liege; this grouping is what showed it.)
+  --realm   between the first save and the last: who left the player's realm (gone from the living, or alive and
+            out, landed or not, with his liege after) and who joined it.
+  --dejure [TIER]
+            titles of a tier (c, counties, by default) whose de jure liege differs, first save to last, grouped by
+            the last save's liege; a liege the first save lacks is marked. Keys are read whole by the grammar
+            (c_BAL_anbyeon, d_tao-klarjeti).
+  --created [TIERS], --removed [TIERS]
+            titles the last save has and the first lacks, with their holder and whether he is in the realm; and the
+            reverse, with who held them and what he holds after ("dead" when he is gone). Default tiers cdke.
+  --capitals
+            in each save: held counties with no capital flag, with two, or whose flagged capital barony another
+            holds or nobody holds. A game-written save has none (3,549 of 3,549 sound in a fresh 1.21 game, 2,571
+            of 2,571 in the 1.8.1 original). A noble family's title (c_nf_*) has no baronies and is not judged.
 
 A row is marked * when the saves do not all agree. Each save is read once and remembered (see holdings.py), so asking
 again, or asking another question of the same saves, is immediate; --forget removes what is remembered. Read-only on
@@ -30,7 +43,7 @@ import argparse
 import sys
 
 from . import saves as S
-from .holdings import TIERS, Holdings, by_tier, load, top_tier
+from .holdings import TIERS, Holdings, by_tier, load, tier, top_tier
 from .holdings import clear as holdings_clear
 from .holdings import folder as holdings_folder
 
@@ -105,6 +118,77 @@ def rank_changes(a: Holdings, b: Holdings) -> list[tuple[str, list[list[str]]]]:
     return [(m, sorted(groups[m], key=lambda r: (r[5] == "", r[0]))) for m in order]
 
 
+def realm_changes(a: Holdings, b: Holdings) -> tuple[dict[str, int], list[list[str]], list[list[str]]]:
+    """Who left the player's realm and who joined it, from ``a`` to ``b``: (counts by kind, rows of those who left,
+    rows of those who joined). Someone who left is "gone from the living" (not among ``b``'s living) or "alive,
+    out", landed or not (holding any title in ``b``)."""
+    ra, rb = set(a.realm), set(b.realm)
+    held_a, held_b = a.held_by(), b.held_by()
+    kinds: dict[str, int] = {}
+    left, joined = [], []
+    for c in sorted(ra - rb, key=int):
+        kind = ("gone from the living" if c not in b.names
+                else "alive, out, " + ("landed" if held_b.get(c) else "unlanded"))
+        kinds[kind] = kinds.get(kind, 0) + 1
+        left.append([a.who(c), kind, top_tier(held_a.get(c, [])), str(len(held_a.get(c, []))),
+                     b.liege_of(c) if c in b.names else "-"])
+    for c in sorted(rb - ra, key=int):
+        kind = "landed" if held_b.get(c) else "unlanded"
+        kinds["joined, " + kind] = kinds.get("joined, " + kind, 0) + 1
+        joined.append([b.who(c), kind, top_tier(held_b.get(c, [])), str(len(held_b.get(c, []))), b.liege_of(c)])
+    return kinds, left, joined
+
+
+def dejure_changes(a: Holdings, b: Holdings, tier_: str) -> tuple[int, dict[str, list[tuple[str, str]]]]:
+    """Titles of one tier whose de jure liege differs from ``a`` to ``b``: (titles of that tier in both, ``b``'s
+    liege -> [(title, ``a``'s liege)]), each group sorted. A liege that does not exist in ``a`` shows as itself; its
+    absence is what the caller marks."""
+    both = sorted(k for k in a.dejure if k in b.dejure and tier(k) == tier_)
+    groups: dict[str, list[tuple[str, str]]] = {}
+    for k in both:
+        if a.dejure[k] != b.dejure[k]:
+            groups.setdefault(b.dejure[k] or "(none)", []).append((k, a.dejure[k] or "(none)"))
+    return len(both), groups
+
+
+def title_set_changes(a: Holdings, b: Holdings, tiers: str) -> tuple[list[list[str]], list[list[str]]]:
+    """(rows for the titles ``b`` has and ``a`` lacks, rows for the titles ``a`` has and ``b`` lacks), of the given
+    tiers. A created title's row: key, its holder in ``b``, whether he is in ``b``'s realm, and whether he held land in
+    ``a``. A removed title's row: key, its holder in ``a``, whether he was in ``a``'s realm, and what he holds in ``b``
+    ("dead" when he is not among ``b``'s living)."""
+    ra, rb = set(a.realm), set(b.realm)
+    held_a, held_b = a.held_by(), b.held_by()
+    created, removed = [], []
+    for k in sorted(set(b.titles) - set(a.titles)):
+        if tier(k) in tiers:
+            h = b.titles[k]
+            created.append([k, b.who(h) if h else UNHELD, "yes" if h in rb else "no" if h else "-",
+                            by_tier(held_a.get(h, [])) if h else "-"])
+    for k in sorted(set(a.titles) - set(b.titles)):
+        if tier(k) in tiers:
+            h = a.titles[k]
+            after = "-" if not h else ("dead" if h not in b.names else by_tier(held_b.get(h, [])))
+            removed.append([k, a.who(h) if h else UNHELD, "yes" if h in ra else "no" if h else "-", after])
+    return created, removed
+
+
+def capital_faults(h: Holdings) -> tuple[int, dict[str, list[str]]]:
+    """(held counties, fault -> ["c_x: ..." rows]) for one save. A game-written save has none: every held county
+    flags exactly one barony under it, and its count holds it (capital_flags.py's measure: 3,549 of 3,549 in a fresh
+    1.21 game, 2,571 of 2,571 in the 1.8.1 original)."""
+    caps = h.capitals()
+    faults: dict[str, list[str]] = {"no capital flag": [], "two or more flags": [], "capital held by another": []}
+    for county, flags in sorted(caps.items()):
+        if not flags:
+            faults["no capital flag"].append(county)
+        elif len(flags) > 1:
+            faults["two or more flags"].append(f"{county}: {', '.join(flags)}")
+        elif h.titles.get(flags[0]) != h.titles[county]:
+            faults["capital held by another"].append(
+                f"{county}: {flags[0]} held by {h.who(h.titles.get(flags[0]))}, the count is {h.who(h.titles[county])}")
+    return len(caps), faults
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="holders", description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -115,6 +199,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--title", metavar="KEY[,...]", help="who holds these titles")
     ap.add_argument("--top", type=int, metavar="N", help="the N largest holders in each save")
     ap.add_argument("--rank-changes", action="store_true", help="who moved to another tier, first save to last")
+    ap.add_argument("--realm", action="store_true", help="who left the player's realm and who joined it, first save "
+                                                         "to last")
+    ap.add_argument("--dejure", metavar="TIER", nargs="?", const="c", choices=list(TIERS),
+                    help="titles of a tier (default c, counties) whose de jure liege differs, first save to last, "
+                         "grouped by the last save's liege")
+    ap.add_argument("--created", metavar="TIERS", nargs="?", const="cdke",
+                    help="titles the last save has and the first lacks (default tiers cdke: no baronies), with "
+                         "their holder and whether he is in the realm")
+    ap.add_argument("--removed", metavar="TIERS", nargs="?", const="cdke",
+                    help="titles the first save has and the last lacks, with who held them and what he holds after")
+    ap.add_argument("--capitals", action="store_true",
+                    help="in each save: held counties with no capital flag, with two, or whose flagged capital "
+                         "another holds (a game-written save has none)")
+    ap.add_argument("--capitals-list", type=int, default=5, metavar="N",
+                    help="with --capitals: name the first N counties of each fault (default 5)")
     ap.add_argument("--list", action="store_true", help="with --who: a row for every title held")
     ap.add_argument("--no-baronies", action="store_true", help="with --who: leave baronies out")
     ap.add_argument("--changed", action="store_true", help="only the rows that differ")
@@ -127,7 +226,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not a.saves:
         ap.error("give at least one save")
-    if not (a.who or a.title or a.top or a.rank_changes):
+    for opt in ("created", "removed"):
+        bad = set(getattr(a, opt) or "") - set(TIERS)
+        if bad:
+            ap.error(f"--{opt} takes tier letters from {TIERS}, not {''.join(sorted(bad))}")
+    if not (a.who or a.title or a.top or a.rank_changes or a.realm or a.dejure or a.created or a.removed
+            or a.capitals):
         a.top = 4
 
     try:
@@ -179,6 +283,66 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\n{move}: {len(rows)}")
             print(S.table(["who", "highest title", f"liege in {labels[0]}", f"liege in {labels[-1]}", "in realm", ""],
                           rows, [bool(r[5]) for r in rows]))
+    if a.realm:
+        if len(hs) < 2:
+            print("ERROR: --realm compares the first save with the last: give two", file=sys.stderr)
+            return 2
+        kinds, left, joined = realm_changes(hs[0], hs[-1])
+        print(f"\nthe player's realm, {labels[0]} to {labels[-1]}: {len(hs[0].realm):,} -> {len(hs[-1].realm):,}; "
+              f"left {len(left):,}, joined {len(joined):,}")
+        print("  " + "; ".join(f"{k}: {n:,}" for k, n in sorted(kinds.items())))
+        for title, rows in (("left", left), ("joined", joined)):
+            if rows:
+                print(f"\n{title}: {len(rows):,}")
+                print(S.table(["who", "how", f"highest title in {labels[0] if title == 'left' else labels[-1]}",
+                               "titles", f"liege in {labels[-1]}"], rows))
+    if a.dejure:
+        if len(hs) < 2:
+            print("ERROR: --dejure compares the first save with the last: give two", file=sys.stderr)
+            return 2
+        first, last = hs[0], hs[-1]
+        n, groups = dejure_changes(first, last, a.dejure)
+        moved = sum(len(v) for v in groups.values())
+        print(f"\nde jure lieges of tier {a.dejure}, {labels[0]} to {labels[-1]}: {n:,} in both; {moved:,} differ, "
+              f"under {len(groups):,} liege(s) in {labels[-1]}")
+        rows = []
+        for lg, items in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            members = sum(1 for v in first.dejure.values() if v == lg)
+            where = (f"absent in {labels[0]}" if lg not in first.dejure and lg != "(none)"
+                     else f"{members} under it in {labels[0]}")
+            rows.append([lg, where, str(len(items)), ", ".join(f"{k} (was {was})" for k, was in items[:4])
+                         + (f" ... and {len(items) - 4} more" if len(items) > 4 else "")])
+        if rows:
+            print(S.table([f"liege in {labels[-1]}", "that liege", "moved", "titles"], rows))
+    if a.created or a.removed:
+        if len(hs) < 2:
+            print("ERROR: --created and --removed compare the first save with the last: give two", file=sys.stderr)
+            return 2
+        created, removed = title_set_changes(hs[0], hs[-1], (a.created or "") + (a.removed or ""))
+        if a.created:
+            created = [r for r in created if tier(r[0]) in a.created]
+            held = sum(1 for r in created if r[1] != UNHELD)
+            print(f"\ntitles in {labels[-1]} and not in {labels[0]} (tiers {a.created}): {len(created):,}; "
+                  f"{held:,} held, {sum(1 for r in created if r[2] == 'yes'):,} of them inside the player's realm")
+            if created:
+                print(S.table(["title", f"holder in {labels[-1]}", "in realm", f"he held in {labels[0]}"], created))
+        if a.removed:
+            removed = [r for r in removed if tier(r[0]) in a.removed]
+            held = sum(1 for r in removed if r[1] != UNHELD)
+            print(f"\ntitles in {labels[0]} and not in {labels[-1]} (tiers {a.removed}): {len(removed):,}; "
+                  f"{held:,} were held, {sum(1 for r in removed if r[2] == 'yes'):,} inside the player's realm")
+            if removed:
+                print(S.table(["title", f"holder in {labels[0]}", "in realm", f"he holds in {labels[-1]}"], removed))
+    if a.capitals:
+        print()
+        for h in hs:
+            n, faults = capital_faults(h)
+            total = sum(len(v) for v in faults.values())
+            print(f"{h.label}: {n:,} held counties; {n - total:,} with one capital flag held by the count"
+                  + ("" if not total else "; " + "; ".join(f"{k}: {len(v):,}" for k, v in faults.items() if v)))
+            for k, rows in faults.items():
+                for r in rows[:a.capitals_list]:
+                    print(f"    {k}: {r}")
     return 0
 
 

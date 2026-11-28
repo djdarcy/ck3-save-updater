@@ -1,0 +1,62 @@
+# holders --created, --removed and --capitals (the tooling goal's slice 6).
+select = ["tests/test_toolbox_holders_created.py", "tests/test_toolbox_holders_capitals.py"]
+
+[[mutant]]
+name = "m1 a removed title's holder is never dead"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = '            after = "-" if not h else ("dead" if h not in b.names else by_tier(held_b.get(h, [])))'
+new = '            after = "-" if not h else by_tier(held_b.get(h, []))'
+
+[[mutant]]
+name = "m2 a created title's realm is read from the first save"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = '            created.append([k, b.who(h) if h else UNHELD, "yes" if h in rb else "no" if h else "-",'
+new = '            created.append([k, b.who(h) if h else UNHELD, "yes" if h in ra else "no" if h else "-",'
+
+[[mutant]]
+name = "m3 non-land titles are listed"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "    for k in sorted(set(b.titles) - set(a.titles)):\n        if tier(k) in tiers:"
+new = "    for k in sorted(set(b.titles) - set(a.titles)):\n        if True:"
+
+[[mutant]]
+name = "m4 a bad tier letter is accepted"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "        bad = set(getattr(a, opt) or \"\") - set(TIERS)"
+new = "        bad = set()"
+
+[[mutant]]
+name = "m5 a flag one level down counts"
+file = "ck3_save_migrator/toolbox/holdings.py"
+old = "            if c.block is not None:\n                continue"
+new = "            if c.block is not None:\n                flag = flag or b\"capital_barony=yes\" in g[c.block.open:c.block.close]\n                continue"
+
+[[mutant]]
+name = "m6 noble-family titles are judged"
+file = "ck3_save_migrator/toolbox/holdings.py"
+old = "                                     if h and k.startswith(\"c_\") and k in with_baronies}"
+new = "                                     if h and k.startswith(\"c_\")}"
+
+[[mutant]]
+name = "m7 an unheld county is judged"
+file = "ck3_save_migrator/toolbox/holdings.py"
+old = "                                     if h and k.startswith(\"c_\") and k in with_baronies}"
+new = "                                     if k.startswith(\"c_\") and k in with_baronies}"
+
+[[mutant]]
+name = "m8 two flags pass as one"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "        elif len(flags) > 1:"
+new = "        elif False:"
+
+[[mutant]]
+name = "m9 a capital held by another passes"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "        elif h.titles.get(flags[0]) != h.titles[county]:"
+new = "        elif False:"
+
+[[mutant]]
+name = "m10 a flag on a barony of another county counts"
+file = "ck3_save_migrator/toolbox/holdings.py"
+old = "            if county in out:\n                out[county].append(b)"
+new = "            for county in list(out)[:1]:\n                out[county].append(b)"

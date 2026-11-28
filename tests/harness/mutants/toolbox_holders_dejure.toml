@@ -1,0 +1,38 @@
+# holders --dejure (the tooling goal's slice 6, its second option).
+select = ["tests/test_toolbox_holders_dejure.py"]
+
+[[mutant]]
+name = "j1 the last key= anywhere in the entry counts as the title's own"
+file = "ck3_save_migrator/toolbox/holdings.py"
+old = "        if k:\n            key_of[e.key.decode()] = k"
+new = "        body = g[e.open:e.close]\n        if b\"\\tkey=\" in body:\n            k = body.rsplit(b\"\\tkey=\", 1)[1].split()[0].strip(b'\"').decode()\n        if k:\n            key_of[e.key.decode()] = k"
+
+[[mutant]]
+name = "j2 quotes are kept on a key"
+file = "ck3_save_migrator/toolbox/holdings.py"
+old = "                k = g[c.value_start:c.value_end].strip(b'\"').decode(\"utf-8\", \"replace\")"
+new = "                k = g[c.value_start:c.value_end].decode(\"utf-8\", \"replace\")"
+
+[[mutant]]
+name = "j3 the liege's number is not turned into its key"
+file = "ck3_save_migrator/toolbox/holdings.py"
+old = "    return {k: key_of.get(lg, \"\") if lg else \"\" for k, lg in liege_of.items()}"
+new = "    return {k: lg or \"\" for k, lg in liege_of.items()}"
+
+[[mutant]]
+name = "j4 titles of every tier are compared"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "    both = sorted(k for k in a.dejure if k in b.dejure and tier(k) == tier_)"
+new = "    both = sorted(k for k in a.dejure if k in b.dejure)"
+
+[[mutant]]
+name = "j5 grouped by the earlier save's liege"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "            groups.setdefault(b.dejure[k] or \"(none)\", []).append((k, a.dejure[k] or \"(none)\"))"
+new = "            groups.setdefault(a.dejure[k] or \"(none)\", []).append((k, a.dejure[k] or \"(none)\"))"
+
+[[mutant]]
+name = "j6 a liege the first save lacks is not marked"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "            where = (f\"absent in {labels[0]}\" if lg not in first.dejure and lg != \"(none)\""
+new = "            where = (f\"absent in {labels[0]}\" if False"

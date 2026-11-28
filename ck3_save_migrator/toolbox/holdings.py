@@ -17,13 +17,14 @@ from pathlib import Path
 from dazzle_filekit.operations import atomic_write_json
 from dazzle_filekit.verification import calculate_file_hash
 
+from .. import gamestate as gs
 from .. import land as land_mod
 from .. import realms as realms_mod
 from ..patches.blockindex import cache_dir
 from . import saves as S
 
 TIERS = "bcdkeh"                     # barony, county, duchy, kingdom, empire, hegemony: a title key's first letter
-FORMAT = 1
+FORMAT = 2                          # 2: the de jure lieges and capital flags (holders --dejure, --capitals)
 
 
 @dataclass
@@ -38,7 +39,22 @@ class Holdings:
     lieges: dict[str, list[str]] = field(default_factory=dict)   # vassal -> the lieges his contracts name
     title_liege: dict[str, str] = field(default_factory=dict)    # ruler -> who holds his primary title's liege title
     realm: list[str] = field(default_factory=list)               # the player and everyone under him
+    dejure: dict[str, str] = field(default_factory=dict)         # title key -> its de jure liege's key ("" none)
+    capital_flags: list[str] = field(default_factory=list)       # the baronies flagged capital_barony=yes
     remembered: bool = False
+
+    def capitals(self) -> dict[str, list[str]]:
+        """held county -> the baronies under it flagged as its capital (an empty list: none flagged). Only a county
+        with baronies under it: a noble family's title (``c_nf_doukas``) is keyed like a county and has none, so no
+        capital (8 of them in a fresh 1.21 game)."""
+        with_baronies = {self.dejure[b] for b in self.dejure if b.startswith("b_") and self.dejure[b]}
+        out: dict[str, list[str]] = {k: [] for k, h in self.titles.items()
+                                     if h and k.startswith("c_") and k in with_baronies}
+        for b in self.capital_flags:
+            county = self.dejure.get(b, "")
+            if county in out:
+                out[county].append(b)
+        return out
 
     def who(self, c: str | None) -> str:
         if not c:
@@ -107,6 +123,42 @@ def clear() -> tuple[int, int]:
     return n, size
 
 
+def title_facts(g: bytes) -> tuple[dict[str, str], list[str]]:
+    """(title key -> the key of its de jure liege title, "" when it has none; the keys of the titles flagged
+    ``capital_barony=yes``), read by the grammar: a title's own ``key``, ``de_jure_liege`` and ``capital_barony``
+    children, whether written on lines of their own (1.20) or on one line (1.21)."""
+    try:
+        home = gs.locate(g, "landed_titles/landed_titles")
+    except gs.GamestateError:
+        return {}, []
+    key_of, liege_of, flagged = {}, {}, []
+    for e in gs.iter_entries(g, *home.body):
+        if not e.key:
+            continue
+        k = lg = None
+        flag = False
+        for c in gs.iter_children(g, *e.body):
+            if c.block is not None:
+                continue
+            if c.key == b"key":
+                k = g[c.value_start:c.value_end].strip(b'"').decode("utf-8", "replace")
+            elif c.key == b"de_jure_liege":
+                lg = g[c.value_start:c.value_end].decode("ascii", "replace")
+            elif c.key == b"capital_barony":
+                flag = g[c.value_start:c.value_end] == b"yes"
+        if k:
+            key_of[e.key.decode()] = k
+            liege_of[k] = lg
+            if flag:
+                flagged.append(k)
+    return {k: key_of.get(lg, "") if lg else "" for k, lg in liege_of.items()}, sorted(flagged)
+
+
+def dejure_lieges(g: bytes) -> dict[str, str]:
+    """title key -> the key of its de jure liege title ("" when it has none); see ``title_facts``."""
+    return title_facts(g)[0]
+
+
 def read(label: str, path: Path) -> Holdings:
     """Read the save now (no cache)."""
     save = S.open_save(label, path)
@@ -118,7 +170,8 @@ def read(label: str, path: Path) -> Holdings:
         {s(k): s(land.holder_of(k)) for k in land.by_key},
         {s(v): sorted(s(x) for x in ls) for v, ls in land.lieges.items()},
         {s(vr.ruler): s(vr.liege_holder) for vr in land.realms.vassal_rulers() if vr.liege_holder},
-        sorted(s(c) for c in land.realm()))
+        sorted(s(c) for c in land.realm()),
+        *title_facts(save.gamestate))
 
 
 def load(label: str, path: Path, fresh: bool = False) -> Holdings:
