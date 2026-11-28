@@ -1,0 +1,719 @@
+# From tests/one-offs/redgreen.py (its mutant table, read as data).
+
+[[mutant]]
+name = 'savefile: meta_block_end ignores quoted strings'
+file = 'ck3_save_migrator/savefile.py'
+old = '        if c == 0x22:  # quoted string'
+new = '        if False:  # quoted string'
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'savefile: length field not recomputed after edits'
+file = 'ck3_save_migrator/savefile.py'
+old = 'return self.header.render(len(meta)) + meta + buf.getvalue()'
+new = 'return self.header.render(self.header.meta_len) + meta + buf.getvalue()'
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'savefile: no verbatim no-op path (always re-deflate)'
+file = 'ck3_save_migrator/savefile.py'
+old = "        if self.can_reuse_input(recompress):\n            return self.header.raw"
+new = "        if False:\n            return self.header.raw"
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'savefile: reuse check ignores a changed gamestate'
+file = 'ck3_save_migrator/savefile.py'
+old = 'return not self.changed and not recompress and'
+new = 'return not recompress and'
+select = ["tests/test_savefile.py"]
+
+[[stale]]
+name = 'savefile: in-place guard removed'
+file = 'ck3_save_migrator/savefile.py'
+old = '    if save.source is not None and out_p.resolve() == save.source.resolve():'
+new = '    if False:'
+select = ["tests/test_savefile.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'savefile: disk re-read verification skipped'
+file = 'ck3_save_migrator/savefile.py'
+old = '        verify_bytes(tmp.read_bytes(), expected)   # what reached the disk'
+new = '        pass  # verify_bytes(tmp.read_bytes(), expected)   # what reached the disk'
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'savefile: replace not retried when the file is held'
+file = 'ck3_save_migrator/savefile.py'
+old = '    for attempt in range(REPLACE_ATTEMPTS):'
+new = '    for attempt in range(1):'
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'savefile: no pause between replace attempts'
+file = 'ck3_save_migrator/savefile.py'
+old = '            time.sleep(REPLACE_DELAY)'
+new = '            pass'
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'savefile: replace failure swallowed after the last attempt'
+file = 'ck3_save_migrator/savefile.py'
+old = "            if attempt == REPLACE_ATTEMPTS - 1:\n                raise"
+new = "            if attempt == REPLACE_ATTEMPTS - 1:\n                return"
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'savefile: replace failure re-raised as a different error'
+file = 'ck3_save_migrator/savefile.py'
+old = "            if attempt == REPLACE_ATTEMPTS - 1:\n                raise"
+new = "            if attempt == REPLACE_ATTEMPTS - 1:\n                raise OSError('gave up')"
+select = ["tests/test_savefile.py"]
+
+[[stale]]
+name = 'savefile: meta derived from the stale plaintext copy'
+file = 'ck3_save_migrator/savefile.py'
+old = "        meta = self.derived_meta()\n        buf"
+new = "        meta = self.meta\n        buf"
+select = ["tests/test_savefile.py"]
+found = 2          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'gamestate: brace scan ignores quoted strings'
+file = 'ck3_save_migrator/gamestate.py'
+old = "_BRACE_OR_STRING = re.compile(rb'[{}]|\"(?:[^\"\\\\]|\\\\.)*\"')"
+new = "_BRACE_OR_STRING = re.compile(rb'[{}]')"
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: brace scan ignores backslash escapes'
+file = 'ck3_save_migrator/gamestate.py'
+old = "_BRACE_OR_STRING = re.compile(rb'[{}]|\"(?:[^\"\\\\]|\\\\.)*\"')"
+new = "_BRACE_OR_STRING = re.compile(rb'[{}]|\"[^\"]*\"')"
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: tokenizer ignores backslash escapes'
+file = 'ck3_save_migrator/gamestate.py'
+old = "_TOKEN = re.compile(rb'\"(?:[^\"\\\\]|\\\\.)*\"|"
+new = "_TOKEN = re.compile(rb'\"[^\"]*\"|"
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: entries include nested blocks (no depth-0 guard)'
+file = 'ck3_save_migrator/gamestate.py'
+old = "            depth -= 1\n            if depth == 0:\n                key, key_start"
+new = "            depth -= 1\n            if depth <= 1:\n                key, key_start"
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: top-level lookup not anchored at column 0'
+# Survives since the top-level index (_TOP_KEY) took over column 0: this line is now only the fallback for a save
+# whose sections do not close. Checked 2026-11-27 against the whole fast set.
+expect = "green"
+file = 'ck3_save_migrator/gamestate.py'
+old = 're.finditer(rb"(?m)^" + re.escape(k)'
+new = 're.finditer(rb"(?m)" + re.escape(k)'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: block key never found (all anonymous)'
+file = 'ck3_save_migrator/gamestate.py'
+old = '    if i < floor or data[i] != 0x3D:  # "="'
+new = '    if True:  # "="'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: deletion does not take the whole line'
+file = 'ck3_save_migrator/gamestate.py'
+old = '        return line_start, (line_end + 1 if nl >= 0 else line_end)'
+new = '        return start, end'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: deletion leaves trailing tabs on a shared line'
+file = 'ck3_save_migrator/gamestate.py'
+old = "        while j < line_end and data[j] in b\" \\t\":\n            j += 1"
+new = "        while False:\n            j += 1"
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: rename replaces key and value'
+file = 'ck3_save_migrator/gamestate.py'
+old = 'self.add(Edit(c.key_start, c.key_end, n, rule, note))'
+new = 'self.add(Edit(c.key_start, c.value_end, n, rule, note))'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = "gamestate: insert 'end' lands at the start"
+file = 'ck3_save_migrator/gamestate.py'
+old = '            at = block.close'
+new = '            at = block.open + 1'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: overlap check disabled'
+file = 'ck3_save_migrator/gamestate.py'
+old = '            if prev is not None and e.start < prev.end:'
+new = '            if False:'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: edits applied unsorted'
+file = 'ck3_save_migrator/gamestate.py'
+old = '        eds = sorted(self.edits, key=lambda e: (e.start, e.end))'
+new = '        eds = list(self.edits)'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: empty key not recognised'
+file = 'ck3_save_migrator/gamestate.py'
+old = '        if t == b"=":                                   # "=value" with an empty key'
+new = '        if False:'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: rgb { } value not joined to its key'
+file = 'ck3_save_migrator/gamestate.py'
+old = '        elif vt in _VALUE_PREFIXES and'
+new = '        elif False and'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[mutant]]
+name = 'gamestate: edit counter not incremented'
+file = 'ck3_save_migrator/gamestate.py'
+old = '        self.count(edit.rule).edited += 1'
+new = '        self.count(edit.rule)'
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+
+[[stale]]
+name = 'gamestate: child_at matches any child containing the position'
+file = 'ck3_save_migrator/gamestate.py'
+old = "            if c.key_start == pos:\n                return block, c"
+new = "            if c.start <= pos < c.end and c.block is None:\n                return block, c"
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = "gamestate: child_at misses an entry's own key"
+file = 'ck3_save_migrator/gamestate.py'
+old = "                if pending[k] == e.start and e.key is not None:     # the entry's own key"
+new = "                if False:     # the entry's own key"
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'gamestate: child_at stops descending into nested blocks'
+file = 'ck3_save_migrator/gamestate.py'
+old = "            if c.block is not None and c.block.open < pos < c.block.close:\n                return descend(c.block, pos)"
+new = "            if False:\n                return descend(c.block, pos)"
+select = ["tests/test_gamestate.py", "tests/test_gamestate_scanners.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'rules: R1 deletes nothing'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = 'p.delete_key(d, to.block, "converging", rule.name)'
+new = 'p.delete_key(d, to.block, "converging_x", rule.name)'
+select = ["tests/test_rules.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'rules: R2 does not truncate'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = "new = b'\"' + base64.b64encode(bits[:TARGET_FLAG_BYTES]) + b'\"'"
+new = "new = b'\"' + base64.b64encode(bits) + b'\"'"
+select = ["tests/test_rules.py"]
+
+[[stale]]
+name = 'rules: R2 truncates lossy values too'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '                    if any(bits[TARGET_FLAG_BYTES:]):'
+new = '                    if False:'
+select = ["tests/test_rules.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'rules: R3 wrong child order'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = 'TITLE_NAME_KEYS = (b"name", b"article", b"adj", b"pre")'
+new = 'TITLE_NAME_KEYS = (b"name", b"adj", b"article", b"pre")'
+select = ["tests/test_rules.py"]
+
+[[mutant]]
+name = 'rules: R3 block inserted before coat_of_arms_id'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '            at = len(d) if nl < 0 else nl + 1'
+new = '            at = line_start'
+select = ["tests/test_rules.py"]
+
+[[mutant]]
+name = 'rules: R3 keeps the inline originals'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = "        for c in names.values():\n            s, e = gs.removal_span(d, c.start, c.end)\n            p.add("
+new = "        for c in []:\n            s, e = gs.removal_span(d, c.start, c.end)\n            p.add("
+select = ["tests/test_rules.py"]
+
+[[stale]]
+name = 'rules: R4 removes nothing'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = "d[v.start:v.end] == b'\"\"'"
+new = "d[v.start:v.end] == b'\"x\"'"
+select = ["tests/test_rules.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'rules: R4 skips the top-level copy'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '    blocks += [("top-level", b) for b in gs.find_sections(d, "game_rules")]'
+new = '    pass'
+select = ["tests/test_rules.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'rules: R5 removes nothing'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = "        if child.key != b\"\":\n            continue"
+new = "        if True:\n            continue"
+select = ["tests/test_rules.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'rules: R6 does not skip dynamic titles'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '        if key.startswith("x_") or key in defined:'
+new = '        if key in defined:'
+select = ["tests/test_rules.py"]
+
+[[mutant]]
+name = "rules: R6 ignores the game's conversion table"
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '        if key in conv:'
+new = '        if False:'
+select = ["tests/test_rules.py"]
+
+[[mutant]]
+name = 'rules: R6 reads commented-out definitions'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '        txt = re.sub(rb"#[^\n]*", b"", f.read_bytes())'
+new = '        txt = f.read_bytes()'
+select = ["tests/test_rules.py"]
+
+[[stale]]
+name = 'rules: R7 always sets portraits_version'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '    if ctx.portraits_version is not None:'
+new = '    if True:'
+select = ["tests/test_rules.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'rules: R7 off by default'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '"set meta_data version/save_game_version to the target", r7_version_bump)'
+new = '"set meta_data version/save_game_version to the target", r7_version_bump, default=False)'
+select = ["tests/test_rules.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'religion: R9 catholic override back (option B undone)'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = "TEMPLATE_TO_RITE = {\n    \"coptic\""
+new = "TEMPLATE_TO_RITE = {\n    \"catholic\": \"roman_rite\",\n    \"coptic\""
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R9 no head carry'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = "        if not head or head == NONE.decode() or fid is None or fid not in faiths_db:\n            continue"
+new = "        if True:\n            continue"
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R9 head conflict not reported'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = "            if assigned[fid] != head:\n                head_conflicts.append"
+new = "            if False:\n                head_conflicts.append"
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R9 variables not remapped'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = 'p.add(gs.Edit(m.start(3), m.end(3), new.encode(), rule.name, f"variable {kind}"))'
+new = 'pass'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R9 living explicit counts not kept'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = '"living_explicit_by_rite": dict(living_by_rite)'
+new = '"living_explicit_by_rite": {}'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R10 holy site without a faiths list skipped'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = '_insert_before_close(g, h, b"\t\t\tfaiths={ " + str(fid).encode() + b" }\n", p, rule.name,'
+new = 'None and _insert_before_close(g, h, b"\t\t\tfaiths={ " + str(fid).encode() + b" }\n", p, rule.name,'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R10 fervor not carried'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = 'fervor = _old_field(block, "fervor") or b"50"'
+new = 'fervor = b"50"'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R12 house head skipped'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = "        if hr and hr[0]:\n            rite, how = hr[0], \"house head\""
+new = "        if False:\n            rite, how = hr[0], \"house head\""
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R12 employer fallback skipped'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = '        elif c["employer"] and (chars.get(c["employer"]) or {}).get("rite"):'
+new = '        elif False:'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R12 counties without a rite left alone'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = "        if b\"rite\" in kids:\n            continue"
+new = "        if True:\n            continue"
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R12 dead characters counted as living'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = "        if c[\"section\"] == \"living\":\n            inherited_by_rite"
+new = "        if True:\n            inherited_by_rite"
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R10 founder never written'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = 't3 + b"founder=" + founder + b"\n"'
+new = 't3 + b"founder=" + NONE + b"\n"'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R10 founder written without the liveness check'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = 'founder = founder_id.encode() if founder_in else NONE'
+new = 'founder = founder_id.encode()'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R10 founder looked up in living only'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = 'for sec in ("living", "dead_unprunable"):'
+new = 'for sec in ("living",):'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R10 changes history not carried'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = 'b"changes={"] + ([b"\t" + changes] if changes else []) + ['
+new = 'b"changes={"] + [] + ['
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R10 changes block ends at a brace inside a string'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = "_CHANGES = re.compile(rb'(?m)^\\s*changes=\\{((?:[^{}\"]|\"(?:[^\"\\\\]|\\\\.)*\")*)\\}')"
+new = "_CHANGES = re.compile(rb'(?m)^\\s*changes=\\{([^}]*)\\}')"
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R10 origin not set'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = 'b"origin=" + parent_faith.encode(),'
+new = 'b"origin=4294967295",'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: R10 rite-shape history loss not reported'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = "            if n_changes:\n                lost.append"
+new = "            if False:\n                lost.append"
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'religion: custom_faith_names counts every faith'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = '[f["name"] for _, f in sorted(faiths.items(), key=lambda kv: int(kv[0])) if f.get("name")]'
+new = '[f["name"] or "x" for _, f in sorted(faiths.items(), key=lambda kv: int(kv[0]))]'
+select = ["tests/test_religion.py"]
+
+[[stale]]
+name = 'religion: R11 nested modifier blocks kept'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = 'if child.key == b"modifier" and parent.key in (b"modifier", b"timed_modifier"):'
+new = 'if False:'
+select = ["tests/test_religion.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'lint: unclosed braces not reported'
+file = 'ck3_save_migrator/lint.py'
+old = '    if depth != 0:'
+new = '    if False:'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: section index crashes on an unclosed section'
+file = 'ck3_save_migrator/lint.py'
+old = "            except gs.GamestateError:       # an unclosed section: check_structure reports it; index the rest\n                break"
+new = "            except gs.GamestateError:       # an unclosed section: check_structure reports it; index the rest\n                raise"
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: characters without a rite not flagged'
+file = 'ck3_save_migrator/lint.py'
+old = "        if rites:\n            no_rite +="
+new = "        if False:\n            no_rite +="
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: character rite ids not checked'
+file = 'ck3_save_migrator/lint.py'
+old = '                if rites and val not in rites:'
+new = '                if False:'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: main rite ownership not checked'
+file = 'ck3_save_migrator/lint.py'
+old = '        elif _val(rites[mr], b"faith") != fid:'
+new = '        elif False:'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: title holders must be living (holy-order founders flagged)'
+file = 'ck3_save_migrator/lint.py'
+old = '            if h and h.group(1) not in char_ids:'
+new = '            if h and h.group(1) not in living:'
+select = ["tests/test_lint.py"]
+
+[[stale]]
+name = 'lint: inline title names next to title_name_data not flagged'
+file = 'ck3_save_migrator/lint.py'
+old = '                if re.search(rb"\n\t(name|adj|pre|article)=", body):'
+new = '                if False:'
+select = ["tests/test_lint.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'lint: county rites not checked'
+file = 'ck3_save_migrator/lint.py'
+old = '        if rites and (r is None or r not in rites):'
+new = '        if False:'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: script variable faiths not checked'
+file = 'ck3_save_migrator/lint.py'
+old = '(kind == b"faith" and ident not in faiths) or'
+new = 'False or'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = "lint: byte-order mark hides each file's first definition"
+file = 'ck3_save_migrator/lint.py'
+old = '.removeprefix(b"\xef\xbb\xbf")'
+new = ''
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: every DNA string counted'
+file = 'ck3_save_migrator/lint.py'
+old = 'if len(m.group(1)) != data.dna_length)'
+new = 'if True)'
+select = ["tests/test_lint.py"]
+
+[[stale]]
+name = 'lint: rejected tokens counted across the whole save'
+file = 'ck3_save_migrator/lint.py'
+old = 'n = len(re.findall(rb"[\n\t]" + key + rb"=", g[b.open:b.close])) if b is not None else 0'
+new = 'n = len(re.findall(rb"[\n\t]" + key + rb"=", g))'
+select = ["tests/test_lint.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'lint: opinions not skipped'
+file = 'ck3_save_migrator/lint.py'
+old = 'if _NUMBER.fullmatch(val) or val in data.defined or skip[0] <= m.start() < skip[1]:'
+new = 'if _NUMBER.fullmatch(val) or val in data.defined:'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: bare type= values checked as references'
+file = 'ck3_save_migrator/lint.py'
+old = '(g[m.start(2) - 1] != 0x22 or val in data.reference_types)'
+new = '(val in data.reference_types)'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: game-rule settings checked against definitions instead of rule options'
+file = 'ck3_save_migrator/lint.py'
+old = 'known = data.rule_options if m.group(1) == b"settings" else data.defined'
+new = 'known = data.defined'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: defined on actions flagged'
+file = 'ck3_save_migrator/lint.py'
+old = 'if m.group(1) not in data.on_actions)'
+new = 'if m.group(1) in data.on_actions)'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: defined dynasty templates flagged'
+file = 'ck3_save_migrator/lint.py'
+old = 'if m.group(1) not in data.dynasty_templates]'
+new = ']'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: dynamic x_ titles counted as dead'
+file = 'ck3_save_migrator/lint.py'
+old = 'if not k.startswith(b"x_") and k.decode() not in data.title_keys'
+new = 'if k.decode() not in data.title_keys'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: converted titles counted as dead'
+file = 'ck3_save_migrator/lint.py'
+old = "\n                and k.decode() not in data.title_conversion]"
+new = ']'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: duplicate count equals the dead count'
+file = 'ck3_save_migrator/lint.py'
+old = 'rep.findings[-1].count = len(dead) - 1'
+new = 'rep.findings[-1].count = len(dead)'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: cultures the save has listed as missing'
+file = 'ck3_save_migrator/lint.py'
+old = 'data.culture_refs & data.cultures) if c not in have)'
+new = 'data.culture_refs & data.cultures))'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: missing mods dropped from stats'
+file = 'ck3_save_migrator/lint.py'
+old = '            rep.stats["mods_not_installed"] = list(data.mods_missing)'
+new = '            pass'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'lint: game data report names kinds, not what was read'
+file = 'ck3_save_migrator/lint.py'
+old = 'rep.stats["game_data"] = list(data.source_paths or data.sources)'
+new = 'rep.stats["game_data"] = list(data.sources)'
+select = ["tests/test_lint.py"]
+
+[[stale]]
+name = 'cli-lint: lint errors do not change the exit code'
+file = 'ck3_save_migrator/cli.py'
+old = "    if lint_errors:\n        eprint"
+new = "    if False:\n        eprint"
+select = ["tests/test_lint.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'cli-lint: --no-lint ignored'
+file = 'ck3_save_migrator/cli.py'
+old = "        if args.no_lint:\n            return None"
+new = "        if False:\n            return None"
+select = ["tests/test_lint.py"]
+found = 2          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'cli-lint: no lint report beside the output'
+file = 'ck3_save_migrator/cli.py'
+old = "        if not result.dry_run:\n            lint_path"
+new = "        if False:\n            lint_path"
+select = ["tests/test_lint.py"]
+
+[[stale]]
+name = 'cli-lint: CK3_GAME_DIR=none not honoured'
+file = 'ck3_save_migrator/cli.py'
+old = "        if given.lower() == \"none\":\n            return None"
+new = "        if False:\n            return None"
+select = ["tests/test_lint.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = "cli-lint: migrate --lint-mods none still reads the save's mods"
+file = 'ck3_save_migrator/cli.py'
+old = 'if args.lint_mods == "save" else ([], [])'
+new = 'if True else ([], [])'
+select = ["tests/test_lint.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = "cli-lint: lint --mods none still reads the save's mods"
+file = 'ck3_save_migrator/cli.py'
+old = 'if getattr(args, "mods", "save") == "save" else ([], [])'
+new = 'if True else ([], [])'
+select = ["tests/test_lint.py"]
+
+[[stale]]
+name = 'cli-lint: a named folder that is not a game folder falls back to discovery'
+file = 'ck3_save_migrator/cli.py'
+old = "        raise FileNotFoundError(f\"{source} {given} is not the game's 'game' folder \""
+new = "        return None\n        raise FileNotFoundError(f\"{source} {given} is not the game's 'game' folder \""
+select = ["tests/test_lint.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'cli-lint: missing mods not printed'
+file = 'ck3_save_migrator/cli.py'
+old = "    if missing:\n        print(f\"{indent}  {len(missing)} mod(s)"
+new = "    if False:\n        print(f\"{indent}  {len(missing)} mod(s)"
+select = ["tests/test_lint.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'cli: branches even without a custom faith (two identical outputs)'
+file = 'ck3_save_migrator/cli.py'
+old = 'branch = may_branch and bool(custom_faith_names(save.gamestate))'
+new = 'branch = may_branch'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'cli: existing output only refused at write time (after the rules)'
+file = 'ck3_save_migrator/cli.py'
+old = '_check_paths(args, outputs(branch), existence=True)'
+new = '_check_paths(args, outputs(branch), existence=False)'
+select = ["tests/test_religion.py"]
+
+[[stale]]
+name = 'cli: in-place only refused at write time'
+file = 'ck3_save_migrator/cli.py'
+old = "        if out.resolve() == src:\n            raise InPlaceError"
+new = "        if False:\n            raise InPlaceError"
+select = ["tests/test_religion.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'cli: missing output folder not checked'
+file = 'ck3_save_migrator/cli.py'
+old = '            if not (folder if str(folder) else Path(".")).is_dir():'
+new = '            if False:'
+select = ["tests/test_religion.py"]
+
+[[mutant]]
+name = 'cli: report folder not checked'
+file = 'ck3_save_migrator/cli.py'
+old = '+ ([Path(report).parent] if report else [])'
+new = '+ []'
+select = ["tests/test_religion.py"]

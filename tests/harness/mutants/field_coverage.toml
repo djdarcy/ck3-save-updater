@@ -1,0 +1,34 @@
+# From tests/one-offs/thinking/redgreen_field_coverage.py (its mutant table, read as data).
+
+select = ["tests/test_savediff_keys.py", "-k", "field_coverage or coverage_gaps or database_paths"]
+
+[[mutant]]
+name = 'M1 empty counted as filled'
+file = 'ck3_save_migrator/_vendor/savediff/keys.py'
+old = "    if c.block is not None:\n        return not g[c.block.open + 1:c.block.close].strip()\n    return g[c.value_start:c.value_end] == b'\"\"'"
+new = '    return False'
+
+[[mutant]]
+name = 'M2 line-start reader (the old census)'
+file = 'ck3_save_migrator/_vendor/savediff/keys.py'
+old = "            for c in text.iter_children(g, *e.body):\n                if c.key:\n                    k = c.key.decode(\"utf-8\", \"replace\")\n                    names.add(k)\n                    if not _is_empty(g, c):\n                        filled.add(k)"
+new = "            import re as _re\n            for m in _re.finditer(rb\"(?m)^\\t*(\\w+)=(\\S*)\", g[e.open + 1:e.close]):\n                k = m.group(1).decode()\n                names.add(k)\n                if m.group(2) not in (b'\"\"', b\"{\"):\n                    filled.add(k)"
+
+[[mutant]]
+name = 'M3 numeric keys only'
+file = 'ck3_save_migrator/_vendor/savediff/keys.py'
+old = 'if e.key is None or e.key.isdigit()]'
+new = 'if e.key is not None and e.key.isdigit()]'
+
+[[mutant]]
+name = 'M4 siblings only (witness ignored)'
+file = 'ck3_save_migrator/_vendor/savediff/keys.py'
+old = '    for k, wf in witness["fields"].items():'
+new = "    witness, wn = ours, n\n    for k, wf in witness[\"fields\"].items():"
+
+[[mutant]]
+name = 'M5 empty if any writing is empty'
+file = 'ck3_save_migrator/_vendor/savediff/keys.py'
+old = "        filled: set = set()\n"
+new = "        filled: set = set()\n        poisoned: set = set()\n"
+also = [{old = "                    if not _is_empty(g, c):\n                        filled.add(k)", new = "                    if _is_empty(g, c):\n                        poisoned.add(k)\n                    else:\n                        filled.add(k)"}, {old = "(eid, names, names - filled)", new = "(eid, names, (names - filled) | poisoned)"}]

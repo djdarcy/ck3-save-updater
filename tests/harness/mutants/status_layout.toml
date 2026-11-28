@@ -1,0 +1,162 @@
+# From tests/one-offs/thinking/redgreen_status_layout.py (its mutant table, read as data).
+
+[[mutant]]
+name = 'fail early off'
+file = 'ck3_save_migrator/plan.py'
+old = "    refused = bool(refusals)\n"
+new = "    refused = False\n"
+select = ["tests/test_status_layout.py::test_a_refused_plan_does_not_read_the_whole_save", "tests/test_status_layout.py::test_a_gap_nothing_covers_refuses_before_the_full_read"]
+
+[[mutant]]
+name = 'uncovered gap checked after the read'
+file = 'ck3_save_migrator/plan.py'
+old = "    if gv and sv[\"version\"] and not same_line and not covered and not refusals:\n"
+new = "    if False:\n"
+select = ["tests/test_status_layout.py::test_a_gap_nothing_covers_refuses_before_the_full_read"]
+
+[[mutant]]
+name = 'spinner never erases'
+file = 'ck3_save_migrator/spinner.py'
+old = "                self.stream.write(\"\\r\" + \" \" * self._drawn + \"\\r\")\n"
+new = "                pass\n"
+select = ["tests/test_status_layout.py::test_the_spinner_draws_the_stage_and_erases_itself", "tests/test_status_layout.py::test_an_error_inside_the_detectors_stops_the_spinner_and_leaves_the_line_clean"]
+
+[[mutant]]
+name = 'spinner ignores NO_COLOR'
+file = 'ck3_save_migrator/spinner.py'
+old = "    if plain or quiet > 0 or json_out or os.environ.get(\"NO_COLOR\", \"\") != \"\":\n"
+new = "    if plain or quiet > 0 or json_out:\n"
+select = ["tests/test_status_layout.py::test_the_spinner_is_wanted_only_on_a_terminal_and_never_under_plain_quiet_json_or_no_color"]
+
+[[mutant]]
+name = '--plain keeps colour'
+file = 'ck3_save_migrator/cli.py'
+old = "    return Paint(C.should_use_color(stream) and not RUN[\"plain\"])\n"
+new = "    return Paint(C.should_use_color(stream))\n"
+select = ["tests/test_status_layout.py::test_plain_and_no_color_give_the_same_text_with_no_escape_and_no_spinner"]
+
+[[mutant]]
+name = 'the verdict does not wrap'
+file = 'ck3_save_migrator/plan.py'
+old = "            got = wrap_segments(segs, c, width - len(word) - 2)\n"
+new = "            got = wrap_segments(segs, c, 10_000)\n"
+select = ["tests/test_status_layout.py::test_no_line_is_wider_than_the_width_and_nothing_wraps_under_a_header"]
+
+[[mutant]]
+name = 'a bullet wraps under its dash'
+file = 'ck3_save_migrator/plan.py'
+old = "            bullet = \"- \" if isinstance(value, str) and value.startswith(\"- \") else \"\"    # wraps under its text\n"
+new = "            bullet = \"\"\n"
+select = ["tests/test_status_layout.py::test_a_long_value_wraps_under_its_own_column"]
+
+[[mutant]]
+name = 'no seed row'
+file = 'ck3_save_migrator/plan.py'
+old = "        if self.seed:\n"
+new = "        if False:\n"
+select = ["tests/test_status_layout.py::test_the_save_block_names_the_seed"]
+
+[[mutant]]
+name = 'timings not kept'
+file = 'ck3_save_migrator/plan.py'
+old = "                timings[rid] = time.perf_counter() - t\n"
+new = "                pass\n"
+select = ["tests/test_status_layout.py::test_the_progress_names_each_stage_in_order_and_the_timings_cover_each_judged_step"]
+
+[[mutant]]
+name = 'compact spacing ignored'
+file = 'ck3_save_migrator/plan.py'
+old = "    return int(layout.get(\"gap\", GAP)), layout.get(\"spacing\", SPACING) != \"compact\"\n"
+new = "    return int(layout.get(\"gap\", GAP)), True\n"
+select = ["tests/test_status_layout.py::test_compact_spacing_leaves_no_blank_line_and_the_same_lines_otherwise"]
+
+[[mutant]]
+name = 'the gap setting ignored'
+file = 'ck3_save_migrator/plan.py'
+old = "    return int(layout.get(\"gap\", GAP)), layout.get(\"spacing\", SPACING) != \"compact\"\n"
+new = "    return GAP, layout.get(\"spacing\", SPACING) != \"compact\"\n"
+select = ["tests/test_status_layout.py::test_the_gap_is_the_spaces_between_the_header_column_and_the_longest_field"]
+
+[[mutant]]
+name = 'a config rewrite drops [display]'
+file = 'ck3_save_migrator/config.py'
+old = "    if data.get(\"display\"):          # kept as written: the player's own layout choices\n"
+new = "    if False:\n"
+select = ["tests/test_status_layout.py::test_the_display_settings_survive_a_config_rewrite"]
+
+[[mutant]]
+name = 'flow never mirrors the block above'
+file = 'ck3_save_migrator/plan.py'
+old = "            out.append(n if len(rows) > 1 or not out else max(n, out[-1]))\n"
+new = "            out.append(n)\n"
+select = ["tests/test_status_layout.py::test_the_value_columns_of_each_align", "tests/test_status_layout.py::test_the_layout_example_in_docs_config_is_what_the_renderer_prints"]
+
+[[mutant]]
+name = "global uses each block's own column"
+file = 'ck3_save_migrator/plan.py'
+old = "        return [max(natural, default=0)] * len(blocks)\n"
+new = "        return natural\n"
+select = ["tests/test_status_layout.py::test_every_row_puts_its_colon_two_before_its_blocks_value_column"]
+
+[[mutant]]
+name = 'a bad gap is accepted'
+file = 'ck3_save_migrator/config.py'
+old = "    if not isinstance(gap, int) or isinstance(gap, bool) or not 1 <= gap <= 8:\n"
+new = "    if False:\n"
+select = ["tests/test_status_layout.py::test_a_bad_display_setting_is_refused_naming_the_file"]
+
+[[mutant]]
+name = 'a bad spacing or align is accepted'
+file = 'ck3_save_migrator/config.py'
+old = "    for key, allowed in ((\"spacing\", SPACINGS), (\"align\", ALIGNS)):\n"
+new = "    for key, allowed in ():\n"
+select = ["tests/test_status_layout.py::test_a_bad_align_is_refused", "tests/test_status_layout.py::test_a_bad_display_setting_is_refused_naming_the_file"]
+
+[[mutant]]
+name = 'no ASCII fallback'
+file = 'ck3_save_migrator/spinner.py'
+old = "        \"\".join(theme[\"frames\"]).encode(getattr(stream, \"encoding\", None) or \"ascii\")\n"
+new = "        pass\n"
+select = ["tests/test_status_layout.py::test_the_spinner_falls_back_to_ascii_on_a_stream_that_cannot_write_its_frames"]
+
+[[mutant]]
+name = 'a disabled spinner still starts'
+file = 'ck3_save_migrator/spinner.py'
+old = "        if self.enabled:\n            self._t0 = time.perf_counter()\n"
+new = "        if True:\n            self._t0 = time.perf_counter()\n"
+select = ["tests/test_status_layout.py::test_a_disabled_spinner_writes_nothing_and_starts_no_thread"]
+
+[[mutant]]
+name = 'the old defaults'
+file = 'ck3_save_migrator/config.py'
+old = "DISPLAY = {\"gap\": 2, \"spacing\": \"compact\", \"align\": \"flow\"}       # djdarcy's pick, 2026-11-01\n"
+new = "DISPLAY = {\"gap\": 2, \"spacing\": \"blank\", \"align\": \"blocks\"}\n"
+select = ["tests/test_status_layout.py::test_the_defaults_are_flow_gap_2_and_compact"]
+
+[[mutant]]
+name = 'judged counts the read twice'
+file = 'ck3_save_migrator/plan.py'
+old = "                det.append((\"judged\", f\"{len(t)} step(s) in {sum(t.values()):.1f} s; slowest \"\n"
+new = "                det.append((\"judged\", f\"{len(t)} step(s) in {sum(t.values()) + (self.detect_seconds or 0):.1f} s; slowest \"\n"
+select = ["tests/test_status_layout.py::test_the_detectors_block_states_the_read_and_the_judging_apart"]
+
+[[mutant]]
+name = 'field names left-aligned'
+file = 'ck3_save_migrator/plan.py'
+old = "            name = (c.note(f\"{f:>{room}}\") + (\": \" if f else \"  \")) if fw else \" \" * room\n"
+new = "            name = (c.note(f\"{f:<{room}}\") + (\": \" if f else \"  \")) if fw else \" \" * room\n"
+select = ["tests/test_status_layout.py::test_the_colons_of_a_block_line_up", "tests/test_status_layout.py::test_status_without_a_save_prints_blocks"]
+
+[[mutant]]
+name = 'flow ignores the gap'
+file = 'ck3_save_migrator/plan.py'
+old = "    natural = [len(h) + gap + (fw(rows) + 2 if fw(rows) else 0) for h, rows in blocks]\n"
+new = "    natural = [len(h) + GAP + (fw(rows) + 2 if fw(rows) else 0) for h, rows in blocks]\n"
+select = ["tests/test_status_layout.py::test_under_flow_the_gap_follows_each_blocks_own_header"]
+
+[[mutant]]
+name = 'the width ignores the floor'
+file = 'ck3_save_migrator/plan.py'
+old = "    return min(WIDTH_MAX, max(WIDTH_MIN, w or WIDTH_MAX))\n"
+new = "    return min(WIDTH_MAX, w or WIDTH_MAX)\n"
+select = ["tests/test_status_layout.py::test_the_width_is_the_terminals_within_60_and_120"]

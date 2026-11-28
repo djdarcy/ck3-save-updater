@@ -1,0 +1,39 @@
+# From tests/one-offs/thinking/redgreen_carry_1_21.py (its mutant table, read as data).
+
+select = ["tests/test_carry_1_21.py"]
+
+[[mutant]]
+name = 'c1 great_building not read'
+file = 'ck3_save_migrator/carry_1_21.py'
+old = '(?:special_building|duchy_capital_building|great_building)'
+new = '(?:special_building|duchy_capital_building)'
+
+[[mutant]]
+name = 'c2 duchy given a type line'
+file = 'ck3_save_migrator/carry_1_21.py'
+old = '"duchy_capital_districts.txt": ("duchy_capital_district", False)'
+new = '"duchy_capital_districts.txt": ("duchy_capital_district", True)'
+
+[[mutant]]
+name = 'c3 a filled slot written again'
+file = 'ck3_save_migrator/carry_1_21.py'
+old = "            if re.search(rb\"\\b\" + slot.encode() + rb\"=\\d\", hb):\n"
+new = "            if False:\n"
+
+[[mutant]]
+name = "c4 the district's line not checked"
+file = 'ck3_save_migrator/carry_1_21.py'
+old = "            if v.ok is False:\n"
+new = "            if False:\n"
+
+[[mutant]]
+name = 'c5 unmapped not reported'
+file = 'ck3_save_migrator/carry_1_21.py'
+old = "                res.unmapped.append((pid, key, how))\n"
+new = "                pass\n"
+
+[[mutant]]
+name = 'c6 a bare slot taken as built'
+file = 'ck3_save_migrator/carry_1_21.py'
+old = "        if not built:\n            continue\n"
+new = "        built += [m.decode() for m in re.findall(rb'special_building_type=\"?([^\\s\"]+)', hb) if m.decode() not in built]\n        if not built:\n            continue\n"

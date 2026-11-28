@@ -1,0 +1,321 @@
+# From tests/one-offs/redgreen_translate.py (its mutant table, read as data).
+
+[[mutant]]
+name = 'generation kept'
+file = 'ck3_save_migrator/translate.py'
+old = 'return (i & GEN) | ((i & LOW) + self.base)'
+new = 'return (i & LOW) + self.base'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'base above max'
+file = 'ck3_save_migrator/translate.py'
+old = 'm.base = m.save_max_index + 1'
+new = 'm.base = m.save_max_index'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = '3 sections one space'
+file = 'ck3_save_migrator/idschema.py'
+old = '"character": ("living", "dead_unprunable", "characters/dead_prunable"),'
+new = '"character": ("living",),'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'overflow refused'
+file = 'ck3_save_migrator/translate.py'
+old = 'if top > LOW:'
+new = 'if False:'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'x_ titles never join'
+file = 'ck3_save_migrator/translate.py'
+old = 'if not k.startswith(b"x_")'
+new = 'if True'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'culture join'
+file = 'ck3_save_migrator/translate.py'
+old = 'join("culture", {rc[k]: sc[k] for k in rc.keys() & sc.keys()})'
+new = 'join("culture", {})'
+select = ["tests/test_translate.py"]
+
+[[stale]]
+name = 'character join'
+file = 'ck3_save_migrator/translate.py'
+old = 'join("character", {rl[h]: sl[h] for h in rl.keys() & sl.keys()}, pruned_ok=True)'
+new = 'join("character", {}, pruned_ok=True)'
+select = ["tests/test_translate.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'pruned join allowed'
+file = 'ck3_save_migrator/translate.py'
+old = 'for h in rl.keys() & sl.keys()}, pruned_ok=True)'
+new = 'for h in rl.keys() & sl.keys()}, pruned_ok=False)'
+select = ["tests/test_translate.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'founding house join'
+file = 'ck3_save_migrator/translate.py'
+old = 'houses[r_id] = s_id'
+new = 'pass'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'traits by name'
+file = 'ck3_save_migrator/translate.py'
+old = 'trait_map[i] = pos[n]'
+new = 'trait_map[i] = i'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'none passes'
+file = 'ck3_save_migrator/translate.py'
+old = "        if i == NONE:\n            return i\n"
+new = ''
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'typed reference'
+file = 'ck3_save_migrator/translate.py'
+old = 'sp = S.TYPE_SPACE.get(typ or "")'
+new = 'sp = S.PLAIN'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'unlisted reported'
+file = 'ck3_save_migrator/translate.py'
+old = 'self.rep.unlisted[(self.kind, path)] += 1'
+new = 'pass'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'numeric keys'
+file = 'ck3_save_migrator/translate.py'
+old = 'self.put(ksp, c.key_start, c.key_end, int(c.key), (c.start, c.end), path + "#key")'
+new = 'pass'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'repeat counted once'
+file = 'ck3_save_migrator/translate.py'
+old = '            if i not in seen:'
+new = '            if True:'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'coat counter +1'
+file = 'ck3_save_migrator/translate.py'
+old = 'return max(self.save_coa_next_id or 0, top + 1)'
+new = 'return max(self.save_coa_next_id or 0, top)'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'own key translated'
+file = 'ck3_save_migrator/translate.py'
+old = 'st.put(sp, entry.start, entry.start + len(entry.key), int(entry.key), drop=None)'
+new = 'pass'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'pruned refs counted'
+file = 'ck3_save_migrator/translate.py'
+old = 'self.rep.to_pruned[space] += 1'
+new = 'pass'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'unknown types counted'
+file = 'ck3_save_migrator/translate.py'
+old = 'self.rep.unknown_types[typ] += 1'
+new = 'pass'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'ambiguous key refused'
+file = 'ck3_save_migrator/translate.py'
+old = "        if k in out:\n            raise"
+new = "        if False:\n            raise"
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'identity spaces'
+file = 'ck3_save_migrator/translate.py'
+old = 'identity=sp in S.IDENTITY'
+new = 'identity=False'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'join targets unique'
+file = 'ck3_save_migrator/translate.py'
+old = 'if len(set(vals)) != len(vals):'
+new = 'if False:'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'key at depth 0 only'
+file = 'ck3_save_migrator/translate.py'
+old = 'body.count(b"}", 0, m.start()) == 1'
+new = 'body.count(b"}", 0, m.start()) >= 1'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'keep removes'
+file = 'ck3_save_migrator/translate.py'
+old = 'if drop is not None and self.keep is not None and value != NONE and not self.keep(space, value, path):'
+new = 'if False:'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'typed drop takes the item'
+file = 'ck3_save_migrator/translate.py'
+old = 'anon or holder or whole, path)'
+new = 'whole, path)'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'drops beat edits'
+file = 'ck3_save_migrator/translate.py'
+old = 'if not any(ms <= s < me for ms, me in merged)'
+new = 'if True'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'dropped counted'
+file = 'ck3_save_migrator/translate.py'
+old = 'self.rep.dropped[(self.kind, path)] += 1'
+new = 'pass'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'references: typed'
+file = 'ck3_save_migrator/translate.py'
+old = 'cls = S.TYPE_SPACE.get(typ or "")'
+new = 'cls = None'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'references: none skipped'
+file = 'ck3_save_migrator/translate.py'
+old = 'if not tok.isdigit() or int(tok) == NONE:'
+new = 'if not tok.isdigit():'
+select = ["tests/test_translate.py"]
+
+[[mutant]]
+name = 'ids: slot collision'
+file = 'ck3_save_migrator/lint.py'
+old = 'if s in slots and slots[s] != i:'
+new = 'if False:'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'ids: identical repeat ok'
+file = 'ck3_save_migrator/lint.py'
+old = 'same = prev[0] == sec and _entry_text(g, prev[1]) == _entry_text(g, m.start())'
+new = 'same = False'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'ids: duplicate seen'
+file = 'ck3_save_migrator/lint.py'
+old = 'seen[i] = (sec, m.start())'
+new = 'pass'
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'ids: wired into lint'
+file = 'ck3_save_migrator/lint.py'
+old = "    check_ids(g, rep, idx)\n"
+new = ''
+select = ["tests/test_lint.py"]
+
+[[mutant]]
+name = 'keep gets the path'
+file = 'ck3_save_migrator/translate.py'
+old = 'not self.keep(space, value, path)'
+new = "not self.keep(space, value, '')"
+select = ["tests/test_translate.py"]
+
+[[stale]]
+name = 'seam appended'
+file = 'ck3_save_migrator/transplant.py'
+old = 'children[tm.join[int(m.group(1))]].append(tm.translate(t))'
+new = 'pass'
+select = ["tests/test_transplant.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'seam list created'
+file = 'ck3_save_migrator/transplant.py'
+old = 'ep.add(gs.Edit(at, at, b"\tde_jure_vassals={ " + ids + b" }\n", "transplant", "seam"))'
+new = 'pass'
+select = ["tests/test_transplant.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'no campaign links'
+file = 'ck3_save_migrator/transplant.py'
+old = 'if space == "title" and (path == "de_facto_liege" or path.startswith("de_jure_vassals")):'
+new = 'if False:'
+select = ["tests/test_transplant.py"]
+
+[[mutant]]
+name = 'only output targets kept'
+file = 'ck3_save_migrator/transplant.py'
+old = 'return v in self.carry[space]'
+new = 'return True'
+select = ["tests/test_transplant.py"]
+
+[[mutant]]
+name = 'joined never planned'
+file = 'ck3_save_migrator/transplant.py'
+old = 'ids = set(ids) - set(self.tr.spaces[space].join)'
+new = 'ids = set(ids)'
+select = ["tests/test_transplant.py"]
+
+[[mutant]]
+name = 'insert at column 0'
+file = 'ck3_save_migrator/transplant.py'
+old = 'at = self.save.rfind(b"\n", 0, sec.close) + 1'
+new = 'at = sec.close'
+select = ["tests/test_transplant.py"]
+
+[[mutant]]
+name = 'coat counter written'
+file = 'ck3_save_migrator/transplant.py'
+old = 'ep.add(gs.Edit(c.value_start, c.value_end, str(new).encode(), "transplant", "coat next_id"))'
+new = 'pass'
+select = ["tests/test_transplant.py"]
+
+[[mutant]]
+name = 'objects carried'
+file = 'ck3_save_migrator/transplant.py'
+old = 'if v in self.entries(CARRIED[rsp]):'
+new = 'if False:'
+select = ["tests/test_transplant.py"]
+
+[[mutant]]
+name = 'R14 leaves x_ out'
+file = 'ck3_save_migrator/rules/transplant_1_20.py'
+old = ' and not k.startswith("x_")'
+new = ''
+select = ["tests/test_transplant.py"]
+
+[[stale]]
+name = 'R14 new provinces only'
+file = 'ck3_save_migrator/rules/transplant_1_20.py'
+old = 'provinces = set(t.entries("provinces")) - save_provinces'
+new = 'provinces = set(t.entries("provinces"))'
+select = ["tests/test_transplant.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'R17 brought along'
+file = 'ck3_save_migrator/rules/__init__.py'
+old = "        chosen.add(\"R17\")\n"
+new = "        pass\n"
+select = ["tests/test_rules.py"]

@@ -1,0 +1,34 @@
+# From tests/one-offs/thinking/redgreen_field_baseline.py (its mutant table, read as data).
+
+select = ["tests/test_field_baseline.py"]
+
+[[mutant]]
+name = 'M1 values leak (example ids written)'
+file = 'ck3_save_migrator/baselines.py'
+old = "        dbs[path] = {\"entries\": n,\n"
+new = "        dbs[path] = {\"entries\": n, \"first\": cov[\"first\"],\n"
+
+[[mutant]]
+name = 'M2 keys unsorted on dump'
+file = 'ck3_save_migrator/baselines.py'
+old = 'json.dumps(baseline, indent=1, sort_keys=True)'
+new = 'json.dumps(baseline, indent=1)'
+
+[[stale]]
+name = 'M3 version ignored on load'
+file = 'ck3_save_migrator/baselines.py'
+old = 'joinpath("baselines", version, "fields.json")'
+new = 'joinpath("baselines", "1.20.1.2", "fields.json")'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'M4 empty share dropped in as_coverage'
+file = 'ck3_save_migrator/baselines.py'
+old = '"empty": round(e * n)'
+new = '"empty": 0'
+
+[[mutant]]
+name = 'M5 wrong meta field'
+file = 'ck3_save_migrator/baselines.py'
+old = 'save_versions(g[:65536])["version"]'
+new = 'save_versions(g[:65536])["save_game_version"]'

@@ -1,0 +1,75 @@
+# From tests/one-offs/thinking/redgreen_doctrines.py (its mutant table, read as data).
+
+select = ["tests/test_edit_doctrines.py"]
+
+[[mutant]]
+name = "a a doctrine replaces its group's"
+file = 'ck3_save_migrator/builtin_edits.py'
+old = "            for c in current:\n                replaced[c] = k"
+new = "            for c in []:\n                replaced[c] = k"
+
+[[mutant]]
+name = 'b a choosable group left empty'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if rules.group_must_be_filled(grp):'
+new = 'if False:'
+
+[[mutant]]
+name = 'c special categories optional'
+file = 'ck3_save_migrator/faith_rules.py'
+old = 'OPTIONAL_CATEGORIES = {"special", "not_creatable"}'
+new = 'OPTIONAL_CATEGORIES = set()'
+
+[[mutant]]
+name = 'd doctrines every faith carries'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'for k in sorted(removed & locked):'
+new = 'for k in sorted(set()):'
+
+[[mutant]]
+name = 'e the tenet cap'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if len(final_tenets) != rules.tenets_cap:'
+new = 'if False:'
+
+[[mutant]]
+name = 'f one of a unique set'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if len(both) > 1:'
+new = 'if False:'
+
+[[mutant]]
+name = 'g a tenet closed to the religion'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if t and tag in t.closed_to:'
+new = 'if False:'
+
+[[mutant]]
+name = 'h a key the game does not define'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if k not in rules.doctrines and k not in rules.tenets:'
+new = 'if False:'
+
+[[mutant]]
+name = 'i the main rite kept in step'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'changes += _rewrite(g, rlines, replaced, removed, adds, b"\t\t\t\t")'
+new = 'changes += []'
+
+[[mutant]]
+name = 'j a tenet swap written in place'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = "        replaced[old] = new\n"
+new = "        pass\n"
+
+[[mutant]]
+name = 'k --dangerous forces'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = "if problems and not ctx.dangerous:\n        raise EditError(\"set-doctrines: \""
+new = "if problems:\n        raise EditError(\"set-doctrines: \""
+
+[[mutant]]
+name = "l refused without the game's files"
+file = 'ck3_save_migrator/builtin_edits.py'
+old = "if ctx.game_dir is None:\n        raise EditError(\"set-doctrines"
+new = "if False:\n        raise EditError(\"set-doctrines"

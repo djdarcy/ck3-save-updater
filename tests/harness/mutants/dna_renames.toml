@@ -1,0 +1,23 @@
+# From tests/one-offs/thinking/redgreen_dna_renames.py (its mutant table, read as data).
+
+select = ["tests/test_dna_renames.py"]
+
+[[mutant]]
+name = 'M1 build_plan ignores renames'
+file = 'ck3_save_migrator/dna.py'
+old = 'renamed_to = {new: old for old, new in (renames or {}).items()'
+new = 'renamed_to = {new: old for old, new in ({}).items()'
+
+[[stale]]
+name = 'M2 Setup never passes RENAMES'
+file = 'ck3_save_migrator/dna.py'
+old = 'ren = RENAMES if "renames" in self.face_changes else None'
+new = 'ren = None'
+found = 2          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'M3 the new-name guard removed'
+file = 'ck3_save_migrator/dna.py'
+old = 'if old in pos and new not in pos and old not in tnames}'
+new = 'if old in pos and old not in tnames}'
+found = 0          # times the anchor occurs today (-1: the file is gone)

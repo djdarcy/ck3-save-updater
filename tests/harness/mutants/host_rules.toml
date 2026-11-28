@@ -1,0 +1,40 @@
+# From tests/one-offs/thinking/redgreen_host_rules.py (its mutant table, read as data).
+
+select = ["tests/test_host_rules.py"]
+
+[[mutant]]
+name = 'h1 primary_building not a seed'
+file = 'ck3_save_migrator/host_rules.py'
+old = '_list(body, "buildings") + re.findall(r"\bprimary_building\s*=\s*" + _KEY, body)'
+new = '_list(body, "buildings")'
+
+[[mutant]]
+name = 'h2 no recursive read'
+file = 'ck3_save_migrator/host_rules.py'
+old = 'sorted((game / "districts").rglob("*.txt"))'
+new = 'sorted((game / "districts").glob("*.txt"))'
+
+[[mutant]]
+name = 'h3 keys cut at punctuation'
+file = 'ck3_save_migrator/host_rules.py'
+old = '_KEY = r"([^\s={}#\"]+)"'
+new = '_KEY = r"(\w+)"'
+
+[[mutant]]
+name = 'h4 gated taken as open'
+file = 'ck3_save_migrator/host_rules.py'
+old = "        open_ = [d for d in hosts if not d.gated]\n"
+new = "        open_ = list(hosts)\n"
+
+[[mutant]]
+name = 'h5 no next tiers'
+file = 'ck3_save_migrator/host_rules.py'
+old = "                    if x in nxt:\n"
+new = "                    if False:\n"
+
+[[stale]]
+name = 'h6 every district a regular one'
+file = 'ck3_save_migrator/host_rules.py'
+old = 'else "regular" if f.name.startswith("regular") else "special")'
+new = 'else "regular")'
+found = 0          # times the anchor occurs today (-1: the file is gone)

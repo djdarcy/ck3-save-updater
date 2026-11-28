@@ -1,0 +1,47 @@
+# From tests/one-offs/thinking/redgreen_lint_fields.py (its mutant table, read as data).
+
+select = ["tests/test_lint_fields.py"]
+
+[[mutant]]
+name = "R1 no tolerance for the game's own share"
+file = 'ck3_save_migrator/lint.py'
+old = '    return lack > expected + 3 * expected ** 0.5'
+new = '    return True'
+
+[[stale]]
+name = 'R2 allow-list ignored'
+file = 'ck3_save_migrator/lint.py'
+old = '            if key in FIELDS_ABSENT_ON_PURPOSE or key in FIELDS_FILLED_ON_LOAD:'
+new = '            if False:'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'R3 reference ignored'
+file = 'ck3_save_migrator/lint.py'
+old = "    if reference is not None:\n        return \"the reference save\", reference, None"
+new = "    if False:\n        return \"the reference save\", reference, None"
+
+[[stale]]
+name = 'R4 meaning not appended'
+file = 'ck3_save_migrator/lint.py'
+old = 'gaps.append(what + (f" -- {FIELD_MEANING[key]}" if key in FIELD_MEANING else ""))'
+new = 'gaps.append(what)'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'R5 no skipped note'
+file = 'ck3_save_migrator/lint.py'
+old = 'rep.skipped.append(f"carried fields: {name} ships'
+new = '(lambda s: None)(f"carried fields: {name} ships'
+
+[[mutant]]
+name = 'R6 nothing-to-compare emptied'
+file = 'ck3_save_migrator/lint.py'
+old = '    nothing = [p for p in K.database_paths(g, gi) if p not in witnessed]'
+new = '    nothing = []'
+
+[[mutant]]
+name = 'R7 fields flag ignored'
+file = 'ck3_save_migrator/lint.py'
+old = "    if fields:\n        check_reference_fields(g, rep, reference)"
+new = "    if True:\n        check_reference_fields(g, rep, reference)"

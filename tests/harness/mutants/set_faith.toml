@@ -1,0 +1,40 @@
+# From tests/one-offs/thinking/redgreen_set_faith.py (its mutant table, read as data).
+
+select = ["tests/test_edit_set_faith.py"]
+
+[[mutant]]
+name = 'a the dead refused without --dangerous'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = "if not ctx.dangerous:\n            raise EditError(f\"set-faith: {cid}"
+new = "if False:\n            raise EditError(f\"set-faith: {cid}"
+
+[[stale]]
+name = 'b a faith means its main rite'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'faith = FL.find_faith(g, target, faiths)'
+new = 'faith = FL.find_faith(g, "no such faith", faiths)'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'c succession noted only on a faith change'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if old is None or old.faith != rite.faith:'
+new = 'if True:'
+
+[[mutant]]
+name = 'd already-follows writes nothing'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if m.group(1).decode() == rite.id:'
+new = 'if False:'
+
+[[mutant]]
+name = 'e a dead id reaches the edit'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if not (who.isdigit() and int(who) in ix.dead):'
+new = 'if True:'
+
+[[mutant]]
+name = 'f a custom rite named by its faith'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = "return f\"{(f.name or f.tag) if f else 'faith ' + str(r.faith)}'s own rite ({r.id})\""
+new = 'return f"? ({r.id})"'

@@ -1,0 +1,220 @@
+# From tests/one-offs/thinking/redgreen_top_index_shift.py (its mutant table, read as data).
+
+select = ["tests/test_top_index_shift.py", "tests/test_step_findings.py", "tests/test_patches_failures.py", "tests/test_deadtitles.py", "tests/test_dna.py", "tests/test_update.py", "tests/test_requirements.py"]
+
+[[mutant]]
+name = 'S1 nothing carried'
+file = 'ck3_save_migrator/gamestate.py'
+old = "    if new is old:                                           # an empty pass can return the same object\n        return"
+new = "    if True:\n        return"
+
+[[mutant]]
+name = 'S2 no shift (old offsets kept)'
+file = 'ck3_save_migrator/gamestate.py'
+old = '        return p + delta[bisect.bisect_right(ends, p)]      # every edit that ends at or before p'
+new = '        return p'
+
+[[mutant]]
+name = 'S3 an insert at a close does not move it'
+file = 'ck3_save_migrator/gamestate.py'
+old = '        return p + delta[bisect.bisect_right(ends, p)]      # every edit that ends at or before p'
+new = '        return p + delta[bisect.bisect_left(ends, p)]'
+
+[[mutant]]
+name = 'S4 every text counts as well nested'
+file = 'ck3_save_migrator/gamestate.py'
+old = "        if not (_well_nested(old[e.start:e.end]) and _well_nested(e.replacement)):\n            return None"
+new = "        if False:\n            return None"
+
+[[mutant]]
+name = 'S5 braces inside strings counted'
+file = 'ck3_save_migrator/gamestate.py'
+old = "    for m in _BRACE_OR_STRING.finditer(text):\n        tok = m.group()"
+new = "    for m in re.finditer(rb'[{}]', text):\n        tok = m.group()"
+
+[[mutant]]
+name = 'S6 edits outside a section accepted'
+file = 'ck3_save_migrator/gamestate.py'
+old = "        if i < 0 or not (blocks[i].open < e.start and e.end <= blocks[i].close):\n            return None"
+new = "        if i < 0:\n            return None"
+
+[[mutant]]
+name = 'S7 the check mode never raises'
+file = 'ck3_save_migrator/gamestate.py'
+old = "        if walked != shifted:\n            raise GamestateError"
+new = "        if False:\n            raise GamestateError"
+
+[[mutant]]
+name = 'L1 SectionIndex walks again'
+file = 'ck3_save_migrator/lint.py'
+old = "        if idx is not None:\n            self.top = {k.decode(): bs[0] for k, bs in idx.items()}"
+new = "        if False:\n            self.top = {k.decode(): bs[0] for k, bs in idx.items()}"
+
+[[mutant]]
+name = 'L2 the last block of a repeated key'
+file = 'ck3_save_migrator/lint.py'
+old = 'self.top = {k.decode(): bs[0] for k, bs in idx.items()}'
+new = 'self.top = {k.decode(): bs[-1] for k, bs in idx.items()}'
+
+[[mutant]]
+name = 'L3 no walk when the shared index is None'
+file = 'ck3_save_migrator/lint.py'
+old = "            self.top = {k.decode(): bs[0] for k, bs in idx.items()}\n            return"
+new = "            self.top = {k.decode(): bs[0] for k, bs in idx.items()}\n            return\n        return"
+
+[[mutant]]
+name = "F1 the rule never takes its check's plan"
+file = 'ck3_save_migrator/patches/pack.py'
+old = '        if hit is not None and hit[0] is save.gamestate and hit[1] == values:'
+new = '        if False and hit is not None and hit[0] is save.gamestate and hit[1] == values:'
+
+[[mutant]]
+name = 'F2 a plan for other bytes is taken'
+file = 'ck3_save_migrator/patches/pack.py'
+old = '        if hit is not None and hit[0] is save.gamestate and hit[1] == values:'
+new = '        if hit is not None and hit[1] == values:'
+
+[[mutant]]
+name = 'F3 a plan with other values is taken'
+file = 'ck3_save_migrator/patches/pack.py'
+old = '        if hit is not None and hit[0] is save.gamestate and hit[1] == values:'
+new = '        if hit is not None and hit[0] is save.gamestate:'
+
+[[mutant]]
+name = 'U1a no stop after a failed patch'
+file = 'ck3_save_migrator/cli.py'
+old = "            res[-1].extra[\"not_run\"] = total - i\n            break"
+new = '            res[-1].extra["not_run"] = total - i'
+
+[[mutant]]
+name = 'U1b no count of the patches not run'
+file = 'ck3_save_migrator/cli.py'
+old = "            res[-1].extra[\"not_run\"] = total - i\n            break"
+new = '            break'
+
+[[mutant]]
+name = 'U1c the second faith shape still runs'
+file = 'ck3_save_migrator/cli.py'
+old = '                break                                   # the other shape would be written by neither: stop now'
+new = '                pass'
+
+[[mutant]]
+name = "U2a R25's check drops the old game folder"
+file = 'ck3_save_migrator/detect.py'
+old = 'r25_detect(g, env.game_dir, env.mod_dirs, env.old_game_dir)'
+new = 'r25_detect(g, env.game_dir, env.mod_dirs)'
+
+[[mutant]]
+name = "U2b a declarative check ignores the rule's context"
+file = 'ck3_save_migrator/detect.py'
+old = 'verdict(g, p, env.rule_ctx or RuleContext(game_dir=env.game_dir))'
+new = 'verdict(g, p, RuleContext(game_dir=env.game_dir))'
+
+[[mutant]]
+name = "U2c R19's check ignores the transplanted characters"
+file = 'ck3_save_migrator/detect.py'
+old = 'res = plan_save(g, env.dna, state.get("transplanted_characters"))'
+new = 'res = plan_save(g, env.dna)'
+
+[[mutant]]
+name = "U4a R15 back on R6's report check"
+file = 'ck3_save_migrator/detect.py'
+old = '"R6": _dead_titles, "R15": _r15,'
+new = '"R6": _dead_titles, "R15": _dead_titles,'
+
+[[mutant]]
+name = "U4b R15's check counts removed titles only"
+file = 'ck3_save_migrator/detect.py'
+old = "    kinds = Counter(m.kind for m in maps)\n"
+new = "    maps = [m for m in maps if m.kind == \"dead\"]\n    kinds = Counter(m.kind for m in maps)\n"
+
+[[mutant]]
+name = 'U4c no old-map guard'
+file = 'ck3_save_migrator/detect.py'
+old = "    if old_lt is None:\n        return Detection(\"unknown\", why=why)\n"
+new = ''
+
+[[mutant]]
+name = 'U4d R19 splices outside the edit pass'
+file = 'ck3_save_migrator/rules/faces.py'
+old = '        p.apply_to(save)'
+new = '        save.set_gamestate(p.apply(save.gamestate))'
+
+[[mutant]]
+name = 'U5a the checks always run'
+file = 'ck3_save_migrator/cli.py'
+old = 'display_checks=not args.checks_skipped)'
+new = 'display_checks=True)'
+
+[[mutant]]
+name = 'U5b no explanation after the counts'
+file = 'ck3_save_migrator/cli.py'
+old = '        what = f"  -- {r.description}" if explain and r.description else ""'
+new = '        what = ""'
+
+[[mutant]]
+name = 'U5c a dry run skips its checks too'
+file = 'ck3_save_migrator/cli.py'
+old = '    args.checks_skipped = not (asking or args.dry_run)'
+new = '    args.checks_skipped = not asking'
+
+[[mutant]]
+name = 'U5d the plan ignores the switch'
+file = 'ck3_save_migrator/plan.py'
+old = '        for s in judge if display_checks else []:'
+new = '        for s in judge:'
+
+[[mutant]]
+name = 'T1 the table is never used'
+file = 'ck3_save_migrator/deadtitles.py'
+old = '    t = next((t for t in load_tables(KNOWN_TITLES) if line and line in t["game_lines"]), None)'
+new = '    t = None'
+
+[[mutant]]
+name = 'T2 any version line takes the table'
+file = 'ck3_save_migrator/deadtitles.py'
+old = 'if line and line in t["game_lines"]), None)'
+new = 'if True), None)'
+
+[[mutant]]
+name = 'T3 the table wins over a given folder'
+file = 'ck3_save_migrator/deadtitles.py'
+old = "    if old_game_dir:\n        folder = Path(old_game_dir)"
+new = "    if False:\n        folder = Path(old_game_dir)"
+
+[[mutant]]
+name = "T4 the plan ignores the save's version"
+file = 'ck3_save_migrator/plan.py'
+old = '            folder, source = old_map(old_game_dir, sv["version"])'
+new = '            folder, source = old_map(old_game_dir, None)'
+
+[[stale]]
+name = 'T5 the plan does not name the source'
+file = 'ck3_save_migrator/plan.py'
+old = "                notes.append(f\"{r.id}'s old map: {source}\")"
+new = '                pass'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = "T6 the check ignores the save's version"
+file = 'ck3_save_migrator/detect.py'
+old = '    old_lt, why = D.old_map(env.old_game_dir, env.save_version)'
+new = '    old_lt, why = D.old_map(env.old_game_dir, None)'
+
+[[mutant]]
+name = 'T7 the plan gives the check no version'
+file = 'ck3_save_migrator/plan.py'
+old = 'save_version=sv["version"])'
+new = 'save_version=None)'
+
+[[mutant]]
+name = "T8 the rule ignores the save's version"
+file = 'ck3_save_migrator/rules/transplant_1_20.py'
+old = "D.old_map(ctx.old_game_dir, '.'.join(map(str, have)) if have else None)"
+new = 'D.old_map(ctx.old_game_dir, None)'
+
+[[mutant]]
+name = 'T9 the script drops the provinces'
+file = 'ck3_save_migrator/../scripts/title_table.py'
+old = '            out.append(f"{pad}\tprovince = {province[key]}\n")'
+new = '            pass'

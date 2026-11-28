@@ -1,0 +1,803 @@
+# From tests/one-offs/thinking/redgreen_edit_format2.py (its mutant table, read as data).
+
+select = ["tests/test_patch_format2.py", "tests/test_patches_format.py", "tests/test_edit_cli.py", "tests/test_edit_ledger.py", "tests/test_edit_revert.py", "tests/test_edit_inplace.py", "tests/test_dangerous.py", "tests/test_edit_ironman.py", "tests/test_characters.py", "tests/test_edit_set_sex.py", "tests/test_edit_list.py", "tests/test_edit_player_packs.py", "tests/test_edit_reshape.py", "tests/test_edit_events.py", "tests/test_edit_artifacts.py", "tests/test_edit_acknowledge.py"]
+
+[[mutant]]
+name = 'E1 update runs edits too'
+file = 'ck3_save_migrator/patches/model.py'
+old = 'return [p for p in (self.patches[i] for i in self.order) if p.role == "fix"]'
+new = 'return [self.patches[i] for i in self.order]'
+
+[[mutant]]
+name = 'E2 format 2 not read'
+file = 'ck3_save_migrator/patches/model.py'
+old = 'FORMATS = (1, 2) '
+new = 'FORMATS = (1,)   '
+
+[[mutant]]
+name = "E3 no 'update the tool' hint"
+file = 'ck3_save_migrator/patches/model.py'
+old = '+ ("; update the tool" if f > max(FORMATS) else "")'
+new = '+ ""'
+
+[[mutant]]
+name = 'E4 kind/params allowed in format 1'
+file = 'ck3_save_migrator/patches/model.py'
+old = '        if f in d and fmt < 2:'
+new = '        if f in d and fmt < 1:'
+
+[[mutant]]
+name = 'E5 the role is never read'
+file = 'ck3_save_migrator/patches/model.py'
+old = 'source=where, folder=folder, from_disk=from_disk, role=role, params=params, help=help_text)'
+new = 'source=where, folder=folder, from_disk=from_disk, params=params, help=help_text)'
+
+[[mutant]]
+name = 'E6 params allowed on a fix'
+file = 'ck3_save_migrator/patches/model.py'
+old = '    if params and role == "fix":'
+new = '    if params and role == "nothing":'
+
+[[mutant]]
+name = 'E7 any param type'
+file = 'ck3_save_migrator/patches/model.py'
+old = '        if t not in PARAM_TYPES:'
+new = '        if t is None:'
+
+[[mutant]]
+name = 'E8 params are not template values'
+file = 'ck3_save_migrator/patches/model.py'
+old = '    context_fields = set(context_fields) | {name for name, _, _ in params}'
+new = '    context_fields = set(context_fields)'
+
+[[mutant]]
+name = 'E9 any kind value'
+file = 'ck3_save_migrator/patches/model.py'
+old = '    if role not in ("fix", "edit", "view"):'
+new = '    if role is None:'
+
+[[mutant]]
+name = 'D1 output not named <stem>__<edit>'
+file = 'ck3_save_migrator/edit.py'
+old = 'return save_path.with_name(f"{save_path.stem}__{edit_name}.ck3")'
+new = 'return save_path.with_name(f"{save_path.stem}_{edit_name}.ck3")'
+
+[[mutant]]
+name = 'D2 a dry run writes'
+file = 'ck3_save_migrator/cli.py'
+old = "        say(MINIMAL, \"dry run: nothing written\", \"io\")\n        return 0"
+new = '        say(MINIMAL, "dry run: nothing written", "io")'
+
+[[mutant]]
+name = 'D3 never asks'
+file = 'ck3_save_migrator/cli.py'
+old = "    if not args.yes and interactive():\n        sys.stderr.write(f\"Write"
+new = "    if False:\n        sys.stderr.write(f\"Write"
+
+[[mutant]]
+name = 'D4 --yes ignored'
+file = 'ck3_save_migrator/cli.py'
+old = "    if not args.yes and interactive():\n        sys.stderr.write(f\"Write"
+new = "    if interactive():\n        sys.stderr.write(f\"Write"
+
+[[mutant]]
+name = 'D5 named values not read'
+file = 'ck3_save_migrator/edit.py'
+old = '        if t.startswith("--") and t[2:].replace("-", "_") in names:'
+new = '        if False and t.startswith("--"):'
+
+[[mutant]]
+name = 'D6 flags after the values not taken out'
+file = 'ck3_save_migrator/cli.py'
+old = "        if t == \"--dry-run\":\n            args.dry_run = True"
+new = "        if t == \"--never-a-flag\":\n            args.dry_run = True"
+
+[[mutant]]
+name = 'D7 a binary save not explained'
+file = 'ck3_save_migrator/edit.py'
+old = "    if reader is None:\n        raise EditError"
+new = "    if False:\n        raise EditError"
+
+[[mutant]]
+name = 'D8 --force ignored'
+file = 'ck3_save_migrator/edit.py'
+old = '    res = write_save(p.save, p.out, force=force)'
+new = '    res = write_save(p.save, p.out, force=False)'
+
+[[mutant]]
+name = 'D9 missing values not refused'
+file = 'ck3_save_migrator/edit.py'
+old = "    if missing:\n        usage"
+new = "    if False:\n        usage"
+
+[[mutant]]
+name = 'L1 no ledger written'
+file = 'ck3_save_migrator/edit.py'
+old = "\n    atomic_write(ledger_path(p.out), json.dumps(ledger, indent=1) + \"\\n\")"
+new = "\n    pass"
+
+[[mutant]]
+name = 'L2 output offsets not shifted'
+file = 'ck3_save_migrator/edit.py'
+old = '        shift += len(c.after) - len(c.before)'
+new = '        shift += 0'
+
+[[mutant]]
+name = "L3 the input's ledger not carried"
+file = 'ck3_save_migrator/edit.py'
+old = 'apply_changes(ctx.gamestate, changes), list(led["entries"]) if led else [],'
+new = 'apply_changes(ctx.gamestate, changes), [],'
+
+[[mutant]]
+name = 'L4 a newer ledger format read'
+file = 'ck3_save_migrator/edit.py'
+old = '    if data.get("format") != LEDGER_FORMAT:'
+new = '    if False:'
+
+[[mutant]]
+name = 'L5 the output hash not recorded'
+file = 'ck3_save_migrator/edit.py'
+old = '    p.entries[-1]["sha256"] = res.sha256'
+new = '    p.entries[-1]["sha256"] = p.ctx.input_sha256'
+
+[[mutant]]
+name = 'R1 a changed save reverted anyway'
+file = 'ck3_save_migrator/edit.py'
+old = '    if entries[-1].get("sha256") != ctx.input_sha256:'
+new = '    if False:'
+
+[[mutant]]
+name = 'R2 undo at the input offsets'
+file = 'ck3_save_migrator/edit.py'
+old = '        undo = [Change(c["offset_out"], base64.b64decode(c["after"])'
+new = '        undo = [Change(c["offset"], base64.b64decode(c["after"])'
+
+[[mutant]]
+name = 'R3 revert all undoes only the last'
+file = 'ck3_save_migrator/edit.py'
+old = "    elif arg == \"all\":\n        keep = 0"
+new = "    elif arg == \"all\":\n        keep = len(entries) - 1"
+
+[[mutant]]
+name = 'R4 the revert not recorded'
+file = 'ck3_save_migrator/edit.py'
+old = 'out or output_path(save_path, "revert"), g, list(entries), new)'
+new = 'out or output_path(save_path, "revert"), g, list(entries), new[:0])'
+
+[[mutant]]
+name = 'R5 no ledger not explained'
+file = 'ck3_save_migrator/edit.py'
+old = "    if not entries:\n        raise EditError(f\"{save_path.name} has no ledger"
+new = "    if False:\n        raise EditError(f\"{save_path.name} has no ledger"
+
+[[mutant]]
+name = 'R6 any entry number taken'
+file = 'ck3_save_migrator/edit.py'
+old = '    elif arg.isdigit() and int(arg) < len(entries):'
+new = '    elif arg.isdigit():'
+
+[[mutant]]
+name = 'B1 backups off by default'
+file = 'ck3_save_migrator/config.py'
+old = '    return bool(read_config(path).get("backup", True))'
+new = '    return bool(read_config(path).get("backup", False))'
+
+[[mutant]]
+name = 'B2 --no-bak ignored'
+file = 'ck3_save_migrator/cli.py'
+old = "    if getattr(args, \"no_bak\", False):\n        return False"
+new = "    if False:\n        return False"
+
+[[mutant]]
+name = 'B3 --bak ignored'
+file = 'ck3_save_migrator/cli.py'
+old = "    if getattr(args, \"bak\", False):\n        return True"
+new = "    if False:\n        return True"
+
+[[mutant]]
+name = 'B4 a backup kept even when off'
+file = 'ck3_save_migrator/cli.py'
+old = "    if not backup:\n        os.replace(tmp, save)"
+new = "    if False:\n        os.replace(tmp, save)"
+
+[[mutant]]
+name = 'B5 the ledger not moved to the save'
+file = 'ck3_save_migrator/cli.py'
+old = '        atomic_write(E.ledger_path(save_path), json.dumps(led, indent=1) + "\n")'
+new = '        pass'
+
+[[mutant]]
+name = 'B6 an existing backup overwritten'
+file = 'ck3_save_migrator/cli.py'
+old = '    if args.in_place and backup and bak.exists() and not args.force:'
+new = '    if False:'
+
+[[mutant]]
+name = 'B7 a bad backup value read as true'
+file = 'ck3_save_migrator/config.py'
+old = '    if not isinstance(data.get("backup", True), bool):'
+new = '    if False:'
+
+[[mutant]]
+name = 'B8 rewriting the config drops backup'
+file = 'ck3_save_migrator/config.py'
+old = '    if "backup" in data:             # kept as written'
+new = '    if False:                        # kept as written'
+
+[[mutant]]
+name = 'G1 the span never overridden'
+file = 'ck3_save_migrator/plan.py'
+old = '    if dangerous and not ok and skip_why == NOT_SELECTED:'
+new = '    if False:'
+
+[[mutant]]
+name = 'G2 the plan does not say so'
+file = 'ck3_save_migrator/plan.py'
+old = '        notes.append(f"--dangerous: {pack} runs outside its version span ({why}); lint checks the output")'
+new = '        pass'
+
+[[mutant]]
+name = 'G3 the record not marked'
+file = 'ck3_save_migrator/plan.py'
+old = '        inputs["dangerous"] = True'
+new = '        pass'
+
+[[mutant]]
+name = 'G4 the ledger not marked'
+file = 'ck3_save_migrator/edit.py'
+old = '        entry["dangerous"] = True'
+new = '        pass'
+
+[[mutant]]
+name = "G5 edit's flag not carried to the plan"
+file = 'ck3_save_migrator/cli.py'
+old = 'E.plan_edit(save_path, args.edit, values, out=out, dangerous=args.dangerous)'
+new = 'E.plan_edit(save_path, args.edit, values, out=out, dangerous=False)'
+
+[[mutant]]
+name = 'I1 meta_data not flipped'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = "    if m:\n        changes.append(Change(m.start(1), b\"yes\", b\"no\"))"
+new = "    if False:\n        changes.append(Change(m.start(1), b\"yes\", b\"no\"))"
+
+[[mutant]]
+name = 'I2 ironman_manager not flipped'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '        if m2:'
+new = '        if False:'
+
+[[mutant]]
+name = 'I3 the manager search runs past its block'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'close.start() if close else len(gamestate)'
+new = 'len(gamestate)'
+
+[[mutant]]
+name = 'I4 CRLF lines not matched'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'rb"(?m)^\tironman=(yes)\r?$"'
+new = 'rb"(?m)^\tironman=(yes)$"'
+
+[[mutant]]
+name = 'I5 the reader table ignored'
+file = 'ck3_save_migrator/edit.py'
+old = '    reader = READERS.get(header.kind)'
+new = '    reader = {KIND_UNIFIED_TEXT: read_save}.get(header.kind)'
+
+[[mutant]]
+name = "C1 the dead's child lists not read"
+file = 'ck3_save_migrator/characters.py'
+old = '        for space in (self.living, self.dead):'
+new = '        for space in (self.living,):'
+
+[[mutant]]
+name = 'C2 a mother taken for a father'
+file = 'ck3_save_migrator/characters.py'
+old = '                slot = 1 if _FEMALE.search(body) else 0'
+new = '                slot = 0'
+
+[[stale]]
+name = 'C3 particles not ignored'
+file = 'ck3_save_migrator/characters.py'
+old = '        rest = [p for p in pieces[1:] if p.lower() not in PARTICLES]'
+new = '        rest = list(pieces[1:])'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'C4 several matches taken'
+file = 'ck3_save_migrator/characters.py'
+old = '    if len(found) == 1:'
+new = '    if found:'
+
+[[mutant]]
+name = 'C5 a past holder counted'
+file = 'ck3_save_migrator/characters.py'
+old = '_HOLDER = re.compile(rb"(?m)^\tholder=(\d+)")'
+new = '_HOLDER = re.compile(rb"holder=(\d+)")'
+
+[[mutant]]
+name = 'C6 an id finds the dead'
+file = 'ck3_save_migrator/characters.py'
+old = '        e = self.living.get(cid)'
+new = '        e = self.living.get(cid) or self.dead.get(cid)'
+
+[[stale]]
+name = 'C7 a house or title prefix not stripped'
+file = 'ck3_save_migrator/characters.py'
+old = '            names.add(key.split("_", 1)[-1].lower())'
+new = '            pass'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'C8 age ignores the birthday'
+file = 'ck3_save_migrator/characters.py'
+old = ' - ((d[1], d[2]) < (b[1], b[2]))'
+new = ''
+
+[[mutant]]
+name = 'C9 the editor does not resolve characters'
+file = 'ck3_save_migrator/edit.py'
+old = '                out[name] = resolve_character(ctx.gamestate, params[name], ctx.characters).id'
+new = '                out[name] = params[name]'
+
+[[mutant]]
+name = 'C10 a number not converted'
+file = 'ck3_save_migrator/edit.py'
+old = '                out[name] = int(params[name])'
+new = '                out[name] = params[name]'
+
+[[mutant]]
+name = 'S1 to male removes nothing'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '        return [Change(c.open + m.start(), m.group(0), b"")], what'
+new = '        return [], what'
+
+[[mutant]]
+name = 'S2 to female not placed after birth'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    at = c.open + (m.end() if m else body.index(b"\n") + 1)'
+new = '    at = c.open + body.index(b"\n") + 1'
+
+[[mutant]]
+name = 'S3 a CRLF save gets an LF line'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    newline = b"\r\n" if gamestate[at - 2:at] == b"\r\n" else b"\n"'
+new = '    newline = b"\n"'
+
+[[mutant]]
+name = 'S4 already that sex not refused'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if c.female == female:'
+new = '    if False:'
+
+[[mutant]]
+name = 'S5 any word taken for a sex'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if sex not in SEXES:'
+new = '    if False:'
+
+[[mutant]]
+name = "H1 an edit's help not read"
+file = 'ck3_save_migrator/patches/model.py'
+old = 'role=role, params=params, help=help_text)'
+new = 'role=role, params=params, help="")'
+
+[[mutant]]
+name = 'H2 help allowed on a fix'
+file = 'ck3_save_migrator/patches/model.py'
+old = '    if help_text and role == "fix":'
+new = '    if False:'
+
+[[mutant]]
+name = 'H3 since optional for a fix too'
+file = 'ck3_save_migrator/patches/model.py'
+old = '**({} if role == "fix" else {"default": ""})'
+new = 'default=""'
+
+[[mutant]]
+name = 'H4 the edits pack not loaded'
+file = 'ck3_save_migrator/edit.py'
+old = '        for e in edits_from_pack(pack):'
+new = '        for e in ():'
+
+[[mutant]]
+name = 'T1 an edit not found by its id'
+file = 'ck3_save_migrator/edit.py'
+old = '    return want in (e.name.lower(), e.id.lower() or None)'
+new = '    return want == e.name.lower()'
+
+[[mutant]]
+name = 'T2 revert not looked up'
+file = 'ck3_save_migrator/edit.py'
+old = "    if want == \"revert\":\n        return REVERT"
+new = "    if False:\n        return REVERT"
+
+[[mutant]]
+name = 'T3 the ledger does not name the pack'
+file = 'ck3_save_migrator/edit.py'
+old = '"pack": p.edit.pack,'
+new = '"pack": "builtin",'
+
+[[mutant]]
+name = 'T4 --list after the values ignored'
+file = 'ck3_save_migrator/cli.py'
+old = "        elif t == \"--list\":\n            args.list = True"
+new = "        elif t == \"--list\":\n            args.list = False"
+
+[[mutant]]
+name = 'T5 the listing names no pack'
+file = 'ck3_save_migrator/edit.py'
+old = '    rows = [(e.id or "-", e.name, e.pack, "ready", e.title)'
+new = '    rows = [(e.id or "-", e.name, "builtin", "ready", e.title)'
+
+[[mutant]]
+name = 'T6 help leaves the values out'
+file = 'ck3_save_migrator/edit.py'
+old = '    for n, kind, text in e.params:'
+new = '    for n, kind, text in ():'
+
+[[mutant]]
+name = 'T7 help does not know edits'
+file = 'ck3_save_migrator/cli.py'
+old = '    if an_edit is not None:'
+new = '    if False:'
+
+[[mutant]]
+name = 'P1 an untrusted pack not refused as such'
+file = 'ck3_save_migrator/edit.py'
+old = '    if e.state in ("not trusted", "changed since trusted"):'
+new = '    if False:'
+
+[[mutant]]
+name = 'P2 any state runs'
+file = 'ck3_save_migrator/edit.py'
+old = '    if e.state != "ready":'
+new = '    if False:'
+
+[[mutant]]
+name = 'P3 turned off ignored'
+file = 'ck3_save_migrator/edit.py'
+old = '        if p.id in off:'
+new = '        if False:'
+
+[[mutant]]
+name = "P4 the pack's save span never checked"
+file = 'ck3_save_migrator/edit.py'
+old = "    if out:\n        if not dangerous:"
+new = "    if False:\n        if not dangerous:"
+
+[[mutant]]
+name = 'P5 --dangerous does not override the span'
+file = 'ck3_save_migrator/edit.py'
+old = '        if not dangerous:'
+new = '        if True:'
+
+[[mutant]]
+name = 'P6 what --dangerous overrode not recorded'
+file = 'ck3_save_migrator/edit.py'
+old = '            entry["dangerous_note"] = p.note'
+new = '            pass'
+
+[[mutant]]
+name = "P7 a path's template not filled"
+file = 'ck3_save_migrator/patches/engine.py'
+old = '    for p in spec.paths:                # a path may name a value too'
+new = '    for p in ():                        # a path may name a value too'
+
+[[mutant]]
+name = "P8 a pack's trust state not read"
+file = 'ck3_save_migrator/edit.py'
+old = 'state="ready" if up.state == "runs" else up.state, pack_vars=up.vars,'
+new = 'state="ready", pack_vars=up.vars,'
+
+[[mutant]]
+name = 'P9 a built-in name can be taken'
+file = 'ck3_save_migrator/edit.py'
+old = '        if p.name.lower() in taken or p.id.lower() in taken:'
+new = '        if False:'
+
+[[mutant]]
+name = "P10 a path's template not checked at load"
+file = 'ck3_save_migrator/patches/model.py'
+old = '*where_values, *e.paths):'
+new = '*where_values):'
+
+[[mutant]]
+name = 'P11 disable does not find an edit'
+file = 'ck3_save_migrator/cli.py'
+old = '            p = next((p for p in up.pack.patches.values() if t in (p.id.lower(), p.name.lower())), None)'
+new = '            p = next((p for p in up.pack.ordered() if t in (p.id.lower(), p.name.lower())), None)'
+
+[[mutant]]
+name = "P12 the listing ignores the save's version"
+file = 'ck3_save_migrator/edit.py'
+old = '        out = outside(e, version, seed) if e.state == "ready" else None'
+new = '        out = None'
+
+[[mutant]]
+name = 'N1 in place over a save that changed'
+file = 'ck3_save_migrator/cli.py'
+old = '    if args.in_place and sha256(save_path.read_bytes()) != p.ctx.input_sha256:'
+new = '    if False:'
+
+[[mutant]]
+name = "N2 a pack's campaign ignored"
+file = 'ck3_save_migrator/edit.py'
+old = 'if k == "campaign" or (k == "save" and version)}'
+new = 'if (k == "save" and version)}'
+
+[[mutant]]
+name = 'N3 a failed swap goes on to move the ledgers'
+file = 'ck3_save_migrator/cli.py'
+old = '        if swap:                       # undone'
+new = '        if False:                      # undone'
+
+[[mutant]]
+name = 'N4 a view planned as an edit'
+file = 'ck3_save_migrator/cli.py'
+old = '    if found is not None and found.role == "view":'
+new = '    if False:'
+
+[[mutant]]
+name = 'N5 a view need not be code'
+file = 'ck3_save_migrator/patches/model.py'
+old = '    if role == "view" and "script" not in d:'
+new = '    if False:'
+
+[[mutant]]
+name = 'N6 a span held against an unknown version'
+file = 'ck3_save_migrator/edit.py'
+old = 'if k == "campaign" or (k == "save" and version)}'
+new = 'if k in ("campaign", "save")}'
+
+[[mutant]]
+name = 'N7 an unknown name lists built-ins only'
+file = 'ck3_save_migrator/edit.py'
+old = '        known = ", ".join(r[1] for r in listing() if r[1] != "revert") or "none yet"'
+new = '        known = ", ".join(sorted(BUILTIN)) or "none yet"'
+
+[[mutant]]
+name = 'N8 the context has no seed'
+file = 'ck3_save_migrator/edit.py'
+old = '        return m.group(1).decode() if m else None'
+new = '        return None'
+
+[[mutant]]
+name = 'N9 an edit run as a view'
+file = 'ck3_save_migrator/edit.py'
+old = '    if edit.role != "view":'
+new = '    if False:'
+
+[[mutant]]
+name = 'V1 an event naming her among its targets not listed'
+file = 'ck3_save_migrator/events.py'
+old = '            if names:'
+new = '            if False:'
+
+[[mutant]]
+name = 'V2 events not listed soonest first'
+file = 'ck3_save_migrator/events.py'
+old = '    return sorted(out, key=lambda pair: (date_key(pair[0].date), pair[0].number))'
+new = '    return out'
+
+[[mutant]]
+name = 'V3 the blank line after a removed event left behind'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '            end += len(blank)'
+new = '            end += 0'
+
+[[mutant]]
+name = 'V4 a reroll keeps the seed'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    seed = new_seed(e.seed)'
+new = '    seed = e.seed'
+
+[[mutant]]
+name = 'V5 any event number taken'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if not 1 <= number <= len(events):'
+new = '    if False:'
+
+[[mutant]]
+name = 'V6 a target that is not a character counted'
+file = 'ck3_save_migrator/events.py'
+old = '_TARGET = re.compile(rb"(?m)^\t\t\t(\w+)=\{\s*type=char\s*identity=(\d+)")'
+new = '_TARGET = re.compile(rb"(?m)^\t\t\t(\w+)=\{\s*type=\w+\s*identity=(\d+)")'
+
+[[mutant]]
+name = "V7 a new seed past the game's range"
+file = 'ck3_save_migrator/events.py'
+old = '    return (seed * 7 + 12345) % SEED_MODULUS'
+new = '    return seed * 7 + 12345'
+
+[[mutant]]
+name = "V8 the seed's place taken inside the block, not the save"
+file = 'ck3_save_migrator/events.py'
+old = '            (m.start() + seed.start(1), m.start() + seed.end(1)) if seed else None,'
+new = '            (seed.start(1), seed.end(1)) if seed else None,'
+
+[[mutant]]
+name = "V9 the block's own newline not part of it"
+file = 'ck3_save_migrator/events.py'
+old = '        end += 2 if g[end:end + 2] == b"\r\n" else 1 if g[end:end + 1] == b"\n" else 0'
+new = '        end += 0'
+
+[[mutant]]
+name = 'W1 a scheduled event always goes last'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    later = next((e for e in events if date_key(e.date) > d), None)'
+new = '    later = None'
+
+[[mutant]]
+name = "W2 a date before the save's taken"
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if ctx.date and d < ctx.date:'
+new = '    if False:'
+
+[[mutant]]
+name = 'W3 the event not looked up'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '        if event_defined(name, ctx.game_dir, workshop_mod_dirs(ctx.save.meta, ctx.game_dir)) is None:'
+new = '        if False:'
+
+[[mutant]]
+name = 'W4 --dangerous does not skip the lookup'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = "    if not ctx.dangerous:\n        if ctx.game_dir is None:"
+new = "    if True:\n        if ctx.game_dir is None:"
+
+[[mutant]]
+name = 'W5 an event name matched by its beginning'
+file = 'ck3_save_migrator/events.py'
+old = '    head = re.compile(rb"(?m)^" + re.escape(name.encode()) + rb"\s*=\s*\{")'
+new = '    head = re.compile(rb"(?m)^" + re.escape(name.encode()))'
+
+[[mutant]]
+name = "W6 the save's Workshop mods not searched"
+file = 'ck3_save_migrator/events.py'
+old = '    for base in [Path(game_dir)] + [Path(m) for m in mod_dirs]:'
+new = '    for base in [Path(game_dir)]:'
+
+[[mutant]]
+name = 'W7 the context never told of --dangerous'
+file = 'ck3_save_migrator/edit.py'
+old = '    ctx.dangerous = dangerous'
+new = '    ctx.dangerous = False'
+
+[[mutant]]
+name = 'W8 no gap after a scheduled block'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'Change(later.start, b"", block + gap)'
+new = 'Change(later.start, b"", block)'
+
+[[mutant]]
+name = 'W9 any month and day taken'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = ' or not (1 <= d[1] <= 12 and 1 <= d[2] <= 31):'
+new = ':'
+
+[[mutant]]
+name = 'A1 the copy keeps the old owner'
+file = 'ck3_save_migrator/artifacts.py'
+old = "    if m:\n        body = body[:m.start(1)] + str(owner).encode() + body[m.end(1):]"
+new = "    if False:\n        body = body[:m.start(1)] + str(owner).encode() + body[m.end(1):]"
+
+[[mutant]]
+name = 'A2 the new id is past the highest id, not the highest slot'
+file = 'ck3_save_migrator/artifacts.py'
+old = '    return max((i & SLOT_MASK for i in ids), default=-1) + 1'
+new = '    return max(ids, default=-1) + 1'
+
+[[mutant]]
+name = "A3 the receiver's inventory not told"
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    return [entry, listed], what'
+new = '    return [entry], what'
+
+[[mutant]]
+name = 'A4 a receiver with no inventory taken'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if span is None:'
+new = '    if False:'
+
+[[mutant]]
+name = 'A5 an artifact the save lacks taken'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if art is None:'
+new = '    if False:'
+
+[[mutant]]
+name = "A6 an owner inside the history taken for the artifact's"
+file = 'ck3_save_migrator/artifacts.py'
+old = '_OWNER = re.compile(rb"(?m)^\t\t\towner=(\d+)")'
+new = '_OWNER = re.compile(rb"owner=(\d+)")'
+
+[[mutant]]
+name = 'A7 the copy not on a line of its own'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'Change(art.end, b"", newline + copy_entry(g, art, new, who))'
+new = 'Change(art.end, b"", copy_entry(g, art, new, who))'
+
+[[mutant]]
+name = "X1 a queued on_action's name not read"
+file = 'ck3_save_migrator/events.py'
+old = "_EVENT = re.compile(rb'(?m)^\\t(event|on_action)=\"?([^\"\\r\\n]+)\"?')"
+new = "_EVENT = re.compile(rb'(?m)^\\t(event|event)=\"?([^\"\\r\\n]+)\"?')"
+
+[[mutant]]
+name = 'X2 an on_action shown as if it were an event'
+file = 'ck3_save_migrator/events.py'
+old = '        return self.event if self.kind == "event" else f"on_action {self.event}"'
+new = '        return self.event'
+
+[[mutant]]
+name = 'K1 the bastard traits kept'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '        if gone:'
+new = '        if False:'
+
+[[mutant]]
+name = 'K2 the child not placed in birth order'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '            at = sum(1 for k in kids if _birth_key(g, _entry_of(ix, k)) <= mine)'
+new = '            at = len(kids)'
+
+[[mutant]]
+name = 'K3 honest leaves the secret that would undo the edit'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '        elif kind != "secret_disputed_heritage":'
+new = '        elif False:'
+
+[[mutant]]
+name = 'K4 clean leaves the knowledge records'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '            if c.block is not None and rx.search(g, c.block.open, c.block.close):'
+new = '            if False:'
+
+[[mutant]]
+name = 'K5 clean leaves the id in the lists'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '        ids = [x for x in g[lm.start(1):lm.end(1)].split() if x != sid.encode()]'
+new = '        ids = [x for x in g[lm.start(1):lm.end(1)].split()]'
+
+[[mutant]]
+name = 'K6 any man taken as the father'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if father.id not in spouses:'
+new = '    if False:'
+
+[[mutant]]
+name = 'K7 a woman taken as the father'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if father.female:'
+new = '    if False:'
+
+[[mutant]]
+name = 'K8 a child taken from another legal father'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if child.father is not None and child.father != father.id:'
+new = '    if False:'
+
+[[mutant]]
+name = 'K9 a mention it does not know removed anyway'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '        if not lm or not (lm.start(1) <= p < lm.end(1)):'
+new = '        if False:'
+
+[[mutant]]
+name = 'K10 no child line made for a father without one'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '            changes.append(Change(ffam[1], b"", b"\t\tchild=" + _list_text([child.id]) + nl))'
+new = '            pass'
+
+[[mutant]]
+name = 'K11 any word taken for the past'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    if past not in PASTS:'
+new = '    if False:'
+
+[[mutant]]
+name = 'L6 the input hash not recorded'
+file = 'ck3_save_migrator/edit.py'
+old = '    p.entries[0]["input_sha256"] = p.ctx.input_sha256'
+new = '    p.entries[0]["input_sha256"] = ""'

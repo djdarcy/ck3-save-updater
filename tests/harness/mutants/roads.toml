@@ -1,0 +1,32 @@
+# roads.transplant_roads (patch day S7, 2026-11-17). From tests/one-offs/thinking/redgreen_roads.py.
+select = ["tests/test_roads.py"]
+
+[[mutant]]
+name = "g1 route links kept"
+file = "ck3_save_migrator/roads.py"
+old = '        body, n = _ROUTES.subn(b"", body)'
+new = '        n = 0'
+
+[[mutant]]
+name = "g2 existing roads replaced"
+file = "ck3_save_migrator/roads.py"
+old = '    if _entries(target):'
+new = '    if False:'
+
+[[mutant]]
+name = "g3 the BOM not stripped"
+file = "ck3_save_migrator/roads.py"
+old = '.removeprefix(b"\xef\xbb\xbf")'
+new = ''
+
+[[mutant]]
+name = "g4 keys cut at punctuation"
+file = "ck3_save_migrator/roads.py"
+old = '_KEY = rb"([^\s={}#\"]+)"'
+new = '_KEY = rb"(\w+)"'
+
+[[mutant]]
+name = "g5 undefined types carried"
+file = "ck3_save_migrator/roads.py"
+old = '        if defined is not None and key not in defined:'
+new = '        if False:'

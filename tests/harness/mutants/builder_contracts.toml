@@ -1,0 +1,45 @@
+# From tests/one-offs/thinking/redgreen_builder_contracts.py (its mutant table, read as data).
+
+select = ["tests/test_builder_contracts.py", "tests/test_religion.py", "-k", "contract or eminent or faith_type or declared or allow"]
+
+[[mutant]]
+name = 'B1 eminent ignores the origin (always the first site)'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = '    picked = [h for h in holy_idx if h.encode() in origin][:EMINENT_MAX]'
+new = '    picked = []'
+
+[[mutant]]
+name = 'B2 no cap of three'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = 'if h.encode() in origin][:EMINENT_MAX]'
+new = 'if h.encode() in origin]'
+
+[[mutant]]
+name = 'B3 eminent line not written'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = '[b"eminent_holy_sites={ " + b" ".join(x.encode() for x in eminent) + b" }"] if eminent'
+new = '[] if eminent'
+
+[[mutant]]
+name = 'B4 an empty faith_type counts as a type'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = "    return v if v and v != b'\"\"' else None"
+new = '    return v if v else None'
+
+[[mutant]]
+name = 'B5 eminent_holy_sites undeclared'
+file = 'ck3_save_migrator/contracts.py'
+old = '            "eminent_holy_sites": (DERIVED,'
+new = '            "eminent_holy_sites_x": (DERIVED,'
+
+[[mutant]]
+name = 'B6 derived fields join the allow-list'
+file = 'ck3_save_migrator/contracts.py'
+old = '            if status in (ABSENT, ON_LOAD):'
+new = '            if status in (ABSENT, ON_LOAD, DERIVED):'
+
+[[mutant]]
+name = 'B7 undeclared finds nothing'
+file = 'ck3_save_migrator/contracts.py'
+old = '    return sorted(set(baseline_fields) - declared)'
+new = '    return []'

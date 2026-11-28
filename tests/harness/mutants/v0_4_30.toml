@@ -1,0 +1,80 @@
+# From tests/one-offs/thinking/redgreen_v0_4_30.py (its mutant table, read as data).
+
+select = ["tests/test_update.py::test_update_asks_by_default_at_a_terminal_and_runs_on_a_yes", "tests/test_update.py::test_update_writes_nothing_without_a_yes", "tests/test_update.py::test_no_ask_never_asks_and_a_script_is_never_asked", "tests/test_update.py::test_ask_without_a_terminal_runs_nothing", "tests/test_plan_cache.py"]
+
+[[stale]]
+name = 'M1 the ask step removed'
+file = 'ck3_save_migrator/cli.py'
+old = 'if (interactive() if ask is None else ask) and not args.dry_run and not confirm_run():'
+new = 'if False and (interactive() if ask is None else ask) and not args.dry_run and not confirm_run():'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'M2 no default ask at a terminal'
+file = 'ck3_save_migrator/cli.py'
+old = 'if (interactive() if ask is None else ask) and'
+new = 'if (False if ask is None else ask) and'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[stale]]
+name = 'M3 --no-ask ignored'
+file = 'ck3_save_migrator/cli.py'
+old = 'if (interactive() if ask is None else ask) and'
+new = 'if (interactive() if ask in (None, False) else ask) and'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'M4 no-terminal refusal removed'
+file = 'ck3_save_migrator/cli.py'
+old = "    if not _tty(sys.stdin):\n        say(WARNING, \"--ask needs a terminal"
+new = "    if False:\n        say(WARNING, \"--ask needs a terminal"
+
+[[stale]]
+name = 'M5 any answer is a yes'
+file = 'ck3_save_migrator/cli.py'
+old = 'return answer.strip().lower() in ("y", "yes")'
+new = 'return True'
+found = 2          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'M6 reuse nothing'
+file = 'ck3_save_migrator/plan.py'
+old = 'if prior and prior.get("state") == "needed":'
+new = 'if False and prior and prior.get("state") == "needed":'
+
+[[mutant]]
+name = 'M7 reuse any verdict'
+file = 'ck3_save_migrator/plan.py'
+old = 'if prior and prior.get("state") == "needed":'
+new = 'if prior:'
+
+[[mutant]]
+name = 'M8 the key ignores the inputs'
+file = 'ck3_save_migrator/plancache.py'
+old = '"inputs": rest}, sort_keys=True'
+new = '"inputs": {}}, sort_keys=True'
+
+[[mutant]]
+name = 'M11 the key ignores the save'
+file = 'ck3_save_migrator/plancache.py'
+old = '"save": hashlib.sha256(gamestate).hexdigest(),'
+new = '"save": "",'
+
+[[mutant]]
+name = 'M12 the key ignores the code'
+file = 'ck3_save_migrator/plancache.py'
+old = '"code": code_fingerprint(),'
+new = '"code": "",'
+
+[[mutant]]
+name = 'M9 the switch ignored'
+file = 'ck3_save_migrator/plan.py'
+old = '"use_record": use_record}) if plan_cache_on() else None'
+new = '"use_record": use_record}) if True else None'
+
+[[stale]]
+name = 'M10 cache clear leaves the verdicts'
+file = 'ck3_save_migrator/cli.py'
+old = 'pfiles, psize = plancache.clear()'
+new = 'pfiles, psize = 0, 0'
+found = 0          # times the anchor occurs today (-1: the file is gone)

@@ -1,0 +1,393 @@
+# From tests/one-offs/thinking/redgreen_names.py (its mutant table, read as data).
+
+[[mutant]]
+name = 's1: a main guards its streams'
+file = 'ck3_save_migrator/cli.py'
+old = '    safe_output()                                        # an accented'
+new = '    pass                                                 # an accented'
+select = ["tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's1: b surrogateescape counts as unsafe'
+file = 'ck3_save_migrator/names.py'
+old = 'in ("strict", "surrogateescape") and hasattr(s, "reconfigure"):'
+new = 'in ("strict",) and hasattr(s, "reconfigure"):'
+select = ["tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = "s1: c the '?' fallback"
+file = 'ck3_save_migrator/names.py'
+old = '            out.append("?")'
+new = '            out.append(c)'
+select = ["tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's3: a commas come first'
+file = 'ck3_save_migrator/names.py'
+old = '    if "," in text:'
+new = '    if False:'
+select = ["tests/test_names.py"]
+
+[[mutant]]
+name = 's3: b signs start items'
+file = 'ck3_save_migrator/names.py'
+old = '    if modifiers and any(w[0] in SIGNS for w in words):'
+new = '    if False:'
+select = ["tests/test_names.py"]
+
+[[mutant]]
+name = 's3: c the sign is taken off'
+file = 'ck3_save_migrator/names.py'
+old = '        if modifiers and c[0] in SIGNS:'
+new = '        if False:'
+select = ["tests/test_names.py"]
+
+[[mutant]]
+name = 's3: d two readings refused'
+file = 'ck3_save_migrator/names.py'
+old = '    if len(found) > 1:'
+new = '    if False:'
+select = ["tests/test_names.py"]
+
+[[mutant]]
+name = 's3: e uncovered words named'
+file = 'ck3_save_migrator/names.py'
+old = '        missing = [w for k, w in enumerate(words) if k not in covered]'
+new = '        missing = []'
+select = ["tests/test_names.py"]
+
+[[mutant]]
+name = 's3: f norm folds accents'
+file = 'ck3_save_migrator/names.py'
+old = '    return re.sub(r"[^a-z0-9]", "", fold_accents(text).lower())'
+new = '    return re.sub(r"[^a-z0-9]", "", text.lower())'
+select = ["tests/test_names.py"]
+
+[[mutant]]
+name = 's3: g the qualifier split'
+file = 'ck3_save_migrator/names.py'
+old = '    if ":" in text:'
+new = '    if False:'
+select = ["tests/test_names.py"]
+
+[[mutant]]
+name = 's3: h longest reads all words as one run'
+file = 'ck3_save_migrator/names.py'
+old = '        chunks = [" ".join(chunks)] if chunks else []'
+new = '        chunks = chunks'
+select = ["tests/test_names.py"]
+
+[[mutant]]
+name = 's4: a holy sites by display name'
+file = 'ck3_save_migrator/faith_lookup.py'
+old = '    shown = (lambda typ: book.display(f"holy_site_{typ}_name")) if book else (lambda typ: None)'
+new = '    shown = lambda typ: None'
+select = ["tests/test_display_names.py", "tests/test_faith_lookup.py"]
+
+[[mutant]]
+name = 's4: b the preferred ids settle a shared name'
+file = 'ck3_save_migrator/faith_lookup.py'
+old = '        if len(mine) == 1:'
+new = '        if False:'
+select = ["tests/test_display_names.py", "tests/test_faith_lookup.py"]
+
+[[mutant]]
+name = 's4: c references resolved'
+file = 'ck3_save_migrator/names.py'
+old = '        for _ in range(REF_DEPTH):'
+new = '        for _ in range(0):'
+select = ["tests/test_display_names.py", "tests/test_faith_lookup.py"]
+
+[[mutant]]
+name = 's4: d a miss says the game folder is needed'
+file = 'ck3_save_migrator/faith_lookup.py'
+old = '                       + ("" if book or not hint else f" ({NO_GAME_HINT})"))'
+new = '                       + "")'
+select = ["tests/test_display_names.py", "tests/test_faith_lookup.py"]
+
+[[mutant]]
+name = 's4: e rites by display name'
+file = 'ck3_save_migrator/faith_lookup.py'
+old = '    shown = (lambda r: book.display(r.rite_type) if r.rite_type else None) if book else (lambda r: None)'
+new = '    shown = lambda r: None'
+select = ["tests/test_display_names.py", "tests/test_faith_lookup.py"]
+
+[[mutant]]
+name = 's4: f a group by its display name'
+file = 'ck3_save_migrator/faith_rules.py'
+old = '                  if norm(k) == g or (book and norm(book.display(f"{k}_name") or "") == g)}'
+new = '                  if norm(k) == g}'
+select = ["tests/test_display_names.py", "tests/test_faith_lookup.py"]
+
+[[mutant]]
+name = 's4: g tenets and doctrines by display name'
+file = 'ck3_save_migrator/faith_rules.py'
+old = '    shown = (lambda k: book.display(f"{k}_name")) if book else (lambda k: None)'
+new = '    shown = lambda k: None'
+select = ["tests/test_display_names.py", "tests/test_faith_lookup.py"]
+
+[[mutant]]
+name = 's4: h lookups fold accents'
+file = 'ck3_save_migrator/faith_lookup.py'
+old = '    return norm(s or "")'
+new = '    return re.sub(r"[^a-z0-9]", "", (s or "").lower())'
+select = ["tests/test_display_names.py", "tests/test_faith_lookup.py"]
+
+[[stale]]
+name = 'u0: a kind 00 is read'
+file = 'ck3_save_migrator/savefile.py'
+old = 'READ_ONLY_KINDS = {KIND_TEXT}'
+new = 'READ_ONLY_KINDS = set()'
+select = ["tests/test_savefile.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'u0: b a read-only kind is never written'
+# Survives since READ_ONLY_KINDS became empty (kind 00 is written now; the refusal stays for a future kind), so the
+# guard cannot fire. Checked 2026-11-27 against the whole fast set. The same for the two "u4" mutants below.
+expect = "green"
+file = 'ck3_save_migrator/savefile.py'
+old = "        if self.header.kind in READ_ONLY_KINDS:\n            raise UnsupportedKindError"
+new = "        if False:\n            raise UnsupportedKindError"
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'u1: a the origin faith first'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = '        pick = sorted(k for k in origin_doctrines if k in rules.doctrines and rules.doctrines[k].group == grp)'
+new = '        pick = []'
+select = ["tests/test_rules_doctrine_fill.py"]
+
+[[mutant]]
+name = "u1: b the religion's default second"
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = '            pick = sorted(k for k in defaults if k in rules.doctrines and rules.doctrines[k].group == grp)'
+new = '            pick = []'
+select = ["tests/test_rules_doctrine_fill.py"]
+
+[[mutant]]
+name = 'u1: c a filled group is left alone'
+file = 'ck3_save_migrator/rules/religion_1_20.py'
+old = '    for grp in sorted(k for k in rules.group_category if rules.group_must_be_filled(k) and k not in groups_have):'
+new = '    for grp in sorted(k for k in rules.group_category if rules.group_must_be_filled(k)):'
+select = ["tests/test_rules_doctrine_fill.py"]
+
+[[mutant]]
+name = "u2: a the template's value is written"
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '        found.append((at, e.key.decode(), tmpl, defs[tmpl]))'
+new = '        pass'
+select = ["tests/test_rules_head_determination.py"]
+
+[[mutant]]
+name = 'u2: b a culture with one is skipped'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '        if not (e.key and e.key.isdigit()) or re.search(rb"[\s{]head_determination=", body):'
+new = '        if not (e.key and e.key.isdigit()):'
+select = ["tests/test_rules_head_determination.py"]
+
+[[mutant]]
+name = 'u2: b2 a field after tabs on one line counts'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '        if not (e.key and e.key.isdigit()) or re.search(rb"[\s{]head_determination=", body):'
+new = '        if not (e.key and e.key.isdigit()) or re.search(rb"\n\t*head_determination=", body):'
+select = ["tests/test_rules_head_determination.py"]
+
+[[mutant]]
+name = 'u2: c a later root replaces an earlier one'
+file = 'ck3_save_migrator/rules/to_1_20.py'
+old = '                    out[m.group(1)] = hd.group(1)'
+new = '                    out.setdefault(m.group(1), hd.group(1))'
+select = ["tests/test_rules_head_determination.py"]
+
+[[mutant]]
+name = 'u2l: a a no-rule field says why'
+file = 'ck3_save_migrator/lint.py'
+old = '                gaps.append(what + "".join(f" -- {m[key]}" for m in (FIELD_MEANING, FIELDS_NO_RULE) if key in m))'
+new = '                gaps.append(what + "".join(f" -- {m[key]}" for m in (FIELD_MEANING,) if key in m))'
+select = ["tests/test_lint_fields.py", "tests/test_lint.py"]
+
+[[stale]]
+name = 'u2l: b a dead character filed among the living is info'
+file = 'ck3_save_migrator/lint.py'
+old = '        (foreign_dead if c in filed_dead else foreign).extend(rows)'
+new = '        foreign.extend(rows)'
+select = ["tests/test_lint_fields.py", "tests/test_lint.py"]
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = "u2l: c colored_emblem is the game's own shape"
+file = 'ck3_save_migrator/lint.py'
+old = '    ("coat_of_arms/coat_of_arms_manager_database", "colored_emblem"):'
+new = '    ("x", "colored_emblem"):'
+select = ["tests/test_lint_fields.py", "tests/test_lint.py"]
+
+[[mutant]]
+name = 'u4: a the header check refuses'
+expect = "green"
+file = 'ck3_save_migrator/savefile.py'
+old = "    if header.kind in READ_ONLY_KINDS:\n        raise UnsupportedKindError(f\"save header kind {header.kind:02x} ({KIND_NAMES[header.kind]}) is read only; \""
+new = "    if False:\n        raise UnsupportedKindError(f\"save header kind {header.kind:02x} ({KIND_NAMES[header.kind]}) is read only; \""
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'u4: b main calls it for the writing commands'
+expect = "green"
+file = 'ck3_save_migrator/cli.py'
+old = '                refuse_read_only(args.save)          # a save it can never write: before minutes of planning'
+new = '                pass                                 # a save it can never write: before minutes of planning'
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'u5: a the version reaches the descriptor'
+file = 'ck3_save_migrator/refmod.py'
+old = "            f'name=\"Ref Bookmark {b.date} (ck3update)\"\\nsupported_version=\"{b.game_version}.*\"\\n')"
+new = "            f'name=\"Ref Bookmark {b.date} (ck3update)\"\\nsupported_version=\"1.20.*\"\\n')"
+select = ["tests/test_refmod_polish.py"]
+
+[[mutant]]
+name = 'u5: b the art is copied'
+file = 'ck3_save_migrator/refmod.py'
+old = '    for path, source in art(b, out, game_dir).items():'
+new = '    for path, source in {}.items():'
+select = ["tests/test_refmod_polish.py"]
+
+[[mutant]]
+name = 'u5: c a bad version is refused'
+file = 'ck3_save_migrator/refmod.py'
+old = '    if not re.fullmatch(r"\d+\.\d+", gv):'
+new = '    if False:'
+select = ["tests/test_refmod_polish.py"]
+
+[[mutant]]
+name = 'u3: a a name resolves to its key'
+file = 'ck3_save_migrator/refmod.py'
+old = '        if key != v:'
+new = '        if False:'
+select = ["tests/test_refmod_names.py"]
+
+[[mutant]]
+name = 'u3: b houses by prefix and name'
+file = 'ck3_save_migrator/refmod.py'
+old = '            tables["house"][key] = (key, name, f"{pre.strip()} {name}" if pre and name else None)'
+new = '            tables["house"][key] = (key, name)'
+select = ["tests/test_refmod_names.py"]
+
+[[mutant]]
+name = 'u3: c no game folder: names refused'
+file = 'ck3_save_migrator/refmod.py'
+old = '        if bad:'
+new = '        if False:'
+select = ["tests/test_refmod_names.py"]
+
+[[mutant]]
+name = 'u3: d the command resolves the flags'
+file = 'ck3_save_migrator/cli.py'
+old = '    given, resolved = resolve_names(game, given)'
+new = '    resolved = []'
+select = ["tests/test_refmod_names.py"]
+
+[[mutant]]
+name = "s5: a eminent: the faith's own sites settle a shared name"
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '            g, s, table, book=bk, prefer=faith.holy_sites))]'
+new = '            g, s, table, book=bk, prefer=None))]'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: b eminent: labels in display names'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = "    label = lambda ids: \", \".join(f\"{FL.holy_site_name(table.get(i, '?'), bk)} ({i})\" for i in ids) or \"none\""
+new = "    label = lambda ids: \", \".join(f\"{table.get(i, '?')} ({i})\" for i in ids) or \"none\""
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = "s5: c eminent: the game's names read"
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    g, bk = ctx.gamestate, book(ctx.game_dir)'
+new = '    g, bk = ctx.gamestate, None'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = "s5: d set-faith: the game's names read"
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    rites, faiths, bk = FL.rites(g), FL.faiths(g), ix.book'
+new = '    rites, faiths, bk = FL.rites(g), FL.faiths(g), None'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: e set-faith: the character shown'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '        cid, entry, first = c.id, ix.living[c.id], ix.shown(c.first_name)'
+new = '        cid, entry, first = c.id, ix.living[c.id], c.first_name'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: f doctrines: signs read'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '        items = parse_list(str(params["changes"]), modifiers=True)'
+new = '        items = parse_list(str(params["changes"]), modifiers=False)'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: g doctrines: display names resolved'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '            key = faith_rules.find_belief(rules, it.text, bk)'
+new = '            key = faith_rules.find_belief(rules, it.text, None)'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: h doctrines: only a game key passes unresolved'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '            if not re.fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)+", it.text):   # a game key has an underscore; a name'
+new = '            if not re.fullmatch(r"[\w.\-]+", it.text):'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: i doctrines: labels in display names'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = '    nm = lambda k: (bk.display(f"{k}_name") if bk else None) or k        # "Christian Syncretism", else the key'
+new = '    nm = lambda k: k'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: j characters: first names by display name'
+file = 'ck3_save_migrator/characters.py'
+old = '        out = {norm(key), norm(self.shown(key))}'
+new = '        out = {norm(key)}'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: k characters: multi-word narrowing'
+file = 'ck3_save_migrator/characters.py'
+old = '            ok[i] = any(ok[j] and norm(" ".join(words[i:j])) in forms for j in range(i + 1, n + 1))'
+new = '            ok[i] = any(ok[j] and norm(" ".join(words[i:j])) in forms for j in range(i + 1, min(i + 2, n + 1)))'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: l characters: multi-word first names'
+file = 'ck3_save_migrator/characters.py'
+old = '        for k in range(1, len(pieces) + 1):'
+new = '        for k in range(1, 2):'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: m characters: described by display name'
+file = 'ck3_save_migrator/characters.py'
+old = "        return (f\"{c.id:>10}  {self.shown(c.first_name)} ({'F' if c.female else 'M'}, {age}, born {c.birth or '?'})  \""
+new = "        return (f\"{c.id:>10}  {c.first_name} ({'F' if c.female else 'M'}, {age}, born {c.birth or '?'})  \""
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = "s5: n the editor passes the game's names"
+file = 'ck3_save_migrator/edit.py'
+old = '        return CharacterIndex(self.gamestate, book=book(self.game_dir))     # the names the game shows, when found'
+new = '        return CharacterIndex(self.gamestate)'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]
+
+[[mutant]]
+name = 's5: o ligatures fold'
+file = 'ck3_save_migrator/names.py'
+old = '    return "".join(c for c in unicodedata.normalize("NFKD", text.translate(_LIGATURES)) if not unicodedata.combining(c))'
+new = '    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))'
+select = ["tests/test_edit_eminent.py", "tests/test_edit_set_faith.py", "tests/test_edit_doctrines.py", "tests/test_characters.py", "tests/test_cli_output_encoding.py"]

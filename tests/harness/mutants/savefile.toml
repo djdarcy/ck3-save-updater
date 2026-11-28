@@ -1,0 +1,47 @@
+# From tests/one-offs/redgreen_savefile.py (its mutant table, read as data).
+
+select = ["tests/test_savefile.py"]
+
+[[mutant]]
+name = 'meta_block_end ignores quoted strings'
+file = 'ck3_save_migrator/savefile.py'
+old = '        if c == 0x22:  # quoted string'
+new = '        if False:  # quoted string'
+
+[[mutant]]
+name = 'length field not recomputed after edits'
+file = 'ck3_save_migrator/savefile.py'
+old = 'return self.header.render(len(meta)) + meta + buf.getvalue()'
+new = 'return self.header.render(self.header.meta_len) + meta + buf.getvalue()'
+
+[[mutant]]
+name = 'no verbatim no-op path (always re-deflate)'
+file = 'ck3_save_migrator/savefile.py'
+old = "        if self.can_reuse_input(recompress):\n            return self.header.raw"
+new = "        if False:\n            return self.header.raw"
+
+[[mutant]]
+name = 'reuse check ignores a changed gamestate'
+file = 'ck3_save_migrator/savefile.py'
+old = 'return not self.changed and not recompress and'
+new = 'return not recompress and'
+
+[[stale]]
+name = 'in-place guard removed'
+file = 'ck3_save_migrator/savefile.py'
+old = '    if save.source is not None and out_p.resolve() == save.source.resolve():'
+new = '    if False:'
+found = 0          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'disk re-read verification skipped'
+file = 'ck3_save_migrator/savefile.py'
+old = '        verify_bytes(tmp.read_bytes(), expected)   # what reached the disk'
+new = '        pass  # verify_bytes(tmp.read_bytes(), expected)   # what reached the disk'
+
+[[stale]]
+name = 'meta derived from the stale plaintext copy instead of the gamestate'
+file = 'ck3_save_migrator/savefile.py'
+old = "        meta = self.derived_meta()\n        buf"
+new = "        meta = self.meta\n        buf"
+found = 2          # times the anchor occurs today (-1: the file is gone)

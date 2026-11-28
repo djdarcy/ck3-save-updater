@@ -1,0 +1,92 @@
+# The harness audited by itself: each of its guards switched off, against its own tests.
+select = ["tests/test_harness_redgreen.py"]
+
+[[mutant]]
+name = "h1 a path outside the copy is accepted"
+file = "tests/harness/redgreen.py"
+old = '    if path_r != copy_r and copy_r not in path_r.parents:'
+new = '    if False:'
+
+[[mutant]]
+name = "h2 any folder passes for a copy (writes)"
+file = "tests/harness/redgreen.py"
+old = '    if not (copy_r / MARKER).is_file():'
+new = '    if False:'
+
+[[mutant]]
+name = "h3 any folder passes for a copy (removal)"
+file = "tests/harness/redgreen.py"
+old = '    if not (copy / MARKER).is_file() or linked(copy):'
+new = '    if False:'
+
+[[mutant]]
+name = "h4 a mutant is not undone in the copy"
+file = "tests/harness/redgreen.py"
+old = '            for target, text in before.items():'
+new = '            for target, text in {}.items():'
+
+[[mutant]]
+name = "h5 an anchor's count is not checked"
+file = "tests/harness/redgreen.py"
+old = '            if text.count(old) != 1:'
+new = '            if False:'
+
+[[mutant]]
+name = "h6 the unchanged run is not required to pass"
+file = "tests/harness/redgreen.py"
+old = '        if code != 0:'
+new = '        if False:'
+
+[[mutant]]
+name = "h7 linked paths are copied"
+file = "tests/harness/redgreen.py"
+old = '        if bad or linked(src) or not src.is_file():'
+new = '        if not src.is_file():'
+
+[[mutant]]
+name = "h8 a package imported from elsewhere is accepted"
+file = "tests/harness/redgreen.py"
+old = '        if where is None or copy_r not in where.parents:'
+new = '        if False:'
+
+[[mutant]]
+name = "h9 a run past its limit reads as a pass"
+file = "tests/harness/redgreen.py"
+old = '        return None, f"no result within {timeout} s; stopped"'
+new = '        return 0, f"no result within {timeout} s; stopped"'
+
+[[mutant]]
+name = "h10 a hung mutant is called green"
+file = "tests/harness/redgreen.py"
+old = '            colour = "hung"'
+new = '            colour = "green"'
+
+[[mutant]]
+name = "h11 anchors are not fitted to CRLF files"
+file = "tests/harness/redgreen.py"
+old = "        return piece.replace(\"\\n\", \"\\r\\n\")"
+new = "        return piece"
+
+[[mutant]]
+name = "h12 a mutant's own selection is ignored"
+file = "tests/harness/redgreen.py"
+old = '            code, tail = runner(copy, list(m.select or select), timeout)'
+new = '            code, tail = runner(copy, list(select), timeout)'
+
+[[mutant]]
+name = "h13 a surviving mutant does not fail the command"
+file = "tests/harness/redgreen.py"
+old = '    return 1 if wrong else 0'
+new = '    return 0'
+
+[[mutant]]
+name = "h14 further pieces of a mutant are dropped"
+file = "tests/harness/redgreen.py"
+old = '        for file, old, new in ((m.file, m.old, m.new), *m.also):'
+new = '        for file, old, new in ((m.file, m.old, m.new),):'
+
+[[mutant]]
+name = "h15 a duplicate mutant name is accepted"
+file = "tests/harness/redgreen.py"
+old = '        if m["name"] in seen:'
+new = '        if False:'

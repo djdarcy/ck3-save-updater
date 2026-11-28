@@ -1,0 +1,33 @@
+# From tests/one-offs/thinking/redgreen_force.py (its mutant table, read as data).
+
+select = ["tests/test_refmod.py", "-k", "replace"]
+
+[[mutant]]
+name = 'r1 --force ignored'
+file = 'ck3_save_migrator/refmod.py'
+old = "    if existing and not replace:\n"
+new = "    if existing:\n"
+
+[[mutant]]
+name = 'r2 every mod taken as ours'
+file = 'ck3_save_migrator/refmod.py'
+old = "    unknown = [p for p in existing if not _written_by_us(p)]\n"
+new = "    unknown = []\n"
+
+[[mutant]]
+name = 'r3 no terminal: replaced anyway'
+file = 'ck3_save_migrator/refmod.py'
+old = "        if confirm is None:\n"
+new = "        if False:\n"
+
+[[mutant]]
+name = 'r4 the answer ignored'
+file = 'ck3_save_migrator/refmod.py'
+old = "        if not confirm(unknown):\n"
+new = "        if not (confirm(unknown) or True):\n"
+
+[[mutant]]
+name = 'r5 ours asked about too'
+file = 'ck3_save_migrator/refmod.py'
+old = "    unknown = [p for p in existing if not _written_by_us(p)]\n"
+new = "    unknown = list(existing)\n"

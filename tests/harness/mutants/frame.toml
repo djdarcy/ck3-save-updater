@@ -1,0 +1,21 @@
+# From tests/one-offs/thinking/redgreen_frame.py (its mutant table, read as data).
+
+select = ["tests/test_update.py", "-k", "frame"]
+
+[[mutant]]
+name = 'f1 a frame covers'
+file = 'ck3_save_migrator/plan.py'
+old = '        pack_rows.append(PackChoice(later.id, "built in", "(inside the package)", l_ok, l_why))'
+new = "        covered = covered or l_ok\n        pack_rows.append(PackChoice(later.id, \"built in\", \"(inside the package)\", l_ok, l_why))"
+
+[[mutant]]
+name = 'f2 the refusal does not name the frame'
+file = 'ck3_save_migrator/plan.py'
+old = "        if frames:\n"
+new = "        if False:\n"
+
+[[mutant]]
+name = 'f3 empty order refused again'
+file = 'ck3_save_migrator/patches/model.py'
+old = '    if not all(isinstance(x, str) for x in order):'
+new = '    if not order or not all(isinstance(x, str) for x in order):'

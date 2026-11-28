@@ -1,0 +1,40 @@
+# From tests/one-offs/thinking/redgreen_eminent.py (its mutant table, read as data).
+
+select = ["tests/test_edit_eminent.py"]
+
+[[mutant]]
+name = 'a not-a-holy-site refusal'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'stray = [i for i in want if i not in faith.holy_sites]'
+new = 'stray = []'
+
+[[mutant]]
+name = 'b the 1-3 count rule'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if not EMINENT_MIN <= len(set(want)) <= EMINENT_MAX:'
+new = 'if False:'
+
+[[mutant]]
+name = 'c the duplicate refusal'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if len(set(want)) != len(want):'
+new = 'if False:'
+
+[[mutant]]
+name = 'd placed after holy_sites'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'change = Change(e.open + h.end(), b"", h.group(1) + new + h.group(2))'
+new = 'change = Change(e.open + h.start(), b"", h.group(1) + new + h.group(2))'
+
+[[stale]]
+name = 'e --dangerous forces'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if problems and not ctx.dangerous:'
+new = 'if problems:'
+found = 2          # times the anchor occurs today (-1: the file is gone)
+
+[[mutant]]
+name = 'f already-set writes nothing'
+file = 'ck3_save_migrator/builtin_edits.py'
+old = 'if want == faith.eminent:'
+new = 'if False:'

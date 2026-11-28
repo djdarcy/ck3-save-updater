@@ -1,0 +1,45 @@
+# From tests/one-offs/thinking/redgreen_docs_guard.py (its mutant table, read as data).
+
+select = ["tests/test_docs_guard.py"]
+
+[[mutant]]
+name = 'M1 protected change not compared'
+file = 'tests/one-offs/docs_guard.py'
+old = 'if cur["size"] != m["size"] or sha256(docs / rel) != m["sha256"]:'
+new = 'if False:'
+
+[[mutant]]
+name = 'M2 restore does not copy back'
+file = 'tests/one-offs/docs_guard.py'
+old = 'shutil.copy2(backup / "files" / rel, docs / rel)'
+new = 'pass'
+
+[[mutant]]
+name = 'M3 new protected file deleted, not moved'
+file = 'tests/one-offs/docs_guard.py'
+old = 'shutil.move(str(docs / rel), str(moved))'
+new = '(docs / rel).unlink()'
+
+[[mutant]]
+name = 'M4 any new save allowed'
+file = 'tests/one-offs/docs_guard.py'
+old = 'if cur["class"] == "saves" and Path(rel).name.startswith(ALLOWED_NEW_SAVE):'
+new = 'if cur["class"] == "saves":'
+
+[[mutant]]
+name = 'M5 nothing ignored'
+file = 'tests/one-offs/docs_guard.py'
+old = "IGNORED = (\"logs\", \"crashes\", \"dumps\", \"exceptions\", \"cache\", \".launcher-cache\", \"shadercache\", \"pops_filestorage\",\n           \"account\")"
+new = 'IGNORED = ()'
+
+[[mutant]]
+name = 'M6 save changes not seen'
+file = 'tests/one-offs/docs_guard.py'
+old = 'elif cur["size"] != m["size"] or cur["mtime"] != m["mtime"]:'
+new = 'elif False:'
+
+[[mutant]]
+name = 'M7 restore writes saves'
+file = 'tests/one-offs/docs_guard.py'
+old = 'if cls != "protected":'
+new = 'if False:'
