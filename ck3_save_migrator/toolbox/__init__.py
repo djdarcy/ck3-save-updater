@@ -10,5 +10,6 @@ argparse, and writes nothing unless given a path to write to.
     census    which characters a reference save's history gives an id that a campaign save lacks
     relations every relation a save holds, compared before and after: kept, changed or gone
     databases how many entries each database holds in each save, and which fields its entries carry
+    arenas    where an update's output disagrees with the settlement rule, county by county, by the rule's step
     logs      what the game's logs say, folded into families, compared between runs, or read as a listing
 """

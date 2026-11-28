@@ -1,0 +1,44 @@
+# The toolbox's arenas (unit 2, 2026-11-28).
+select = ["tests/test_toolbox_arenas.py"]
+
+[[mutant]]
+name = "a1 an unheld capital counts against agreement"
+file = "ck3_save_migrator/toolbox/arenas.py"
+old = "        ok = holder == al.holder and (cap is None or cap_holder in (al.holder, None))"
+new = "        ok = holder == al.holder and (cap is None or cap_holder == al.holder)"
+
+[[mutant]]
+name = "a2 the capital is not checked"
+file = "ck3_save_migrator/toolbox/arenas.py"
+old = "        ok = holder == al.holder and (cap is None or cap_holder in (al.holder, None))"
+new = "        ok = holder == al.holder"
+
+[[mutant]]
+name = "a3 --parts is ignored"
+file = "ck3_save_migrator/toolbox/arenas.py"
+old = "        if ok and parts:"
+new = "        if False:"
+
+[[mutant]]
+name = "a4 a part the rule leaves free is judged"
+file = "ck3_save_migrator/toolbox/arenas.py"
+old = "for pt, who in al.parts.items() if who is not None)"
+new = "for pt, who in al.parts.items())"
+
+[[mutant]]
+name = "a5 no allocation counts as a disagreement"
+file = "ck3_save_migrator/toolbox/arenas.py"
+old = "        if al.holder is None:\n            n[f\"no allocation ({al.step or 'refusal'})\"] += 1\n            continue"
+new = "        if False:\n            continue"
+
+[[mutant]]
+name = "a6 the realm is not followed up the liege chain"
+file = "ck3_save_migrator/toolbox/arenas.py"
+old = "            p = lieges.get(p)"
+new = "            p = None"
+
+[[mutant]]
+name = "a7 a campaign person reads as a reference character"
+file = "ck3_save_migrator/toolbox/arenas.py"
+old = "(\"a campaign person\" if holder in a.people else \"a reference character\")"
+new = "\"a reference character\""
