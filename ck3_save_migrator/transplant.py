@@ -434,6 +434,18 @@ def arena_exchange(al, county_holder: int | None, cap_holder: int | None, cap_ke
     return got if got is not None and held_by(got) == al.holder else None
 
 
+def arena_move(al, county_holder: int | None, cap_holder: int | None, cap_key: str, held_by) -> str | None:
+    """Unit 4, (i), the general arena consumer's (a) where the county itself moves: the barony the old count takes
+    when the rule gives the county and its capital to its winner, else None (c_vianden on the 1.20 path: Julienne
+    count with b_vianden, Jacques takes b_diekirch; djdarcy's ruling, the settlement DWP). Taken only where the rule
+    says (a), its holder is not the county's holder in the save, the county's holder holds the capital, the exchange
+    names him giving this capital, and the winner holds the barony offered (``held_by``: key -> holder, or None)."""
+    if al.step != "a" or al.holder is None or county_holder in (None, al.holder) or cap_holder != county_holder:
+        return None
+    got = next((g for p, gave, g in al.exchanges if p == cap_holder and gave == cap_key), None)
+    return got if got is not None and held_by(got) == al.holder else None
+
+
 def successor_ladder(al, plan_holder: int, cap_holder: int | None) -> tuple[tuple | None, str | None]:
     """Unit 4, consumer (2): the settlement rule's (b) or (c) for a removed title's successor county, which
     holdings_plan would give whole to the removed title's holder. The rule gives it instead to the holder of its
@@ -887,6 +899,8 @@ class Transplant:
             new_liege[row["baron"]] = row["liege"]
         for _k, _cap_s, giver, _got_s, count in self.arena_swaps():   # (i), the swap: the giver serves the count
             new_liege[giver] = count
+        for row in self.arena_moves():              # (i), (a) moving the county: the old count serves the winner
+            new_liege[row["giver"]] = row["holder"]
         for b, (_, want, case) in plan.items():
             if b in settled:                        # 1c-bis: the county came to the campaign
                 c, fate = settled[b]
@@ -1061,6 +1075,38 @@ class Transplant:
             if cap is None or cap.id not in save_of:
                 continue
             out.append((k, c, cap, SR.settle(a)))
+        return out
+
+    def arena_moves(self) -> list[dict]:
+        """Unit 4, (i), the general arena consumer, (a) where the county moves: the rule gives the county and its
+        capital to its winner, and the old count, who held both, takes the barony the rule offers, as the winner's
+        vassal (c_vianden on the 1.20 path). Rows: {"county", "key", "holder": the winner, "giver": the old count,
+        "liege_title": the winner's primary title, "swap": (key, capital save id, giver, offered save id, winner)}."""
+        if "_arena_moves" in self._ent:
+            return self._ent["_arena_moves"]
+        out: list[dict] = []
+        self._ent["_arena_moves"] = out
+        sv, save_of = self.save_titles(), self._save_of()
+        chars = self._save_chars()
+
+        def held_by(key):
+            s = save_of.get(key)
+            return sv.holder(s) if s is not None else None
+
+        def primary(c):
+            e = chars.get(c)
+            m = re.search(rb"\n\t\tdomain=\{\s*(\d+)", self.save[e.start:e.end]) if e is not None else None
+            return int(m.group(1)) if m else None
+
+        for k, c, cap, al in self._arena_settled():
+            cap_s = save_of[cap.id]
+            got = arena_move(al, sv.holder(c), sv.holder(cap_s), cap.id, held_by)
+            if got is None:
+                continue
+            lt = primary(al.holder)
+            out.append({"county": c, "key": k, "holder": al.holder, "giver": sv.holder(c),
+                        "liege_title": lt if lt != c else None,
+                        "swap": (k, cap_s, sv.holder(c), save_of[got], al.holder)})
         return out
 
     def arena_swaps(self) -> list[tuple]:
@@ -2729,6 +2775,33 @@ class Transplant:
                        f"{row['winner']} keeps his other titles"})
         # the swap: the count keeps the county, the capital's holder gives it to him for a barony the rule offers
         self._write_swaps(ep, stitles, ops, self.arena_swaps(), "arena: settlement swap", "exchange")
+        # (a) moving the county: the county to the winner (holder, de facto liege, domains), then the same swap
+        for row in self.arena_moves():
+            e = stitles.get(row["county"])
+            body = self.save[e.open:e.close] if e is not None else b""
+            m = re.search(rb"\n\tholder=(\d+)", body)
+            if m is None:
+                continue
+            ep.add(gs.Edit(e.open + m.start(1), e.open + m.end(1), str(row["holder"]).encode(), "transplant",
+                           "arena: the county to the winner"))
+            if row["liege_title"] is not None:
+                df = re.search(rb"\n\tde_facto_liege=(\d+)", body)
+                if df is not None:
+                    ep.add(gs.Edit(e.open + df.start(1), e.open + df.end(1), str(row["liege_title"]).encode(),
+                                   "transplant", "arena: de facto liege"))
+                else:
+                    at = self.save.rfind(b"\n", 0, e.close) + 1
+                    ep.add(gs.Edit(at, at, f"\tde_facto_liege={row['liege_title']}\n".encode(), "transplant",
+                                   "arena: de facto liege"))
+            ops[row["giver"]]["dom_drop"].add(row["county"])
+            ops[row["holder"]]["dom_add"].append(row["county"])
+            self.report.kept_relinked.append({
+                "holder": row["holder"], "title": row["key"],
+                "liege": self.save_title_key(row["liege_title"]) if row["liege_title"] is not None else None,
+                "why": f"the settlement's (a): the county and its capital to its winner; {row['giver']} takes the "
+                       f"barony it offers, as his vassal"})
+        self._write_swaps(ep, stitles, ops, [r["swap"] for r in self.arena_moves()], "arena: settlement swap",
+                          "(a)")
 
     def _kept_save_side(self, ep: gs.EditPass, ops: dict) -> None:
         """R15's held titles, the campaign side: the holder gains the regained titles in his domain (primary first,

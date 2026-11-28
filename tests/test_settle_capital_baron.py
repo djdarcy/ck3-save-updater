@@ -2,8 +2,8 @@
 the new count's court" (E45: the route's 31 dropped contracts), but only where the rule and the plan agree on the
 contest and on the capital. The wiring is checked on the route (the pair, the land check); this pins the decision."""
 from ck3_save_migrator.settlement import Allocation
-from ck3_save_migrator.transplant import (arena_exchange, arena_promotion, capital_baron_ladder, capital_baron_swap,
-                                          capital_class, successor_ladder)
+from ck3_save_migrator.transplant import (arena_exchange, arena_move, arena_promotion, capital_baron_ladder,
+                                          capital_baron_swap, capital_class, successor_ladder)
 
 TITLE = {10: 500, 20: 600}                   # character -> his primary title
 primary = TITLE.get
@@ -118,6 +118,33 @@ def test_the_arena_swap_is_not_taken_where_the_save_and_the_rule_disagree():
                         exchanges=[(7, "b_cap", "b_far")]), 10, 7, "b_cap"),                     # not the count's
             (Allocation(arena="c", holder=None, step="refusal"), 10, 7, "b_cap")):                # no allocation
         assert arena_exchange(al, county, cap, key, held) is None
+
+
+def test_the_arena_move_gives_county_and_capital_to_the_winner_and_the_old_count_the_barony_offered():
+    # c_vianden, 1.20 path: Jacques (33579071) holds the county and b_vianden; the rule (djdarcy's ruling, the
+    # settlement DWP line 280): Julienne (33596804) is count with b_vianden, Jacques takes b_diekirch
+    vianden = Allocation(arena="c_vianden", holder=33596804, winner=33596804, step="a",
+                         exchanges=[(33579071, "b_vianden", "b_diekirch")])
+    held = {"b_diekirch": 33596804}.get
+    assert arena_move(vianden, 33579071, 33579071, "b_vianden", held) == "b_diekirch"
+
+
+def test_the_arena_move_is_not_taken_where_the_save_and_the_rule_disagree():
+    ex = [(7, "b_cap", "b_off")]
+    held = {"b_off": 10, "b_far": 11}.get
+    a = Allocation(arena="c", holder=10, winner=10, step="a", exchanges=ex)
+    assert arena_move(a, 10, 7, "b_cap", held) is None              # the winner already holds the county
+    assert arena_move(a, 7, 8, "b_cap", held) is None               # the capital is not the old count's
+    own = Allocation(arena="c", holder=10, winner=10, step="a", exchanges=[(10, "b_cap", "b_off")])
+    assert arena_move(own, 10, 10, "b_cap", held) is None           # the winner holds county and capital already
+    other = Allocation(arena="c", holder=10, winner=10, step="a", exchanges=[(8, "b_cap", "b_off")])
+    assert arena_move(other, 7, 8, "b_cap", held) is None           # the capital's holder is not the old count
+    assert arena_move(a, 7, 7, "b_x", held) is None                 # the exchange names another capital
+    assert arena_move(Allocation(arena="c", holder=10, winner=10, step="a",
+                                 exchanges=[(7, "b_cap", "b_far")]), 7, 7, "b_cap", held) is None   # not the winner's
+    for step in ("b", "c", "c barred", "won", "one"):
+        assert arena_move(Allocation(arena="c", holder=10, winner=10, step=step, exchanges=ex), 7, 7, "b_cap",
+                          held) is None
 
 
 # 0.6.135: a lone baron's moved barony is a "capital" only when it is the rule's capital of its county

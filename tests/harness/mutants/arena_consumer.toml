@@ -36,14 +36,38 @@ new = '    if al.holder is None or cap_holder in (None, al.holder):'
 [[mutant]]
 name = "f swap: the offered barony need not be the count's"
 file = 'ck3_save_migrator/transplant.py'
-old = '    return got if got is not None and held_by(got) == al.holder else None'
-new = '    return got'
+old = "    return got if got is not None and held_by(got) == al.holder else None\n\n\ndef arena_move"
+new = "    return got\n\n\ndef arena_move"
 
 [[mutant]]
 name = 'g swap: any giver'
 file = 'ck3_save_migrator/transplant.py'
-old = '    got = next((g for p, gave, g in al.exchanges if p == cap_holder and gave == cap_key), None)'
-new = '    got = next((g for p, gave, g in al.exchanges if gave == cap_key), None)'
+old = "cap_holder in (None, al.holder):\n        return None\n    got = next((g for p, gave, g in al.exchanges if p == cap_holder and gave == cap_key), None)"
+new = "cap_holder in (None, al.holder):\n        return None\n    got = next((g for p, gave, g in al.exchanges if gave == cap_key), None)"
+
+[[mutant]]
+name = 'j move: the winner may already hold the county'
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.step != "a" or al.holder is None or county_holder in (None, al.holder) or cap_holder != county_holder:'
+new = '    if al.step != "a" or al.holder is None or cap_holder != county_holder:'
+
+[[mutant]]
+name = "k move: the capital need not be the old count's"
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.step != "a" or al.holder is None or county_holder in (None, al.holder) or cap_holder != county_holder:'
+new = '    if al.step != "a" or al.holder is None or county_holder in (None, al.holder):'
+
+[[mutant]]
+name = 'l move: any step'
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.step != "a" or al.holder is None or county_holder in (None, al.holder) or cap_holder != county_holder:'
+new = '    if al.holder is None or county_holder in (None, al.holder) or cap_holder != county_holder:'
+
+[[mutant]]
+name = "m move: the offered barony need not be the winner's"
+file = 'ck3_save_migrator/transplant.py'
+old = "    return got if got is not None and held_by(got) == al.holder else None\n\n\ndef successor_ladder"
+new = "    return got\n\n\ndef successor_ladder"
 
 [[mutant]]
 name = 'h capital class: the reference flag alone decides'
