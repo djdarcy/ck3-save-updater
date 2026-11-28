@@ -1,0 +1,56 @@
+# record --kind (the tooling goal's slice 5).
+select = ["tests/test_toolbox_record_kind.py"]
+
+[[mutant]]
+name = "r1 quoting counts as a change"
+file = "ck3_save_migrator/toolbox/record.py"
+old = "    return \" \".join(part.strip('\"') for part in value.split())"
+new = "    return value"
+
+[[mutant]]
+name = "r2 a key held twice keeps one entry"
+file = "ck3_save_migrator/toolbox/record.py"
+old = "            twice.add(key)\n            rows.pop(key, None)\n            continue"
+new = "            twice.add(key)\n            continue"
+
+[[mutant]]
+name = "r3 the later join fields are ignored"
+file = "ck3_save_migrator/toolbox/record.py"
+old = "        key = next((name if i == 0 else f\"{field_}:{name}\" for i, field_ in enumerate(join)"
+new = "        key = next((name if i == 0 else f\"{field_}:{name}\" for i, field_ in enumerate(join[:1])"
+
+[[mutant]]
+name = "r4 --where is ignored"
+file = "ck3_save_migrator/toolbox/record.py"
+old = "        if any(f.get(k) != v for k, v in where.items()):"
+new = "        if False:"
+
+[[mutant]]
+name = "r5 only one side's fields are compared"
+file = "ck3_save_migrator/toolbox/record.py"
+old = "    names = sorted({k for key in both for k in (*a[key], *b[key])})"
+new = "    names = sorted({k for key in both for k in a[key]})"
+
+[[mutant]]
+name = "r6 --fields is ignored under --kind"
+file = "ck3_save_migrator/toolbox/record.py"
+old = "        names = [k for k in names if any(k == w or k.startswith(w + \".\") for w in wanted)]"
+new = "        pass"
+
+[[mutant]]
+name = "r7 the entries only in the later save are not counted"
+file = "ck3_save_migrator/toolbox/record.py"
+old = "    return sorted(set(a) - set(b)), sorted(set(b) - set(a)), both, diffs"
+new = "    return sorted(set(a) - set(b)), [], both, diffs"
+
+[[mutant]]
+name = "r8 a bad --where is accepted"
+file = "ck3_save_migrator/toolbox/record.py"
+old = "        if not sep or not k.strip():"
+new = "        if False:"
+
+[[mutant]]
+name = "r9 the join-twice warning is not printed"
+file = "ck3_save_migrator/toolbox/record.py"
+old = "              + (f\"; WARNING: {twice:,} join key(s) held by more than one entry, left out\" if twice else \"\"))"
+new = "              + \"\")"

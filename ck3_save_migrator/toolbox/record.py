@@ -3,6 +3,13 @@
     python -m ck3_save_migrator.toolbox.record orig=Old.ck3 ours=New.ck3 --char 50353947
     python -m ck3_save_migrator.toolbox.record a.ck3 b.ck3 c.ck3 --title k_vladimir
     python -m ck3_save_migrator.toolbox.record a.ck3 b.ck3 --path vassal_contracts/database --id 4312
+    python -m ck3_save_migrator.toolbox.record a.ck3 b.ck3 --kind culture_manager/cultures --join culture_template,name
+
+``--kind DATABASE`` asks it of every entry of a database at once: the entries are joined across the saves (by the
+first of the ``--join`` fields each carries, else by its key), and for each save and the next it prints how many are
+in both, how many in only one, and per field how many joined entries differ, with examples. ``--where FIELD=VALUE``
+keeps only matching entries. A join key held by more than one entry in a save is counted and left out, never
+resolved by picking one.
 
 The question it answers is "where along the line did this change, and was it already so in the original?": the
 first read of any report that a migrated save looks wrong (2026-11-24, E34: written by hand, six saves, 14 minutes).
@@ -150,6 +157,95 @@ def shown(value: str, width: int) -> str:
     return value[:max(8, width - len(tail))] + tail
 
 
+# ----------------------------------------------------------------------------- a whole kind of record
+# `--kind` asks of a whole database what `--path --id` asks of one entry: every entry of the database in each save,
+# joined across the saves, and per field how many joined entries differ (the questions pass of 2026-11-27: cultures,
+# faiths, schemes and the rest, each re-written by hand). Entries are read by the grammar, as above; a join key held
+# by more than one entry in a save is counted and left out of the comparison, never resolved by picking one.
+
+def _plain(value: str) -> str:
+    """A value with its quotes off, so a change of quoting is not counted as a change."""
+    return " ".join(part.strip('"') for part in value.split())
+
+
+def kind_rows(g: bytes, path: str, join: list[str], where: dict[str, str]) -> tuple[dict, int, int, int]:
+    """(join key -> the entry's fields, entries read, entries left out by --where, join keys held twice). The join
+    key is the first of ``join``'s fields an entry carries (``name:`` + the field when it is not the first), else
+    the entry's own key."""
+    home = _block(g, path)
+    rows: dict[str, dict] = {}
+    twice: set[str] = set()
+    read = filtered = 0
+    for e in _entries(g, home) if home is not None else []:
+        read += 1
+        f = {k: _plain(v) for k, v in fields(g, e).items()}
+        if any(f.get(k) != v for k, v in where.items()):
+            filtered += 1
+            continue
+        key = next((name if i == 0 else f"{field_}:{name}" for i, field_ in enumerate(join)
+                    if (name := f.get(field_))), None) if join else None
+        key = key or ("#" + e.key.decode("utf-8", "replace") if e.key else f"@{e.start}")
+        if key in rows or key in twice:
+            twice.add(key)
+            rows.pop(key, None)
+            continue
+        rows[key] = f
+    return rows, read, filtered, len(twice)
+
+
+def compare_kind(a: dict, b: dict, wanted: list[str]) -> tuple[list, list, list, dict]:
+    """(only in a, only in b, in both, field -> [(key, a's value, b's value)] for the joined entries that differ)."""
+    both = sorted(set(a) & set(b))
+    names = sorted({k for key in both for k in (*a[key], *b[key])})
+    if wanted:
+        names = [k for k in names if any(k == w or k.startswith(w + ".") for w in wanted)]
+    diffs = {}
+    for k in names:
+        d = [(key, a[key].get(k, ABSENT), b[key].get(k, ABSENT)) for key in both if a[key].get(k) != b[key].get(k)]
+        if d:
+            diffs[k] = d
+    return sorted(set(a) - set(b)), sorted(set(b) - set(a)), both, diffs
+
+
+def main_kind(a, named: list[tuple[str, Path]], wanted: list[str]) -> int:
+    join = [j.strip() for j in (a.join or "").split(",") if j.strip()]
+    where = {}
+    for spec in a.where or []:
+        k, sep, v = spec.partition("=")
+        if not sep or not k.strip():
+            print(f"ERROR: --where takes FIELD=VALUE, not {spec!r}", file=sys.stderr)
+            return 2
+        where[k.strip()] = v.strip().strip('"')
+    labels, tables = [], []
+    for label, path in named:
+        try:
+            save = S.open_save(label, path)
+        except S.SavesError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        rows, read, filtered, twice = kind_rows(save.gamestate, a.kind, join, where)
+        print(f"{label}: {path}\n    game {save.version or '?'}, date {save.date or '?'}; {a.kind}: {read:,} entries"
+              + (f", {filtered:,} left out by --where" if filtered else "")
+              + (f"; WARNING: {twice:,} join key(s) held by more than one entry, left out" if twice else ""))
+        labels.append(label)
+        tables.append(rows)
+        del save
+    if not any(tables):
+        print(f"\n{a.kind}: no entries in any of the {len(labels)} save(s)")
+        return 1
+    print(f"\njoined by {', '.join(join) + ', else ' if join else ''}the entry's key")
+    for i in range(len(tables) - 1):
+        only_a, only_b, both, diffs = compare_kind(tables[i], tables[i + 1], wanted)
+        print(f"\n== {labels[i]} -> {labels[i + 1]}: {len(both):,} in both, {len(only_a):,} only in {labels[i]}, "
+              f"{len(only_b):,} only in {labels[i + 1]}")
+        for k, d in sorted(diffs.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            ex = "; ".join(f"{key}: {shown(x, a.width // 2)} -> {shown(y, a.width // 2)}" for key, x, y in d[:a.examples])
+            print(f"  {k}: {len(d):,} of {len(both):,} differ  e.g. {ex}")
+        if not diffs:
+            print("  no field differs")
+    return 0
+
+
 # ----------------------------------------------------------------------------- the command
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="record", description=__doc__.split("\n\n")[0],
@@ -161,7 +257,16 @@ def main(argv: list[str] | None = None) -> int:
     which.add_argument("--path", metavar="DATABASE", help="any database, by its path (vassal_contracts/database)")
     which.add_argument("--county", metavar="KEY", help="a county's own record (county_manager/counties), by its "
                                                         "title key: development, culture, faith, control")
+    which.add_argument("--kind", metavar="DATABASE",
+                       help="every entry of a database (culture_manager/cultures), joined across the saves; per "
+                            "field, how many differ between each save and the next")
     ap.add_argument("--id", help="with --path: the entry's key (a number, or a word such as a title key)")
+    ap.add_argument("--join", metavar="FIELD[,FIELD...]",
+                    help="with --kind: join entries by the first of these fields they carry (culture_template,name); "
+                         "default: the entry's key, which is right only when the saves share their ids")
+    ap.add_argument("--where", action="append", metavar="FIELD=VALUE",
+                    help="with --kind: only entries whose field has this value (repeatable)")
+    ap.add_argument("--examples", type=int, default=2, help="with --kind: examples per differing field (default 2)")
     ap.add_argument("--fields", metavar="NAME[,...]",
                     help="only these fields (a block's name takes its parts: --fields landed_data takes "
                          "landed_data.domain and the rest)")
@@ -176,11 +281,15 @@ def main(argv: list[str] | None = None) -> int:
         a.path, a.id = "county_manager/counties", a.county
     wanted = [f.strip() for f in (a.fields or "").split(",") if f.strip()]
 
+    if (a.join or a.where) and not a.kind:
+        ap.error("--join and --where go with --kind")
     try:
         named = S.parse(a.saves, S.read_names(a.saves_file))
     except S.SavesError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
+    if a.kind:
+        return main_kind(a, named, wanted)
     what = f"character {a.char}" if a.char else f"title {a.title}" if a.title else f"{a.path} entry {a.id}"
     labels, places, tables, raws = [], [], [], []
     for label, path in named:
