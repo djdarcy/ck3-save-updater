@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.143] - 2026-11-28
+
+### Added
+- Development: a vendored copy of dazzlecmd-lib's catalogue of folder-link kinds (junctions, symbolic links and the like), hash-checked; nothing uses it yet.
+
 ## [0.6.142] - 2026-11-28
 
 ### Added
@@ -1757,7 +1762,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.142...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.143...HEAD
+[0.6.143]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.142...v0.6.143
 [0.6.142]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.141...v0.6.142
 [0.6.141]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.140...v0.6.141
 [0.6.140]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.139...v0.6.140
