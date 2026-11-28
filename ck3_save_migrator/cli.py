@@ -1035,8 +1035,10 @@ def lint_frame(save_version: str | None, ref_name: str | None, ref_version: str 
 def run_lint(save, args, reference_path: Path | None):
     installs = game_installs(getattr(args, "game_dir", None))
     game_dir = installs[0].path if installs else None
-    if getattr(args, "no_keys", False):
-        return lint_gamestate(save.gamestate, keys=False, game_dir=game_dir)
+    only = lint_only(args)
+    if getattr(args, "no_keys", False) or (only is not None and not {"keys", "families"} & only):
+        # the game data is loaded only when a check that needs it is asked for
+        return lint_gamestate(save.gamestate, keys=False, game_dir=game_dir, only=only)
     from .baselines import game_version
     reference = read_save(reference_path).gamestate if reference_path else None
     # a reference of another version line than the target compares the save with the wrong game: on 1.21 the
@@ -1054,7 +1056,7 @@ def run_lint(save, args, reference_path: Path | None):
     data = load_game_data(game_dir, reference, mods, mods_missing=missing,
                           reference_name=str(reference_path) if reference_path else None,
                           dna_length=target_dna_length(game_dir, args))
-    return lint_gamestate(save.gamestate, known=data, reference=reference, game_dir=game_dir)
+    return lint_gamestate(save.gamestate, known=data, reference=reference, game_dir=game_dir, only=only)
 
 
 def _edit_flags(args) -> list[str]:
@@ -1170,7 +1172,27 @@ def cmd_edit(args) -> int:
     return 0
 
 
+def lint_only(args) -> set[str] | None:
+    """The checks ``--check`` names (comma lists allowed, repeatable), or None for all; an unknown name is refused
+    with the list."""
+    from .lint import checks_available
+    if not getattr(args, "check", None):
+        return None
+    names = {n.strip() for spec in args.check for n in spec.split(",") if n.strip()}
+    unknown = sorted(names - set(checks_available()))
+    if unknown or not names:
+        raise SystemExit(f"error: no lint check named {', '.join(unknown) or repr('')}; "
+                         f"the checks: {', '.join(checks_available())}")
+    return names
+
+
 def cmd_lint(args) -> int:
+    if args.list_checks:
+        from .lint import checks_available
+        print("\n".join(checks_available()))
+        return 0
+    if not args.save:
+        raise SystemExit("error: lint needs a save (or --list-checks)")
     save = read_save_logged(args.save)
     for w in save.warnings:
         say(WARNING, f"WARNING: {w}", "io", err=True)
@@ -1965,7 +1987,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("lint", help="check a 1.20-layout save before loading it: structure, cross-references, "
                                     "unknown keys (exit 4 when an error is found)")
-    p.add_argument("save", help=SAVE_HELP)
+    p.add_argument("save", nargs="?", help=SAVE_HELP)
+    p.add_argument("--check", action="append", metavar="NAME[,NAME...]",
+                   help="run only these checks (repeatable); the others are listed as skipped, so a short report is "
+                        "never mistaken for a clean one. --list-checks names them")
+    p.add_argument("--list-checks", action="store_true", help="list the checks --check can name, and stop")
     p.add_argument("--reference", help="a save written by the target game version, for the key-name check "
                    "(default: $CK3_REFERENCE_SAVE, else the project's 987 reference; 'none' to skip)")
     p.add_argument("--game-dir", help=GAME_DIR_HELP)
@@ -2193,6 +2219,8 @@ def main(argv=None) -> int:
                     file_specs, resolve_channel_specs([f"{s.name}:{s.level}" for s in shows], env_var="CK3SM_SHOW")),
                 channel_defs=CHANNELS, strict_channels=True)
     try:
+        if args.func is cmd_lint:
+            lint_only(args)                          # an unknown --check is refused before the save is looked for
         if getattr(args, "save", None):
             # a path, or the name of a save in the game's 'save games' folder (discover.find_save)
             args.save = str(find_save(args.save))

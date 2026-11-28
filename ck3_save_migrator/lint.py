@@ -1682,39 +1682,60 @@ def check_keys(g: bytes, rep: LintReport, words: set[bytes], sources: list[str])
                   "mods or removed content")
 
 
+def checks_available() -> list[str]:
+    """The checks ``lint --check`` can name, in the order lint runs them: each ``check_<name>`` function that
+    ``lint_gamestate`` calls (read from its source, so a new check is listed without a second list to keep)."""
+    import inspect
+    return list(dict.fromkeys(re.findall(r"\bcheck_(\w+)\(g\b", inspect.getsource(lint_gamestate))))
+
+
 def lint_gamestate(g: bytes, *, game_dir: Path | None = None, reference: bytes | None = None,
                    mod_dirs: list[Path] | None = None, keys: bool = True,
                    known: GameData | tuple[set[bytes], list[str]] | None = None, fields: bool = True,
-                   predecessors: dict | None = None) -> LintReport:
+                   predecessors: dict | None = None, only: set[str] | frozenset[str] | None = None) -> LintReport:
     """All checks on one gamestate. ``known`` reuses a load_game_data() result (a run with two outputs builds
     it once; a (words, sources) pair is accepted too); otherwise it is built from game_dir, reference and
     mod_dirs. ``keys=False`` skips the game-data checks (key names and the reject families). ``fields=False`` skips
-    the carried-fields check (about a minute on a large save)."""
+    the carried-fields check (about a minute on a large save). ``only`` runs just the named checks (names as
+    ``checks_available()`` gives them); each check left out is said in ``skipped``, so a quiet report is never read as
+    a clean one."""
+    if only is not None:
+        unknown = sorted(set(only) - set(checks_available()))
+        if unknown:
+            raise ValueError(f"no lint check named {', '.join(unknown)}; the checks: {', '.join(checks_available())}")
+        rep_skip = [n for n in checks_available() if n not in only]
     rep = LintReport()
     idx = SectionIndex(g)
-    check_structure(g, rep)
-    check_ids(g, rep, idx)
-    check_titles(g, rep, idx)
-    check_primary_titles(g, rep, idx)
-    check_companies(g, rep, idx)
-    check_armies(g, rep, idx)
-    check_ai(g, rep, idx)
-    if reference is not None:
+
+    def run(name: str) -> bool:
+        return only is None or name in only
+
+    run("structure") and check_structure(g, rep)
+    run("ids") and check_ids(g, rep, idx)
+    run("titles") and check_titles(g, rep, idx)
+    run("primary_titles") and check_primary_titles(g, rep, idx)
+    run("companies") and check_companies(g, rep, idx)
+    run("armies") and check_armies(g, rep, idx)
+    run("ai") and check_ai(g, rep, idx)
+    if reference is not None and run("reference_titles"):
         check_reference_titles(g, rep, reference, idx, game_dir=game_dir)
-    if fields:
+    if fields and run("reference_fields"):
         check_reference_fields(g, rep, reference)
-    check_contracts(g, rep, idx)
-    check_claims(g, rep, idx)
-    check_realms(g, rep, idx)
-    check_meta(g, rep, idx)
-    check_scopes(g, rep, idx)
+    run("contracts") and check_contracts(g, rep, idx)
+    run("claims") and check_claims(g, rep, idx)
+    run("realms") and check_realms(g, rep, idx)
+    run("meta") and check_meta(g, rep, idx)
+    run("scopes") and check_scopes(g, rep, idx)
     if game_dir is not None:
-        check_units_passable(g, rep, game_dir, idx)
-        check_capital_holders(g, rep, game_dir)
-    check_county_records_unique(g, rep)
-    check_successor_levels(g, rep, predecessors)
-    check_registries(g, rep, idx)
-    check_references(g, rep, idx)
+        run("units_passable") and check_units_passable(g, rep, game_dir, idx)
+        run("capital_holders") and check_capital_holders(g, rep, game_dir)
+    run("county_records_unique") and check_county_records_unique(g, rep)
+    run("successor_levels") and check_successor_levels(g, rep, predecessors)
+    run("registries") and check_registries(g, rep, idx)
+    run("references") and check_references(g, rep, idx)
+    if only is not None:
+        rep.skipped.extend(f"{n}: not asked for (--check)" for n in rep_skip)
+        keys = keys and bool({"keys", "families"} & set(only))
     if keys:
         if isinstance(known, tuple):
             data = GameData(words=known[0], sources=list(known[1]))
@@ -1723,9 +1744,9 @@ def lint_gamestate(g: bytes, *, game_dir: Path | None = None, reference: bytes |
         rep.stats["game_data"] = list(data.source_paths or data.sources)   # which load the families predict
         if data.mods_missing:
             rep.stats["mods_not_installed"] = list(data.mods_missing)
-        check_keys(g, rep, data.words, data.sources)
-        check_families(g, rep, data, idx)
-    else:
+        run("keys") and check_keys(g, rep, data.words, data.sources)
+        run("families") and check_families(g, rep, data, idx)
+    elif only is None:
         rep.skipped.append("unknown keys and reject families: not requested")
     return rep
 
