@@ -161,6 +161,30 @@ def r53_prosperity_rename(save: CK3Save, ctx, rule):
                               "markers now on a finished innovation": r.marker_on_finished})
 
 
+def _carved_by_the_rule(t, county: str, cap_holder: int, save_id: dict, sv) -> int:
+    """The settlement rule's say on a carved county's count (unit 4, the 1.20 path's created counties): when its
+    step (a) gives the county to a winner other than the capital's holder, the exchange names the capital's holder
+    giving the capital, and the winner holds the barony offered, the county is the winner's; holdings_plan's swap
+    then gives him the capital and the capital's holder the barony offered (c_vianden: Julienne count with
+    b_vianden, Jacques takes b_diekirch; djdarcy's ruling, the settlement DWP). Otherwise the capital's holder (J)."""
+    arenas = t.settle_arenas() if hasattr(t, "settle_arenas") else None
+    a = arenas.get(county) if arenas else None
+    if a is None:
+        return cap_holder
+    from .. import settlement as SR
+    from ..transplant import arena_move
+    cap = next((p for p in a.parts if p.required), None)
+    if cap is None:
+        return cap_holder
+
+    def held_by(key):
+        s = save_id.get(key)
+        return sv.holder(s) if s is not None else None
+
+    al = SR.settle(a)
+    return al.holder if arena_move(al, cap_holder, held_by(cap.id), cap.id, held_by) is not None else cap_holder
+
+
 def carved_counties(t, game_dir: Path, exclude: set[str],
                     kind_a: dict[str, int] | None = None) -> tuple[list[dict], dict[int, int]]:
     """E33 kind (b) (the we-create design, addenda J to P.7): counties 1.21 carved from counties that still exist,
@@ -206,6 +230,8 @@ def carved_counties(t, game_dir: Path, exclude: set[str],
                     raise ValueError(f"carved county {c}: the old county's count {old} holds more of it "
                                      f"({held.count(old)}) than the capital's holder {h} ({held.count(h)}); the "
                                      f"exchange this needs is not built")
+        if h is not None:
+            h = _carved_by_the_rule(t, c, h, save_id, sv)
         if h is None:
             held = [save_id[b] for b in bs[1:] if b in save_id and sv.holder(save_id[b]) is not None]
             # the county the capital's land was carved from; only when the capital is new land (absent from the

@@ -70,6 +70,18 @@ old = "    return got if got is not None and held_by(got) == al.holder else None
 new = "    return got\n\n\ndef successor_ladder"
 
 [[mutant]]
+name = 'n created county: the capital holder always (J only)'
+file = 'ck3_save_migrator/rules/to_1_21.py'
+old = '    return al.holder if arena_move(al, cap_holder, held_by(cap.id), cap.id, held_by) is not None else cap_holder'
+new = '    return cap_holder'
+
+[[mutant]]
+name = 'o created county: the winner always'
+file = 'ck3_save_migrator/rules/to_1_21.py'
+old = '    return al.holder if arena_move(al, cap_holder, held_by(cap.id), cap.id, held_by) is not None else cap_holder'
+new = '    return al.holder'
+
+[[mutant]]
 name = 'h capital class: the reference flag alone decides'
 file = 'ck3_save_migrator/transplant.py'
 old = '    return "capital" if rule_capital in (None, barony) else "baron only"'

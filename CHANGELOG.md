@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.155] - 2026-11-28
+
+### Fixed
+- A county the update creates for 1.21 now goes to the lord with the better claim by the settlement rule, not always to whoever holds its capital barony; the capital's holder then takes another barony of the county as that lord's vassal. On the founding campaign, updated from 1.20, Vianden now goes to Julienne, as ruled, with Jacques on Diekirch.
+
 ## [0.6.154] - 2026-11-28
 
 ### Added
@@ -1817,7 +1822,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.154...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.155...HEAD
+[0.6.155]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.154...v0.6.155
 [0.6.154]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.153...v0.6.154
 [0.6.153]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.152...v0.6.153
 [0.6.152]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.151...v0.6.152

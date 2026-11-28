@@ -147,6 +147,41 @@ def test_the_arena_move_is_not_taken_where_the_save_and_the_rule_disagree():
                           held) is None
 
 
+class _SV:                                                # a save's titles: save id -> holder
+    def __init__(self, holders):
+        self.h = holders
+
+    def holder(self, s):
+        return self.h.get(s)
+
+
+class _T:                                                 # the transplant's arenas, keyed by county
+    def __init__(self, arenas):
+        self.a = arenas
+
+    def settle_arenas(self):
+        return self.a
+
+
+def test_a_created_county_goes_to_the_rules_winner_when_its_a_names_the_capitals_holder(monkeypatch):
+    # c_vianden on the 1.20 path, created by R50: Jacques (33579071) holds b_vianden, Julienne (33596804) b_diekirch
+    from ck3_save_migrator import settlement as SR
+    from ck3_save_migrator.rules.to_1_21 import _carved_by_the_rule
+    arena = SR.Arena(id="c_vianden", tier=2, parts=(SR.Part("b_vianden", 33579071, None, required=True),
+                                                     SR.Part("b_diekirch", 33596804, None)), people={})
+    save_id, sv = {"b_vianden": 1, "b_diekirch": 2}, _SV({1: 33579071, 2: 33596804})
+    ruled = Allocation(arena="c_vianden", holder=33596804, winner=33596804, step="a",
+                       exchanges=[(33579071, "b_vianden", "b_diekirch")])
+    monkeypatch.setattr(SR, "settle", lambda a: ruled)
+    assert _carved_by_the_rule(_T({"c_vianden": arena}), "c_vianden", 33579071, save_id, sv) == 33596804
+    # the exchange offers a barony the winner does not hold: the capital's holder keeps the county (J)
+    monkeypatch.setattr(SR, "settle", lambda a: Allocation(arena="c_vianden", holder=33596804, winner=33596804,
+                                                           step="a", exchanges=[(33579071, "b_vianden", "b_x")]))
+    assert _carved_by_the_rule(_T({"c_vianden": arena}), "c_vianden", 33579071, save_id, sv) == 33579071
+    # no arena for the county: J
+    assert _carved_by_the_rule(_T({}), "c_vianden", 33579071, save_id, sv) == 33579071
+
+
 # 0.6.135: a lone baron's moved barony is a "capital" only when it is the rule's capital of its county
 def test_a_flagged_barony_is_a_capital_only_when_the_rule_takes_it_for_its_county():
     assert capital_class(True, "b_pingxiang", "b_yichun") == "baron only"   # b_yichun: c_yuanzhou's is b_pingxiang
