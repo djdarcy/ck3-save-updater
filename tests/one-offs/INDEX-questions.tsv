@@ -468,4 +468,11 @@ tests/one-offs/with_portrait_mods.py	Make/Do: run one command with the portrait 
 tests/one-offs/x4_write_needs.py	Make/Do: write needs = [...] into each built-in rule's patch.toml.	the package's own code, rules and packaging		yes
 tests/one-offs/x6_lint_counts.py	Do lint's two culture rows give the same counts and hashes from two package trees?	two readers or implementations agree	partly: lint	
 tests/one-offs/x7_compare.py	Do R31's found list and lint's realm rows give the same counts and hashes from two package trees?	two readers or implementations agree		
-tests/one-offs/x7_reader_diffs.py	Where do R31's and lint's two ways of reading contracts and lieges disagree on real saves?	two readers or implementations agree		
+tests/one-offs/x7_reader_diffs.py	Where do R31's and lint's two ways of reading contracts and lieges disagree on real saves?	two readers or implementations agree
+tests/one-offs/thinking/baseline_sources_1_21.py	Which 1.21 buildings, terrains and modifiers add to a province's settlement-size baseline, and by how much?	read the game's own definition files
+tests/one-offs/thinking/baseline_of_successors.py	Do the 1.21 successors of carried 1.20 buildings add to the settlement-size baseline?	read the game's own definition files
+tests/one-offs/thinking/building_food_and_needs_1_21.py	What food supply, food requirement and trade-good needs do named 1.21 buildings carry?	read the game's own definition files
+tests/one-offs/thinking/districts_over_slots.py	How many holdings would carry more regular districts than their slots, taking each family's first-listed successor?	buildings, holdings and districts
+tests/one-offs/thinking/districts_over_slots_by_the_carry.py	How many holdings would carry more regular districts than their slots, choosing districts as the carry does?	buildings, holdings and districts
+tests/one-offs/thinking/fulfilled_needs_census.py	What do 1.21 saves record about buildings' trade-good needs being met, and how do the saves differ?	economy and world health over play
+tests/one-offs/thinking/primaries_fed.py	How many holdings have their needs met, at load and after play?	economy and world health over play
