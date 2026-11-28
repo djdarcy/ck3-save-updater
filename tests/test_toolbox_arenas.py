@@ -74,7 +74,10 @@ def test_the_realm_split_says_who_has_it_instead(rule, monkeypatch):
                      "won: the output has nobody; the rule's holder in the player's realm": 1}
 
 
-def test_the_command_refuses_a_missing_map_or_save(tmp_path, capsys):
+def test_the_command_refuses_a_missing_game_folder(tmp_path, capsys, monkeypatch):
     assert T.main([str(tmp_path / "a.ck3"), str(tmp_path / "b.ck3"), "--old-version", "1.8.1",
-                   "--game-dir", str(tmp_path)]) == 2
-    assert "no landed_titles" in capsys.readouterr().err
+                   "--game-dir", str(tmp_path)]) == 2                              # not a game folder: refused
+    assert "arenas:" in capsys.readouterr().err
+    monkeypatch.setattr(T, "game_dir", lambda explicit: None)                      # no install found at all
+    assert T.main([str(tmp_path / "a.ck3"), str(tmp_path / "b.ck3"), "--old-version", "1.8.1"]) == 2
+    assert "no game folder" in capsys.readouterr().err

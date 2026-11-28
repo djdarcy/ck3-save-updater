@@ -19,7 +19,8 @@ holder or by nobody (the check unit 4's slice re-ran each unit, arena_consumer_c
 the rule moves must be held as the rule says (adapter_table.py's reading). --realm splits the disagreements as
 split_79.py did: won from a reference character or from a campaign person, and by members of the player's realm or not.
 
-Read-only. Needs the game folder for the new map (--game-dir, else $CK3_GAME_DIR, else the usual Steam path).
+Read-only. Needs the game folder for the new map: --game-dir, else $CK3_GAME_DIR, else the install the package finds
+through Steam's own records.
 """
 from __future__ import annotations
 
@@ -34,7 +35,13 @@ from .. import settlement as S
 from .. import settlement_ck3 as A
 from . import saves as S2
 
-STEAM_GAME = Path(r"E:\SteamLibrary\steamapps\common\Crusader Kings III\game")
+def game_dir(explicit: str | None) -> Path | None:
+    """The game folder: --game-dir, else $CK3_GAME_DIR, else what the package finds through Steam's own records
+    (discover.discover_games, the same search ``ck3update lint`` uses); the newest install first. None when there is
+    none."""
+    from ..discover import discover_games
+    found = discover_games(explicit, os.environ.get("CK3_GAME_DIR"))
+    return found[0].path if found else None
 
 
 def compare(arenas: list, out_titles: dict, parts: bool = False) -> tuple[Counter, list]:
@@ -94,12 +101,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--parts", action="store_true", help="every part must be held as the rule says")
     ap.add_argument("--realm", action="store_true", help="split the disagreements by realm and by who has them instead")
     ap.add_argument("--list", type=int, default=40, help="rows shown (default 40; 0 for all)")
-    ap.add_argument("--game-dir", help="the game's 'game' folder (default $CK3_GAME_DIR, else the Steam path)")
+    ap.add_argument("--game-dir", help="the game's 'game' folder (default: $CK3_GAME_DIR, else the install the "
+                                       "package finds through Steam)")
     a = ap.parse_args(argv)
-    game = Path(a.game_dir or os.environ.get("CK3_GAME_DIR") or STEAM_GAME)
-    new_lt = game / "common" / "landed_titles"
-    if not new_lt.is_dir():
-        print(f"arenas: no landed_titles under {game} (give --game-dir)", file=sys.stderr)
+    try:
+        game = game_dir(a.game_dir)
+    except (OSError, ValueError) as e:                 # a --game-dir that is not a game folder is refused by discover
+        print(f"arenas: {e}", file=sys.stderr)
+        return 2
+    new_lt = game / "common" / "landed_titles" if game else None
+    if new_lt is None or not new_lt.is_dir():
+        print(f"arenas: no game folder with common/landed_titles found{f' at {game}' if game else ''} "
+              "(give --game-dir)", file=sys.stderr)
         return 2
     old_lt, why = D.old_map(None, a.old_version)
     if old_lt is None:
