@@ -82,6 +82,24 @@ old = '    return al.holder if arena_move(al, cap_holder, held_by(cap.id), cap.i
 new = '    return al.holder'
 
 [[mutant]]
+name = 'p carved won: the capital rung may decide'
+file = 'ck3_save_migrator/rules/to_1_21.py'
+old = '        if first is None or first == len(top) - 1:'
+new = '        if first is None:'
+
+[[mutant]]
+name = 'q carved won: a holder may lose parts'
+file = 'ck3_save_migrator/rules/to_1_21.py'
+old = '    return not SR.holdings_kept(a, al)'
+new = '    return True'
+
+[[mutant]]
+name = 'r carved won: the row holder may be the winner'
+file = 'ck3_save_migrator/rules/to_1_21.py'
+old = '    if al.holder in (None, row_holder) or not al.rungs:'
+new = '    if al.holder is None or not al.rungs:'
+
+[[mutant]]
 name = 'h capital class: the reference flag alone decides'
 file = 'ck3_save_migrator/transplant.py'
 old = '    return "capital" if rule_capital in (None, barony) else "baron only"'

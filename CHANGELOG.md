@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.157] - 2026-11-28
+
+### Fixed
+- A county the update creates now goes to the lord the settlement rule picks when he has more of its land or holds the title above it, even if someone else would have been named by the old rule; whoever gives way keeps every barony he held there, and the report says so. On the founding campaign, updated from 1.20, this is Bogen and Echternach.
+
 ## [0.6.156] - 2026-11-28
 
 ### Fixed
@@ -1827,7 +1832,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.156...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.157...HEAD
+[0.6.157]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.156...v0.6.157
 [0.6.156]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.155...v0.6.156
 [0.6.155]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.154...v0.6.155
 [0.6.154]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.153...v0.6.154

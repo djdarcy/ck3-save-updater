@@ -182,6 +182,42 @@ def test_a_created_county_goes_to_the_rules_winner_when_its_a_names_the_capitals
     assert _carved_by_the_rule(_T({}), "c_vianden", 33579071, save_id, sv) == 33579071
 
 
+def _carved(parts, holder, rungs, after):
+    from ck3_save_migrator import settlement as SR
+    a = SR.Arena(id="c_x", tier=2, parts=tuple(SR.Part(*p) for p in parts), people={})
+    return a, Allocation(arena="c_x", holder=holder, winner=holder, step="won", rungs=rungs, parts=after)
+
+
+def test_a_carved_county_won_on_the_land_or_the_title_above_goes_to_the_winner():
+    from ck3_save_migrator.rules.to_1_21 import carved_won
+    # c_bogen, 1.20 path: 16823861 has more of the land (2 to 1); 72962 holds no part
+    a, al = _carved([("b_tegernheim", None, 72962, True), ("b_deggendorf", 33590696, 16823861),
+                     ("b_waldkirchen", None, 16823861)], 16823861,
+                    {72962: (1, 1, False, True), 16823861: (2, 0, False, False)},
+                    {"b_tegernheim": 16823861, "b_deggendorf": 33590696, "b_waldkirchen": None})
+    assert carved_won(a, al, 72962)
+    assert not carved_won(a, al, 16823861)          # the row already gives it to the winner: nothing to change
+    # c_echternach: equal land, 50349811 holds the title above; Julienne (33596804) holds no part
+    a, al = _carved([("b_echternach", None, None, True), ("b_beda", None, 50349811), ("b_prum", 50346689, 33596804)],
+                    50349811, {50349811: (1, 0, True, False), 33596804: (1, 0, False, False)},
+                    {"b_echternach": 50349811, "b_beda": None, "b_prum": 50346689})
+    assert carved_won(a, al, 33596804)
+
+
+def test_a_carved_county_won_on_the_capital_alone_or_at_a_holders_cost_stays():
+    from ck3_save_migrator.rules.to_1_21 import carved_won
+    # the winner differs only on the last rung (the capital's land): the row's holder keeps it
+    a, al = _carved([("b_cap", None, 20, True), ("b_o", None, 21)], 20,
+                    {20: (1, 0, False, True), 21: (1, 0, False, False)}, {"b_cap": 20, "b_o": None})
+    assert not carved_won(a, al, 21)
+    # the loser held a part and would hold fewer afterwards
+    a, al = _carved([("b_cap", None, 20, True), ("b_o", 21, 20), ("b_p", None, 20)], 20,
+                    {20: (3, 0, False, True), 21: (0, 0, False, False)}, {"b_cap": 20, "b_o": 20, "b_p": None})
+    assert not carved_won(a, al, 21)
+    # the rule already gives it to the row's holder
+    assert not carved_won(a, al, 20)
+
+
 # 0.6.135: a lone baron's moved barony is a "capital" only when it is the rule's capital of its county
 def test_a_flagged_barony_is_a_capital_only_when_the_rule_takes_it_for_its_county():
     assert capital_class(True, "b_pingxiang", "b_yichun") == "baron only"   # b_yichun: c_yuanzhou's is b_pingxiang

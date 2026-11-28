@@ -182,7 +182,28 @@ def _carved_by_the_rule(t, county: str, cap_holder: int, save_id: dict, sv) -> i
         return sv.holder(s) if s is not None else None
 
     al = SR.settle(a)
+    if al.step == "won":
+        return al.holder if carved_won(a, al, cap_holder) else cap_holder
     return al.holder if arena_move(al, cap_holder, held_by(cap.id), cap.id, held_by) is not None else cap_holder
+
+
+def carved_won(a, al, row_holder: int) -> bool:
+    """The settlement's "won" for a carved county another campaign person would get (c_bogen, c_echternach on the
+    1.20 path), on the director's two conditions (2026-11-27): (1) the winner wins on the land or the title above,
+    not on the capital's land alone -- the rung that separates him from the strongest other is not the last; (2)
+    nobody holds fewer of the county's parts than before (the rule's own invariant, holdings_kept)."""
+    from .. import settlement as SR
+    if al.holder in (None, row_holder) or not al.rungs:
+        return False
+    top = al.rungs.get(al.holder)
+    others = sorted((r for p, r in al.rungs.items() if p != al.holder), reverse=True)
+    if top is None:
+        return False
+    if others:
+        first = next((i for i, (x, y) in enumerate(zip(top, others[0])) if x != y), None)
+        if first is None or first == len(top) - 1:
+            return False
+    return not SR.holdings_kept(a, al)
 
 
 def carved_counties(t, game_dir: Path, exclude: set[str],
@@ -230,8 +251,6 @@ def carved_counties(t, game_dir: Path, exclude: set[str],
                     raise ValueError(f"carved county {c}: the old county's count {old} holds more of it "
                                      f"({held.count(old)}) than the capital's holder {h} ({held.count(h)}); the "
                                      f"exchange this needs is not built")
-        if h is not None:
-            h = _carved_by_the_rule(t, c, h, save_id, sv)
         if h is None:
             held = [save_id[b] for b in bs[1:] if b in save_id and sv.holder(save_id[b]) is not None]
             # the county the capital's land was carved from; only when the capital is new land (absent from the
@@ -245,12 +264,18 @@ def carved_counties(t, game_dir: Path, exclude: set[str],
                 raise ValueError(f"carved county {c}: the counties its land came from have different campaign "
                                  f"holders ({sorted(holders)}); refusing to choose")
             h = next(iter(holders))
+        before = h
+        h = _carved_by_the_rule(t, c, h, save_id, sv)
         # the county the land was carved from: its record (development, control, culture, faith) is the new county's
         # starting record (E38 / GAME-BUGS #20: the game's own creation starts at 0 and loses it for good)
         src = sv.de_jure(cap) if cap is not None else next(
             (sv.de_jure(save_id[b]) for b in bs[1:] if b in save_id and sv.holder(save_id[b]) is not None), None)
+        over = None
+        if h != before:     # the settlement's winner, over the holder J or P.5 named: who he was, what he keeps here
+            kept = [b for b in bs if b in save_id and sv.holder(save_id[b]) == before]
+            over = f"by the settlement rule over {before}, who keeps {', '.join(kept) if kept else 'no barony here'}"
         rows.append({"key": bs[0], "holder": h, "successors": [c], "id": cap, "old_liege_key": None,
-                     "parent": t.save_title_key(src) if src is not None else None})
+                     "parent": t.save_title_key(src) if src is not None else None, "settled_over": over})
         carved[by_key[c]] = h
     return rows, carved
 
@@ -604,7 +629,8 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
         lg = given.get(r, (None, None, None))[1] if r is not None else None
         carved_lines.append(f"{c}: count {row['holder']} (capital {row['key']}), liege "
                             f"{t.output_title_key(lg) if lg is not None else 'none'}, record from "
-                            f"{row.get('parent') or '-'}")
+                            f"{row.get('parent') or '-'}" + (f"; {row['settled_over']}" if row.get("settled_over")
+                                                             else ""))
     return rule.result(matched=len(want), edited=len(ep.edits),
                        extra={"new_duchies": names, "counties_to_new_duchies": rep["counties_to_new_duchies"],
                               "duchy_holders": rep["duchy_holders"], "baronies_moved": baronies_moved,
