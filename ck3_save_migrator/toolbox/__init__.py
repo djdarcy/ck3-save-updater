@@ -7,4 +7,7 @@ argparse, and writes nothing unless given a path to write to.
 
     record    one record's fields across saves, the differing fields marked
     holders   who holds what across saves: by person, by title, the largest holders, who changed rank
+    census    which characters a reference save's history gives an id that a campaign save lacks
+    relations every relation a save holds, compared before and after: kept, changed or gone
+    databases how many entries each database holds in each save, and which fields its entries carry
 """

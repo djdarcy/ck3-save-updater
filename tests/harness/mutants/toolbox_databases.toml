@@ -1,0 +1,50 @@
+# The toolbox's databases tool (the tooling goal's slice 4).
+select = ["tests/test_toolbox_databases.py"]
+
+[[mutant]]
+name = "d1 a missing database is shown as 0"
+file = "ck3_save_migrator/toolbox/databases.py"
+old = '        rows.append([path] + [ABSENT if v is None else str(v) for v in row])'
+new = '        rows.append([path] + [str(v or 0) for v in row])'
+
+[[mutant]]
+name = "d2 a database a save lacks does not count as differing"
+file = "ck3_save_migrator/toolbox/databases.py"
+old = '    return lo == 0 and hi > 0 or (lo > 0 and hi > ratio * lo)'
+new = '    return lo > 0 and hi > ratio * lo'
+
+[[mutant]]
+name = "d3 the ratio is not applied"
+file = "ck3_save_migrator/toolbox/databases.py"
+old = '    return lo == 0 and hi > 0 or (lo > 0 and hi > ratio * lo)'
+new = '    return lo == 0 and hi > 0 or (lo > 0 and hi > lo)'
+
+[[mutant]]
+name = "d4 --only-diff keeps every row"
+file = "ck3_save_migrator/toolbox/databases.py"
+old = "        if only_diff is not None and not d:\n            continue"
+new = "        if False:\n            continue"
+
+[[mutant]]
+name = "d5 a field share counts empty fields as carried"
+file = "ck3_save_migrator/toolbox/databases.py"
+old = '{k: f["present"] / n for k, f in cov["fields"].items()}'
+new = '{k: 1.0 for k, f in cov["fields"].items()}'
+
+[[mutant]]
+name = "d6 a field share that differs is not marked"
+file = "ck3_save_migrator/toolbox/databases.py"
+old = '            marks.append(bool(known) and max(known) - min(known) > a.field_gap)'
+new = '            marks.append(False)'
+
+[[mutant]]
+name = "d7 a database with no entries is listed"
+file = "ck3_save_migrator/toolbox/databases.py"
+old = "        if n:\n            out[path] = n"
+new = "        out[path] = n"
+
+[[mutant]]
+name = "d8 a missing save does not stop the command"
+file = "ck3_save_migrator/toolbox/databases.py"
+old = "        print(f\"databases: {e}\", file=sys.stderr)\n        return 2"
+new = "        print(f\"databases: {e}\", file=sys.stderr)\n        return 0"

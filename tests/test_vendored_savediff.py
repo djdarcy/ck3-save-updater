@@ -30,7 +30,10 @@ TOKEN = "ck3_save_migrator"
 # host modules (outside _vendor) allowed to import savediff; the future `diff` command goes here too.
 # baselines.py (0.5.20): the per-version field baseline, built with savediff's field_coverage (carried-fields goal S2);
 # lint.py (0.5.21): the carried-fields check, which compares a save's entries with a witness's (S3)
-ALLOWED_IMPORTERS: set[str] = {"ck3_save_migrator.baselines", "ck3_save_migrator.lint"}
+# toolbox/databases.py (the tooling goal, 2026-11-27): entries per database across saves, by database_paths and
+# field_coverage, the same reading the baselines are built with
+ALLOWED_IMPORTERS: set[str] = {"ck3_save_migrator.baselines", "ck3_save_migrator.lint",
+                               "ck3_save_migrator.toolbox.databases"}
 
 
 def _files(root: Path) -> set[str]:
