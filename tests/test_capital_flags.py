@@ -59,3 +59,15 @@ def test_a_capital_that_is_not_under_the_county_in_this_save_gets_no_stand_in():
 def test_an_unheld_county_is_left_alone():
     r = one_flag_per_county(save(a1=FLAG, b1=FLAG, c1=FLAG), ORDER)
     assert r.gamestate == save(a1=FLAG, b1=FLAG, c1=FLAG) and "b_u1" not in flags(r.gamestate)
+
+
+def test_an_unheld_capital_with_no_holding_is_the_games_and_one_with_a_holding_is_named(monkeypatch, tmp_path):
+    # E53 / the director's position (b), 2026-11-28: b_soest's province had an empty holding block in our output; the
+    # game built a castle and gave it to the count at load. A holding with nobody on the barony would be a real case.
+    from ck3_save_migrator import mapdata
+    from ck3_save_migrator.rules.to_1_21 import capitals_without_holding
+    g = (b"provinces={\n\t2674={\n\t\tholding={\n\t\t\tbuildings={ {\n\t\t\t\t}\n }\n\t\t\tincome=0\n\t\t}\n\t}\n"
+         b"\t2675={\n\t\tholding={\n\t\t\ttype=castle_holding\n\t\t\tincome=1\n\t\t}\n\t}\n}\n")
+    monkeypatch.setattr(mapdata, "barony_provinces", lambda game_dir: {"b_soest": 2674, "b_built": 2675})
+    lines = ["c_soest: b_soest held by None, the count is 50343376", "c_built: b_built held by None, the count is 7"]
+    assert capitals_without_holding(g, tmp_path, lines) == ([lines[0]], [lines[1]])

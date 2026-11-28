@@ -1,0 +1,16 @@
+# R56's unheld capitals split into "no holding yet" (the game's) and a real case (E53; the director's (b),
+# 2026-11-28), and the test that pins it.
+
+select = ["tests/test_capital_flags.py"]
+
+[[mutant]]
+name = "a every unheld capital is the game's"
+file = 'ck3_save_migrator/rules/to_1_21.py'
+old = "        (other if has_holding(b) else no_holding).append(line)"
+new = "        no_holding.append(line)"
+
+[[mutant]]
+name = 'b a holding block without a type counts as a holding'
+file = 'ck3_save_migrator/rules/to_1_21.py'
+old = '        return e is not None and re.search(rb"holding=\{\s*type=", g[e.open:e.close]) is not None'
+new = '        return e is not None and re.search(rb"holding=\{", g[e.open:e.close]) is not None'

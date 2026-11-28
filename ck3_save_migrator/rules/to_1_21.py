@@ -687,6 +687,8 @@ def r56_one_capital_flag(save: CK3Save, ctx, rule):
     if edits:
         save.set_gamestate(r.gamestate)
     held_by_another = [x for x in r.not_counts if " held by None," not in x]
+    no_holding, unheld = capitals_without_holding(save.gamestate, Path(ctx.game_dir),
+                                                  [x for x in r.not_counts if " held by None," in x])
     return rule.result(matched=r.counties, edited=edits, extra={
         "flag_added": len(r.added), "flag_moved": r.moved, "second_flag_cleared": r.cleared,
         "capital_held_by_another": held_by_another,
@@ -695,5 +697,31 @@ def r56_one_capital_flag(save: CK3Save, ctx, rule):
             "barony unless a later rule settles the county first: a county no plan touches is settled by the "
             "settlement rule (to come); a reference ruler's barony goes to the count by swap or outright (to come)"
         ) if held_by_another else None,
-        "capital_unheld": len(r.not_counts) - len(held_by_another),
+        "capital_no_holding_yet": len(no_holding),
+        "capital_no_holding_yet_note": (
+            "the capital has no holding yet: the game builds one and gives it to the count at load (in a save the game "
+            "writes, a barony is held exactly when it has a holding; witness b_soest in the proof load of 2026-11-26)"
+        ) if no_holding else None,
+        "capital_unheld": unheld,
         "left_to_the_game": r.left})
+
+
+def capitals_without_holding(g: bytes, game_dir: Path, unheld: list[str]) -> tuple[list[str], list[str]]:
+    """R56's unheld capitals, split: those whose province has no holding (left to the game, which builds one and gives
+    it to the count at load: the director, 2026-11-28, position (b); E53) and those that have a holding and nobody
+    holding the barony (a case the rule owes an answer to; none in a game-written save). ``unheld``: R56's lines
+    "c_x: b_y held by None, the count is M"."""
+    from ..mapdata import barony_provinces
+    from .. import translate as T
+    bp = barony_provinces(game_dir)
+    prov = dict(T.entries(g, "provinces"))
+
+    def has_holding(barony: str) -> bool:
+        e = prov.get(bp.get(barony))
+        return e is not None and re.search(rb"holding=\{\s*type=", g[e.open:e.close]) is not None
+
+    no_holding, other = [], []
+    for line in unheld:
+        b = line.split(": ", 1)[1].split(" ", 1)[0]
+        (other if has_holding(b) else no_holding).append(line)
+    return no_holding, other
