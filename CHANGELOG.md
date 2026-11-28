@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.147] - 2026-11-28
+
+### Added
+- A new toolbox tool, `logs`, reads the game's logs: repeated messages folded into families with their counts, two runs compared, or one log read as a listing.
+
 ## [0.6.146] - 2026-11-28
 
 ### Added
@@ -1777,7 +1782,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.146...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.147...HEAD
+[0.6.147]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.146...v0.6.147
 [0.6.146]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.145...v0.6.146
 [0.6.145]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.144...v0.6.145
 [0.6.144]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.143...v0.6.144

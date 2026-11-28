@@ -1,0 +1,68 @@
+# The toolbox's logs (the tooling goal's slice 7).
+select = ["tests/test_toolbox_logs.py"]
+
+[[mutant]]
+name = "l1 the source location is kept"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = '    s = SOURCE.sub("[src]", s)'
+new = '    pass'
+
+[[mutant]]
+name = "l2 quoted names are kept"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = "    s = QUOTED.sub(\"'X'\", s)"
+new = "    pass"
+
+[[mutant]]
+name = "l3 the word after a known prefix is kept"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = '    s = WORD_AFTER.sub(lambda m: m.group(1) + "W", s)'
+new = '    pass'
+
+[[mutant]]
+name = "l4 lines without a timestamp count"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = "    if not STAMP.match(line):\n        return None\n    s = STAMP.sub"
+new = "    if False:\n        return None\n    s = STAMP.sub"
+
+[[mutant]]
+name = "l5 --until is ignored"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = "        if until and STAMP.match(line) and line[1:9] > until:\n            break"
+new = "        if False:\n            break"
+
+[[mutant]]
+name = "l6 any change counts"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = "if abs(b[k] - a[k]) > max(2, a[k] * 0.05)),"
+new = "if b[k] != a[k]),"
+
+[[mutant]]
+name = "l7 the 5% rule is dropped"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = "if abs(b[k] - a[k]) > max(2, a[k] * 0.05)),"
+new = "if abs(b[k] - a[k]) > 2),"
+
+[[mutant]]
+name = "l8 a title's key is not read"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = "        if (k := KEY.search(nxt)):"
+new = "        if False:"
+
+[[mutant]]
+name = "l9 the end marker is listed as a kind"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = "        if kind == \"END\":\n            ended = True\n            continue"
+new = "        if kind == \"END\":\n            ended = True"
+
+[[mutant]]
+name = "l10 a marker with no scope is dropped"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = '        obj = {"type": s.group(1), "id": s.group(2)} if s else {"type": "?", "id": "?"}'
+new = '        if not s:\n            continue\n        obj = {"type": s.group(1), "id": s.group(2)}'
+
+[[mutant]]
+name = "l11 --grep is ignored"
+file = "ck3_save_migrator/toolbox/logs.py"
+old = "        new, gone, changed = ([x for x in lst if keep(x[0])] for lst in (new, gone, changed))"
+new = "        pass"
