@@ -12,8 +12,8 @@ new = "        no_holding.append(line)"
 [[mutant]]
 name = 'c a holder left with nothing loses it too'
 file = 'ck3_save_migrator/capital_flags.py'
-old = '        if held.get(giver, 0) - taken.get(giver, 0) <= 1 or barony not in ids or giver not in chars or count not in chars:'
-new = '        if barony not in ids or giver not in chars or count not in chars:'
+old = '        landless = held.get(giver, 0) - taken.get(giver, 0) <= 1'
+new = '        landless = False'
 
 [[mutant]]
 name = 'd the giver keeps it in his domain'
@@ -32,6 +32,30 @@ name = 'f the holder field is not rewritten'
 file = 'ck3_save_migrator/capital_flags.py'
 old = '        repl.append((e.open + hm.start(1), e.open + hm.end(1), str(count).encode()))'
 new = '        pass'
+
+[[mutant]]
+name = 'g a lone baron is taken whoever his liege is'
+file = 'ck3_save_migrator/capital_flags.py'
+old = '        if landless and (ct is None or ct[1] != count):'
+new = '        if landless and ct is None:'
+
+[[mutant]]
+name = 'h the lone baron keeps his contract'
+file = 'ck3_save_migrator/capital_flags.py'
+old = '            repl.append((a, b, b""))'
+new = '            pass'
+
+[[mutant]]
+name = 'i the lone baron gets no employer'
+file = 'ck3_save_migrator/capital_flags.py'
+old = '            text = _set_employer(text, gone[c][0])'
+new = '            pass'
+
+[[mutant]]
+name = 'j the count keeps the dead contract in his list'
+file = 'ck3_save_migrator/capital_flags.py'
+old = '            text = _edit_landed_list(text, b"vassal_contracts", drop=lost_contract[c])'
+new = '            pass'
 
 [[mutant]]
 name = 'b a holding block without a type counts as a holding'

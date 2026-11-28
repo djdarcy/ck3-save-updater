@@ -121,8 +121,19 @@ def capitals_to_counts(g: bytes, lines: list[str]) -> Given:
     other land: one left with nothing is displacement, another unit's (c_slupsk: 117361 holds only b_stolp), and
     stays in ``left``. ``lines``: R56's "c_x: b_y held by N, the count is M". The barony's holder is rewritten and it
     moves from the holder's ``landed_data/domain`` to the count's."""
-    from .transplant import _edit_landed_list
+    from .transplant import _edit_landed_list, _set_employer, _set_landed_scalar
     out = Given(gamestate=g)
+    contracts: dict[int, tuple[int, int | None, object]] = {}   # vassal -> (contract id, liege, entry)
+    for path in ("vassal_contracts/database", "vassal_contracts/active"):
+        try:
+            for i, e in T.entries(g, path):
+                body = g[e.open:e.close]
+                v = re.search(rb"\n\t+vassal=(\d+)", body)
+                lg = re.search(rb"\n\t+liege=(\d+)", body)
+                if v:
+                    contracts[int(v.group(1))] = (i, int(lg.group(1)) if lg else None, e)
+        except T.TranslationError:
+            continue
     ids: dict[str, int] = {}
     held: dict[int, int] = {}
     hold_of: dict[str, int | None] = {}
@@ -138,6 +149,7 @@ def capitals_to_counts(g: bytes, lines: list[str]) -> Given:
     titles = dict(T.entries(g, "landed_titles/landed_titles"))
     chars = dict(T.entries(g, "living"))
     repl: list[tuple[int, int, bytes]] = []
+    court: list[tuple[int, int, int, int]] = []     # (displaced, count, contract id, barony id)
     taken: dict[int, int] = {}
     dom: dict[int, tuple[list, set]] = {}
     for line in lines:
@@ -146,20 +158,47 @@ def capitals_to_counts(g: bytes, lines: list[str]) -> Given:
             out.left.append(line)
             continue
         county, barony, giver, count = m.group(1), m.group(2), int(m.group(3)), int(m.group(4))
-        if held.get(giver, 0) - taken.get(giver, 0) <= 1 or barony not in ids or giver not in chars or count not in chars:
+        if barony not in ids or giver not in chars or count not in chars:
             out.left.append(line)
             continue
+        landless = held.get(giver, 0) - taken.get(giver, 0) <= 1
+        ct = contracts.get(giver)
+        if landless and (ct is None or ct[1] != count):
+            out.left.append(line)       # left with nothing and not the count's vassal: named, not guessed
+            continue
+        if landless:
+            # the displaced baron is the count's own vassal (c_slupsk: 117361 holds only b_stolp, under 50341665):
+            # he goes to the count's court, as the settling plan's "landless" fate does (the director, 2026-11-28:
+            # an invented ruler gives way and joins the court of the one who took the county; the authored and
+            # script-named go to a court in the default)
+            cid, _lg, ce = ct
+            a, b = gs.removal_span(g, ce.start, ce.end)
+            repl.append((a, b, b""))
+            court.append((giver, count, cid, ids[barony]))
         e = titles[ids[barony]]
         hm = re.search(rb"\n\tholder=(\d+)", g[e.open:e.close])
         repl.append((e.open + hm.start(1), e.open + hm.end(1), str(count).encode()))
         taken[giver] = taken.get(giver, 0) + 1
         dom.setdefault(giver, ([], set()))[1].add(ids[barony])
         dom.setdefault(count, ([], set()))[0].append(ids[barony])
-        out.given.append(f"{county}: {barony} to the count {count}, from {giver} (who keeps "
-                         f"{held[giver] - taken[giver]} titles)")
+        out.given.append(f"{county}: {barony} to the count {count}, from {giver} " + (
+            "(who holds nothing else: now at the count's court)" if landless else
+            f"(who keeps {held[giver] - taken[giver]} titles)"))
+    gone = {g_: (c_, cid, b) for g_, c_, cid, b in court}
+    lost_contract = {c_: set() for _g, c_, _cid, _b in court}
+    for _g, c_, cid, _b in court:
+        lost_contract[c_].add(cid)
     for c, (add, drop) in dom.items():
         e = chars[c]
-        repl.append((e.start, e.end, _edit_landed_list(g[e.start:e.end], b"domain", add=add, drop=drop)))
+        text = _edit_landed_list(g[e.start:e.end], b"domain", add=add, drop=drop)
+        if c in lost_contract:
+            text = _edit_landed_list(text, b"vassal_contracts", drop=lost_contract[c])
+        if c in gone:
+            rc = re.search(rb"\n\t\trealm_capital=(\d+)", text)
+            if rc and int(rc.group(1)) == gone[c][2]:
+                text = _set_landed_scalar(text, b"realm_capital", None)
+            text = _set_employer(text, gone[c][0])
+        repl.append((e.start, e.end, text))
     new = g
     for a, b, text in sorted(repl, reverse=True):
         new = new[:a] + text + new[b:]

@@ -81,6 +81,29 @@ def test_a_capital_another_holds_goes_to_the_count_unless_its_holder_would_be_le
     assert "55600={\n\tlanded_data={\n\t\tdomain={ 1 2 }" in s and "500={\n\tlanded_data={\n\t\tdomain={ 3 9 }" in s
 
 
+def test_a_lone_baron_who_is_the_counts_vassal_gives_up_the_capital_and_goes_to_the_counts_court():
+    # unit 4 (3), c_slupsk: 117361 holds only b_stolp and is 50341665's vassal (contract 10496)
+    from ck3_save_migrator.capital_flags import capitals_to_counts
+    char = lambda i, dom, extra="": (f"{i}={{\n\tlanded_data={{\n\t\tdomain={{ {dom} }}\n{extra}\t}}\n}}\n")
+    g = gamestate(
+        living=char(50341665, "4", "\t\tvassal_contracts={ 10496 }\n")
+        + char(117361, "5", "\t\trealm_capital=5\n"),
+        titles=title(4, "c_slupsk", "\tholder=50341665\n") + title(5, "b_stolp", "\tholder=117361\n"),
+        extra="vassal_contracts={\n\tdatabase={\n\t\t10496={\n\t\t\tvassal=117361\n\t\t\tliege=50341665\n\t\t}\n\t}\n}\n")
+    r = capitals_to_counts(g, ["c_slupsk: b_stolp held by 117361, the count is 50341665"])
+    assert r.given == ["c_slupsk: b_stolp to the count 50341665, from 117361 (who holds nothing else: now at the "
+                       "count's court)"] and r.left == []
+    s = r.gamestate.decode()
+    assert "5={\n\tkey=b_stolp\n\tholder=50341665\n" in s
+    assert "10496={" not in s                                         # his contract is gone
+    assert "vassal_contracts={  }" in s or "vassal_contracts={ }" in s  # and gone from the count's list
+    assert "employer=50341665" in s and "realm_capital=5" not in s    # at the count's court, no realm capital
+    # a lone baron whose liege is someone else stays, named
+    g2 = g.replace(b"liege=50341665", b"liege=999")
+    r2 = capitals_to_counts(g2, ["c_slupsk: b_stolp held by 117361, the count is 50341665"])
+    assert r2.given == [] and len(r2.left) == 1
+
+
 def test_an_unheld_capital_with_no_holding_is_the_games_and_one_with_a_holding_is_named(monkeypatch, tmp_path):
     # E53 / the director's position (b), 2026-11-28: b_soest's province had an empty holding block in our output; the
     # game built a castle and gave it to the count at load. A holding with nobody on the barony would be a real case.
