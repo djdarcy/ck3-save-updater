@@ -61,6 +61,26 @@ def test_an_unheld_county_is_left_alone():
     assert r.gamestate == save(a1=FLAG, b1=FLAG, c1=FLAG) and "b_u1" not in flags(r.gamestate)
 
 
+def test_a_capital_another_holds_goes_to_the_count_unless_its_holder_would_be_left_with_nothing():
+    # unit 4 (2), the reference rulers' capitals: 110904 (an emperor, many titles) holds c_xingqing's capital and keeps
+    # the rest; 117361 holds only b_stolp (c_slupsk's capital) and is left to the displacement unit
+    from ck3_save_migrator.capital_flags import capitals_to_counts
+    char = lambda i, dom: f"{i}={{\n\tlanded_data={{\n\t\tdomain={{ {dom} }}\n\t}}\n}}\n"
+    g = gamestate(
+        living=char(55600, "1") + char(500, "2 3 9") + char(50341665, "4") + char(117361, "5"),
+        titles=title(1, "c_xingqing", "\tholder=55600\n") + title(2, "b_shunzheng", "\tholder=500\n")
+        + title(3, "b_other", "\tholder=500\n") + title(9, "k_big", "\tholder=500\n")
+        + title(4, "c_slupsk", "\tholder=50341665\n") + title(5, "b_stolp", "\tholder=117361\n"))
+    lines = ["c_xingqing: b_shunzheng held by 500, the count is 55600",
+             "c_slupsk: b_stolp held by 117361, the count is 50341665"]
+    r = capitals_to_counts(g, lines)
+    assert r.given == ["c_xingqing: b_shunzheng to the count 55600, from 500 (who keeps 2 titles)"]
+    assert r.left == [lines[1]]
+    s = r.gamestate.decode()
+    assert "2={\n\tkey=b_shunzheng\n\tholder=55600\n" in s and "5={\n\tkey=b_stolp\n\tholder=117361\n" in s
+    assert "55600={\n\tlanded_data={\n\t\tdomain={ 1 2 }" in s and "500={\n\tlanded_data={\n\t\tdomain={ 3 9 }" in s
+
+
 def test_an_unheld_capital_with_no_holding_is_the_games_and_one_with_a_holding_is_named(monkeypatch, tmp_path):
     # E53 / the director's position (b), 2026-11-28: b_soest's province had an empty holding block in our output; the
     # game built a castle and gave it to the count at load. A holding with nobody on the barony would be a real case.

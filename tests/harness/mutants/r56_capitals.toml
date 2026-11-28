@@ -10,6 +10,30 @@ old = "        (other if has_holding(b) else no_holding).append(line)"
 new = "        no_holding.append(line)"
 
 [[mutant]]
+name = 'c a holder left with nothing loses it too'
+file = 'ck3_save_migrator/capital_flags.py'
+old = '        if held.get(giver, 0) - taken.get(giver, 0) <= 1 or barony not in ids or giver not in chars or count not in chars:'
+new = '        if barony not in ids or giver not in chars or count not in chars:'
+
+[[mutant]]
+name = 'd the giver keeps it in his domain'
+file = 'ck3_save_migrator/capital_flags.py'
+old = '        dom.setdefault(giver, ([], set()))[1].add(ids[barony])'
+new = '        dom.setdefault(giver, ([], set()))'
+
+[[mutant]]
+name = 'e the count does not gain it in his domain'
+file = 'ck3_save_migrator/capital_flags.py'
+old = '        dom.setdefault(count, ([], set()))[0].append(ids[barony])'
+new = '        dom.setdefault(count, ([], set()))'
+
+[[mutant]]
+name = 'f the holder field is not rewritten'
+file = 'ck3_save_migrator/capital_flags.py'
+old = '        repl.append((e.open + hm.start(1), e.open + hm.end(1), str(count).encode()))'
+new = '        pass'
+
+[[mutant]]
 name = 'b a holding block without a type counts as a holding'
 file = 'ck3_save_migrator/rules/to_1_21.py'
 old = '        return e is not None and re.search(rb"holding=\{\s*type=", g[e.open:e.close]) is not None'

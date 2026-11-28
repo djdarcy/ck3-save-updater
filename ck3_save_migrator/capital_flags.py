@@ -104,3 +104,64 @@ def one_flag_per_county(g: bytes, file_order: dict[str, list[str]], rule_capital
             out.not_counts.append(f"{ck}: {want} held by {holder.get(target)}, the count is {holder[c]}")
     out.gamestate = ep.apply(g)
     return out
+
+
+@dataclass
+class Given:
+    gamestate: bytes
+    given: list = field(default_factory=list)       # "c_x: b_y to the count M, from N (who keeps K titles)"
+    left: list = field(default_factory=list)        # the lines not given: the holder would be left with no land
+
+
+def capitals_to_counts(g: bytes, lines: list[str]) -> Given:
+    """A held county's flagged capital that someone other than the count holds goes to the count, as the game does at
+    its first load (E51); written here so the output says it and the holder is named (unit 4, the reference rulers'
+    capitals: the director, 2026-11-28, "a swap where one exists, else the capital to the count, the reference ruler
+    named"; none of the founding campaign's nine has a barony of the count's to swap). Only where the holder keeps
+    other land: one left with nothing is displacement, another unit's (c_slupsk: 117361 holds only b_stolp), and
+    stays in ``left``. ``lines``: R56's "c_x: b_y held by N, the count is M". The barony's holder is rewritten and it
+    moves from the holder's ``landed_data/domain`` to the count's."""
+    from .transplant import _edit_landed_list
+    out = Given(gamestate=g)
+    ids: dict[str, int] = {}
+    held: dict[int, int] = {}
+    hold_of: dict[str, int | None] = {}
+    for i, e in T.entries(g, "landed_titles/landed_titles"):
+        k = T._depth0(g, e, T._KEY)
+        if not k:
+            continue
+        m = re.search(rb"\n\tholder=(\d+)", g[e.open:e.close])
+        ids[k.decode()] = i
+        hold_of[k.decode()] = int(m.group(1)) if m else None
+        if m:
+            held[int(m.group(1))] = held.get(int(m.group(1)), 0) + 1
+    titles = dict(T.entries(g, "landed_titles/landed_titles"))
+    chars = dict(T.entries(g, "living"))
+    repl: list[tuple[int, int, bytes]] = []
+    taken: dict[int, int] = {}
+    dom: dict[int, tuple[list, set]] = {}
+    for line in lines:
+        m = re.match(r"(\S+): (\S+) held by (\d+), the count is (\d+)$", line)
+        if m is None:
+            out.left.append(line)
+            continue
+        county, barony, giver, count = m.group(1), m.group(2), int(m.group(3)), int(m.group(4))
+        if held.get(giver, 0) - taken.get(giver, 0) <= 1 or barony not in ids or giver not in chars or count not in chars:
+            out.left.append(line)
+            continue
+        e = titles[ids[barony]]
+        hm = re.search(rb"\n\tholder=(\d+)", g[e.open:e.close])
+        repl.append((e.open + hm.start(1), e.open + hm.end(1), str(count).encode()))
+        taken[giver] = taken.get(giver, 0) + 1
+        dom.setdefault(giver, ([], set()))[1].add(ids[barony])
+        dom.setdefault(count, ([], set()))[0].append(ids[barony])
+        out.given.append(f"{county}: {barony} to the count {count}, from {giver} (who keeps "
+                         f"{held[giver] - taken[giver]} titles)")
+    for c, (add, drop) in dom.items():
+        e = chars[c]
+        repl.append((e.start, e.end, _edit_landed_list(g[e.start:e.end], b"domain", add=add, drop=drop)))
+    new = g
+    for a, b, text in sorted(repl, reverse=True):
+        new = new[:a] + text + new[b:]
+    out.gamestate = new
+    return out

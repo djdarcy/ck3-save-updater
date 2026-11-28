@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.159] - 2026-11-28
+
+### Fixed
+- Where a ruler from the new game holds the capital barony of a county your campaign holds, the capital now goes to the county's count in the updated save, as the game itself would do at the first load, and the report names the ruler who gave it up. It is done only when that ruler keeps other land. On the founding campaign this is four capitals in the east held by the emperor.
+
 ## [0.6.158] - 2026-11-28
 
 ### Changed
@@ -1837,7 +1842,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.158...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.159...HEAD
+[0.6.159]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.158...v0.6.159
 [0.6.158]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.157...v0.6.158
 [0.6.157]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.156...v0.6.157
 [0.6.156]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.155...v0.6.156
