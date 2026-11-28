@@ -1,0 +1,58 @@
+# Unit 4, (i), the general arena consumer's guards and 0.6.135's capital class (ck3_save_migrator/transplant.py),
+# and the tests that pin them (2026-11-28).
+
+select = ["tests/test_settle_capital_baron.py"]
+
+[[mutant]]
+name = 'a promotion: the winner need not hold the county'
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.winner == county_holder and al.holder == cap_holder and al.holder != al.winner \'
+new = '    if al.holder == cap_holder and al.holder != al.winner \'
+
+[[mutant]]
+name = 'b promotion: the new holder need not hold the capital'
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.winner == county_holder and al.holder == cap_holder and al.holder != al.winner \'
+new = '    if al.winner == county_holder and al.holder != al.winner \'
+
+[[mutant]]
+name = 'c promotion: any step'
+file = 'ck3_save_migrator/transplant.py'
+old = "    if al.step not in (\"b\", \"c\") or al.liege is None:\n        return None\n    lt = primary(al.liege)"
+new = "    if al.liege is None:\n        return None\n    lt = primary(al.liege)"
+
+[[mutant]]
+name = 'd promotion: the liege title may be the county'
+file = 'ck3_save_migrator/transplant.py'
+old = '            and lt is not None and lt != county:'
+new = '            and lt is not None:'
+
+[[mutant]]
+name = 'e swap: the count need not hold the county'
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.holder is None or al.holder != county_holder or cap_holder in (None, al.holder):'
+new = '    if al.holder is None or cap_holder in (None, al.holder):'
+
+[[mutant]]
+name = "f swap: the offered barony need not be the count's"
+file = 'ck3_save_migrator/transplant.py'
+old = '    return got if got is not None and held_by(got) == al.holder else None'
+new = '    return got'
+
+[[mutant]]
+name = 'g swap: any giver'
+file = 'ck3_save_migrator/transplant.py'
+old = '    got = next((g for p, gave, g in al.exchanges if p == cap_holder and gave == cap_key), None)'
+new = '    got = next((g for p, gave, g in al.exchanges if gave == cap_key), None)'
+
+[[mutant]]
+name = 'h capital class: the reference flag alone decides'
+file = 'ck3_save_migrator/transplant.py'
+old = '    return "capital" if rule_capital in (None, barony) else "baron only"'
+new = '    return "capital"'
+
+[[mutant]]
+name = 'i capital class: no flag still a capital'
+file = 'ck3_save_migrator/transplant.py'
+old = "    if not ref_flagged:\n        return \"baron only\"\n    return \"capital\" if"
+new = "    if False:\n        return \"baron only\"\n    return \"capital\" if"

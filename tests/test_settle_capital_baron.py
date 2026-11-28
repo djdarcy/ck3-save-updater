@@ -2,7 +2,8 @@
 the new count's court" (E45: the route's 31 dropped contracts), but only where the rule and the plan agree on the
 contest and on the capital. The wiring is checked on the route (the pair, the land check); this pins the decision."""
 from ck3_save_migrator.settlement import Allocation
-from ck3_save_migrator.transplant import capital_baron_ladder, capital_baron_swap, successor_ladder
+from ck3_save_migrator.transplant import (arena_exchange, arena_promotion, capital_baron_ladder, capital_baron_swap,
+                                          capital_class, successor_ladder)
 
 TITLE = {10: 500, 20: 600}                   # character -> his primary title
 primary = TITLE.get
@@ -71,3 +72,57 @@ def test_a_successor_the_plan_cannot_hand_over_is_named_or_left():
     assert taken is None and why.startswith("the settlement's (c) not taken")
     assert successor_ladder(Allocation(arena="c", holder=10, winner=10, step="b"), 10, 10) == (None, None)  # agrees
     assert successor_ladder(Allocation(arena="c", holder=7, winner=10, step="a"), 10, 7) == (None, None)   # a swap
+
+
+# unit 4, (i), the general arena consumer: counties the save holds that no other plan touches
+def test_the_arena_promotes_the_capitals_holder_under_the_liege_the_rule_names():
+    # c_venaissin, both paths: winner 33580778 holds the county, 59988 holds b_avignon, (b) under the winner
+    venaissin = Allocation(arena="c_venaissin", holder=59988, liege=33580778, winner=33580778, step="b")
+    tops = {33580778: 900}.get
+    assert arena_promotion(venaissin, 33580778, 59988, tops, county=40) == 900
+    raised = Allocation(arena="c_x", holder=7, liege=20, winner=10, step="c")      # (c): under the ruler above
+    assert arena_promotion(raised, 10, 7, TITLE.get, county=40) == 600
+
+
+def test_the_arena_promotes_no_one_where_the_save_and_the_rule_disagree():
+    b = Allocation(arena="c_x", holder=7, liege=10, winner=10, step="b")
+    assert arena_promotion(b, 11, 7, TITLE.get, county=40) is None        # the winner does not hold the county
+    assert arena_promotion(b, 10, 8, TITLE.get, county=40) is None        # someone else holds the capital
+    assert arena_promotion(b, 10, 7, TITLE.get, county=500) is None       # the liege's title is this county
+    assert arena_promotion(Allocation(arena="c_x", holder=7, liege=99, winner=10, step="b"), 10, 7, TITLE.get,
+                           county=40) is None                              # the liege holds no title
+    for step in ("a", "one", "won", "refusal", "c barred"):
+        assert arena_promotion(Allocation(arena="c_x", holder=7, liege=10, winner=10, step=step), 10, 7, TITLE.get,
+                               county=40) is None
+
+
+VIENNOIS = {"b_valence": 53601, "b_far": 11}    # barony key -> holder in the save
+
+
+def test_the_arena_swap_gives_the_capital_to_the_count_for_the_barony_the_rule_offers():
+    # c_viennois, both paths: 53601 keeps it; 16849651 gives b_vienne and takes b_valence (the director, 11-27)
+    viennois = Allocation(arena="c_viennois", holder=53601, winner=53601, step="c barred",
+                          exchanges=[(16849651, "b_vienne", "b_valence")])
+    assert arena_exchange(viennois, 53601, 16849651, "b_vienne", VIENNOIS.get) == "b_valence"
+
+
+def test_the_arena_swap_is_not_taken_where_the_save_and_the_rule_disagree():
+    ex = [(7, "b_cap", "b_valence")]
+    held = {"b_valence": 10, "b_far": 11}.get
+    for al, county, cap, key in (
+            (Allocation(arena="c", holder=10, winner=10, step="c barred", exchanges=ex), 11, 7, "b_cap"),  # county
+            (Allocation(arena="c", holder=10, winner=10, step="c barred", exchanges=ex), 10, 8, "b_cap"),  # giver
+            (Allocation(arena="c", holder=10, winner=10, step="c barred", exchanges=ex), 10, 10, "b_cap"),  # his own
+            (Allocation(arena="c", holder=10, winner=10, step="c barred", exchanges=ex), 10, 7, "b_x"),    # capital
+            (Allocation(arena="c", holder=10, winner=10, step="c barred",
+                        exchanges=[(7, "b_cap", "b_far")]), 10, 7, "b_cap"),                     # not the count's
+            (Allocation(arena="c", holder=None, step="refusal"), 10, 7, "b_cap")):                # no allocation
+        assert arena_exchange(al, county, cap, key, held) is None
+
+
+# 0.6.135: a lone baron's moved barony is a "capital" only when it is the rule's capital of its county
+def test_a_flagged_barony_is_a_capital_only_when_the_rule_takes_it_for_its_county():
+    assert capital_class(True, "b_pingxiang", "b_yichun") == "baron only"   # b_yichun: c_yuanzhou's is b_pingxiang
+    assert capital_class(True, "b_vienne", "b_vienne") == "capital"
+    assert capital_class(True, None, "b_x") == "capital"                     # no rule capital: the reference's flag
+    assert capital_class(False, "b_x", "b_x") == "baron only"                # the reference does not flag it
