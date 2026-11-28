@@ -66,8 +66,8 @@ new = '    if al.holder is None or county_holder in (None, al.holder) or cap_hol
 [[mutant]]
 name = "m move: the offered barony need not be the winner's"
 file = 'ck3_save_migrator/transplant.py'
-old = "    return got if got is not None and held_by(got) == al.holder else None\n\n\ndef successor_ladder"
-new = "    return got\n\n\ndef successor_ladder"
+old = "    return got if got is not None and held_by(got) == al.holder else None\n\n\ndef arena_won"
+new = "    return got\n\n\ndef arena_won"
 
 [[mutant]]
 name = 'n created county: the capital holder always (J only)'
@@ -128,3 +128,21 @@ name = 'i capital class: no flag still a capital'
 file = 'ck3_save_migrator/transplant.py'
 old = "    if not ref_flagged:\n        return \"baron only\"\n    return \"capital\" if"
 new = "    if False:\n        return \"baron only\"\n    return \"capital\" if"
+
+[[mutant]]
+name = 'w1 won: any step moves a copied county'
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.step != "won" or al.holder is None or al.holder not in campaign_chars:'
+new = '    if al.holder is None or al.holder not in campaign_chars:'
+
+[[mutant]]
+name = 'w2 won: a winner outside the campaign takes it'
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.step != "won" or al.holder is None or al.holder not in campaign_chars:'
+new = '    if al.step != "won" or al.holder is None:'
+
+[[mutant]]
+name = 'w3 won: the reference holder who is the winner is moved anyway'
+file = 'ck3_save_migrator/transplant.py'
+old = '    return None if ref_holder_out == al.holder else al.holder'
+new = '    return al.holder'

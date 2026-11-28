@@ -454,6 +454,17 @@ def arena_move(al, county_holder: int | None, cap_holder: int | None, cap_key: s
     return got if got is not None and held_by(got) == al.holder else None
 
 
+def arena_won(al, campaign_chars, ref_holder_out: int | None) -> int | None:
+    """Unit 4, (4), the route's "won": the campaign lord who takes a copied county the settlement rule gives him by
+    the land his realm controlled, else None (the director 2026-11-28; djdarcy "all of them", the settlement DWP
+    addendum I). Taken only where the rule says "won", its holder is a campaign character (``campaign_chars``), and
+    he is not the reference's holder himself (``ref_holder_out``: the reference holder's id in the output when he is
+    kept as one character, else None)."""
+    if al.step != "won" or al.holder is None or al.holder not in campaign_chars:
+        return None
+    return None if ref_holder_out == al.holder else al.holder
+
+
 def successor_ladder(al, plan_holder: int, cap_holder: int | None) -> tuple[tuple | None, str | None]:
     """Unit 4, consumer (2): the settlement rule's (b) or (c) for a removed title's successor county, which
     holdings_plan would give whole to the removed title's holder. The rule gives it instead to the holder of its
@@ -1189,6 +1200,34 @@ class Transplant:
             if self.county_holder(want, head) is None:
                 continue
             by_county[want[1]].append(s)
+        from . import settlement as SR
+
+        def row(c, x, new, branch, liege, fates, olds, settled_by, settle_note, swaps):
+            """A settled county's row: the carried capital the displaced copied ruler held, his copied vassals'
+            contracts (to the new holder), and the baronies of the county he keeps."""
+            cap_ref = next((r for r, (dj, hh, cap) in ref_field.items() if dj == c and cap), None)
+            carried_cap = cap_ref if cap_ref is not None and cap_ref not in tm.join and \
+                ref_field[cap_ref][1] == x else None
+            # copied barons of the county other than the displaced ruler: their contracts go to the new holder
+            vassals = {ref_field[r][1] for r, (dj, hh, cap) in ref_field.items()
+                       if dj == c and hh is not None and hh != x and r not in tm.join}
+            contracts = []
+            for i in self.carry["vassal_contract"]:
+                b = self.ref[self.entries(CARRIED["vassal_contract"])[i].start:
+                             self.entries(CARRIED["vassal_contract"])[i].end]
+                v = re.search(rb"\n\t+vassal=(\d+)", b)
+                lg = re.search(rb"\n\t+liege=(\d+)", b)
+                if v and lg and int(v.group(1)) in vassals and int(lg.group(1)) == x:
+                    contracts.append(i)
+            # the displaced ruler's own other baronies in the county stay his (director 2026-10-26 18:0x: the game
+            # leaves them with him on load; "we keep the new players"); named
+            x_kept = sorted(r for r, (dj, hh, cap) in ref_field.items()
+                            if dj == c and hh == x and r != carried_cap and r not in tm.join)
+            return {"new": new, "branch": branch, "liege_title": liege, "x": x, "baronies": fates,
+                    "capital": carried_cap, "carried_contracts": sorted(contracts), "x_kept": x_kept,
+                    "old_county": next(iter(olds)) if len(olds) == 1 else None,
+                    "settled_by": settled_by, "settle_note": settle_note, "swaps": swaps}
+
         out = {}
         for c, baronies in sorted(by_county.items()):
             x = ref_field[c][1]
@@ -1276,28 +1315,26 @@ class Transplant:
                               f"{'the winner' if settled_by == 'b' else 'the nearest ruler above'}")
                     fates = {s: ("count" if h == new else "liege" if h == winner else "vassal")
                              for s, h in barons.items()}
-            cap_ref = next((r for r, (dj, hh, cap) in ref_field.items() if dj == c and cap), None)
-            carried_cap = cap_ref if cap_ref is not None and cap_ref not in tm.join and \
-                ref_field[cap_ref][1] == x else None
-            # copied barons of the county other than the displaced ruler: their contracts go to the new holder
-            vassals = {ref_field[r][1] for r, (dj, hh, cap) in ref_field.items()
-                       if dj == c and hh is not None and hh != x and r not in tm.join}
-            contracts = []
-            for i in self.carry["vassal_contract"]:
-                b = self.ref[self.entries(CARRIED["vassal_contract"])[i].start:
-                             self.entries(CARRIED["vassal_contract"])[i].end]
-                v = re.search(rb"\n\t+vassal=(\d+)", b)
-                lg = re.search(rb"\n\t+liege=(\d+)", b)
-                if v and lg and int(v.group(1)) in vassals and int(lg.group(1)) == x:
-                    contracts.append(i)
-            # the displaced ruler's own other baronies in the county stay his (director 2026-10-26 18:0x: the game
-            # leaves them with him on load; "we keep the new players"); named
-            x_kept = sorted(r for r, (dj, hh, cap) in ref_field.items()
-                            if dj == c and hh == x and r != carried_cap and r not in tm.join)
-            out[c] = {"new": new, "branch": branch, "liege_title": liege, "x": x, "baronies": fates,
-                      "capital": carried_cap, "carried_contracts": sorted(contracts), "x_kept": x_kept,
-                      "old_county": next(iter(olds)) if len(olds) == 1 else None,
-                      "settled_by": settled_by, "settle_note": settle_note, "swaps": swaps}
+            out[c] = row(c, x, new, branch, liege, fates, olds, settled_by, settle_note, swaps)
+        # unit 4 (4), the route's "won" (the director, 2026-11-28; djdarcy "all of them", addendum I): a copied county
+        # no campaign barony was moved into, which the settlement rule gives "won" to a campaign lord by the land his
+        # realm controlled; the displaced copied ruler is handled as above (loses the county; landless -> the new
+        # holder's court)
+        for c in sorted(self.carry["title"]):
+            ckey = self.title_keys().get(c, "")
+            if c in out or c in self.carved or not ckey.startswith("c_") or not arenas or ckey not in arenas:
+                continue
+            if ckey in kept_for:
+                continue        # a removed title's successor R15 keeps for its holder (c_soana: Cnes; c_segni: Flann)
+            x = ref_field.get(c, (None, None, None))[1]
+            if x is None:
+                continue
+            ref_out = self.tr.spaces["character"].translate(x) if self.keep("character", x, "holder") else None
+            won = arena_won(SR.settle(arenas[ckey]), chars, ref_out)
+            if won is None:
+                continue
+            out[c] = row(c, x, won, "the settlement's won: the land his realm controlled", primary(won), {}, set(),
+                         "won", None, {})
         self._ent["_settle"] = out
         return out
 
@@ -2209,7 +2246,11 @@ class Transplant:
         for x, lost in x_drop.items():
             ch = self.character(x)
             m = re.search(rb"\n\t\tdomain=\{([^}]*)\}", self.ref[ch[1].start:ch[1].end]) if ch else None
-            held = {tmap.translate(int(t)) for t in (m.group(1).split() if m else [])}
+            # "held" is what the output writes for him: the carried titles of his reference domain. A title joined to
+            # the campaign's keeps the campaign's holder, and one not carried is not in the output (unit 4 (4): 110729,
+            # the reference's Khazar ruler, lists the campaign's own empire; 117642, 117662 and 117691, 1.21 nomads,
+            # list an uncarried x_c_nomad_* title beside the county they lose)
+            held = {tmap.translate(int(t)) for t in (m.group(1).split() if m else []) if int(t) in self.carry["title"]}
             if held <= lost and x in self.employer:          # R16's court stands; the landless one is not written
                 cl.claim("court", x, self.employer[x], "R16 (the people plan)", "his court", wins="first")
                 cl.claim("court", x, x_new[x], "settle_plan / holdings_plan", "left with nothing", wins="first")

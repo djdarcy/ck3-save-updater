@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.164] - 2026-11-28
+
+### Fixed
+- Where the new map draws a county mostly over land your campaign's realm controls, but a ruler from the new game holds it, the county now goes to your lord. On the founding campaign this settles 79 counties that kept a new-game ruler before. A ruler who loses his only lands this way joins the court of the lord who took his county. Before, a ruler from the new game who also held titles that are not in the updated save was left at no court.
+
 ## [0.6.163] - 2026-11-28
 
 ### Fixed
@@ -1862,7 +1867,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.163...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.164...HEAD
+[0.6.164]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.163...v0.6.164
 [0.6.163]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.162...v0.6.163
 [0.6.162]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.161...v0.6.162
 [0.6.161]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.160...v0.6.161

@@ -2,7 +2,7 @@
 the new count's court" (E45: the route's 31 dropped contracts), but only where the rule and the plan agree on the
 contest and on the capital. The wiring is checked on the route (the pair, the land check); this pins the decision."""
 from ck3_save_migrator.settlement import Allocation
-from ck3_save_migrator.transplant import (arena_exchange, arena_move, arena_promotion, capital_baron_ladder,
+from ck3_save_migrator.transplant import (arena_exchange, arena_move, arena_promotion, arena_won, capital_baron_ladder,
                                           capital_baron_swap, capital_class, successor_ladder)
 
 TITLE = {10: 500, 20: 600}                   # character -> his primary title
@@ -255,3 +255,14 @@ def test_a_flagged_barony_is_a_capital_only_when_the_rule_takes_it_for_its_count
     assert capital_class(True, "b_vienne", "b_vienne") == "capital"
     assert capital_class(True, None, "b_x") == "capital"                     # no rule capital: the reference's flag
     assert capital_class(False, "b_x", "b_x") == "baron only"                # the reference does not flag it
+
+
+def test_a_copied_county_the_rule_says_a_campaign_lord_won_goes_to_him():
+    won = Allocation(arena="c_anket", holder=10, winner=10, step="won")
+    assert arena_won(won, {10, 20}, 110729) == 10                        # the reference ruler gives way
+    assert arena_won(won, {10, 20}, None) == 10                          # the reference ruler is not one character
+    assert arena_won(won, {20}, 110729) is None                          # the winner is not a campaign person
+    assert arena_won(won, {10, 20}, 10) is None                          # the reference's holder is the winner himself
+    for step in ("a", "b", "c", "one"):                                  # only "won" moves a copied county
+        assert arena_won(Allocation(arena="c_x", holder=10, winner=10, step=step), {10}, 7) is None
+    assert arena_won(Allocation(arena="c_x", holder=None, winner=None, step="won"), {10}, 7) is None
