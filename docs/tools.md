@@ -2,7 +2,7 @@
 
 The `tools` command finds and runs two kinds of tool:
 
-- **The toolbox.** Small read-only tools that ship with the package and answer one question about your saves. `record` shows one record's fields across several saves. `holders` shows who holds what across saves. These are what `tools list` shows.
+- **The toolbox.** Small read-only tools that ship with the package and answer one question about your saves. These are what `tools list` shows. [The toolbox](#the-toolbox) below says what each one answers.
 - **The scripts.** The project also keeps a folder of standalone Python scripts, `tests/one-offs`: small checks and fixes written while working on a save. There are a couple of hundred of them, so `tools list` shows them only when you ask, with `--dev` or the environment variable `CK3UPDATE_TOOLS_ALL=1`.
 
 `tools run` runs a tool of either kind by name, and `tools path` prints where one is. Nothing extra needs installing.
@@ -27,6 +27,64 @@ ck3update tools path diff_saves
 - `tools path <name>` prints the script's full path, for opening it or running it yourself.
 
 Every `*.py` file directly in the scripts folder is a script tool, named by its file name without `.py`. Other files and subfolders are not tools. Every module in the package's toolbox that defines `main` is a toolbox tool; its helper modules are not. An unknown name is refused, naming it, with exit code 2.
+
+## The toolbox
+
+Each tool takes its saves oldest first. A save is a path, `label=path` to name its column, or `@name` from a saves file (`--saves FILE`, a TOML table `[saves]` of `name = "path"`). None of them writes to a save.
+
+| Tool | The question it answers |
+|---|---|
+| `record` | What does one record hold in each save, and which fields changed? `--char ID`, `--title KEY`, `--county KEY`, or `--path DATABASE --id KEY`. |
+| `record --kind` | How does a whole database differ between saves? `--kind culture_manager/cultures --join culture_template,name` joins the entries by a field, because an update renumbers them. |
+| `holders` | Who holds what in each save? `--who` a person, `--title` titles, `--top N` the largest holders, `--rank-changes` who moved to another tier. |
+| `holders --realm` | Who left your realm between the first save and the last, and who joined it? |
+| `holders --dejure` | Which counties sit under a different de jure duchy? Give another tier letter for other titles. |
+| `holders --created`, `--removed` | Which titles does one save have that the other lacks, and who holds them? |
+| `holders --capitals` | Which held counties have no capital barony, two, or a capital someone other than the count holds? A save the game wrote has none. |
+| `census` | Which historical characters does a reference save have that your campaign lacks? |
+| `relations` | Which links between people and titles did an update keep, change or lose? |
+| `databases` | How many entries does each database hold in each save? `--fields DATABASE` shows how often each field is written. |
+| `logs` | What does the game's error log say? One log shows its largest families of messages. Two logs show what is new, gone or changed. `--listing TAG` reads what a listing script logged. |
+
+```bash
+ck3update tools run holders before=Old.ck3 after=New.ck3 --realm
+ck3update tools run databases fresh=New_Game.ck3 mine=My_Save.ck3 --only-diff 2
+ck3update tools run logs before/error.log after/error.log --grep "Unexpected token"
+```
+
+`holders` remembers what it read from each save, so a second question about the same saves is quick. `holders --forget` clears that.
+
+## Writing a script of your own
+
+Look first in `tests/one-offs/INDEX.md`. It lists every script in the folder by the question it asks, and it names the tool when one already answers that question.
+
+When nothing does, copy `tests/one-offs/_template.py`. It opens saves the way the toolbox does, and its docstring asks for four things before the first run: the question, what you expect, a case whose answer you already know, and the result.
+
+To add the new script to the index, add a line for it to `tests/one-offs/INDEX-questions.tsv` and run `python scripts/one_offs_index.py`.
+
+## Checking that tests notice a change
+
+A test written after its code has never been seen to fail. `tests/harness/redgreen.py` shows whether it can: it makes one small change to the code at a time, runs the tests, and reports RED when they noticed and GREEN when they did not.
+
+Every change is made in a temporary copy of the repository, never in your own files. A run that is stopped part-way leaves your files as they were.
+
+The changes are listed in a TOML file:
+
+```toml
+select = ["tests/test_roads.py"]
+
+[[mutant]]
+name = "route links kept"
+file = "ck3_save_migrator/roads.py"
+old = '        body, n = _ROUTES.subn(b"", body)'
+new = '        n = 0'
+```
+
+```bash
+python tests/harness/redgreen.py tests/harness/mutants/roads.toml
+```
+
+The text in `old` must appear exactly once in the file. The run stops before changing anything when it does not, or when the tests fail on the unchanged copy. `tests/harness/mutants/` holds the lists already written.
 
 ## Scripts that act on the game
 
