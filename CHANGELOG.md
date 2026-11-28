@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.162] - 2026-11-28
+
+### Fixed
+- Where the new map makes a county out of land your campaign held in more than one old county, and one of your barons holds its capital, he now becomes its count under the lord with the better claim, instead of the county going to a ruler from the new game. That ruler keeps his other lands. On the founding campaign this is Verdun and Castellane.
+
 ## [0.6.161] - 2026-11-28
 
 ### Fixed
@@ -1852,7 +1857,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.161...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.162...HEAD
+[0.6.162]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.161...v0.6.162
 [0.6.161]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.160...v0.6.161
 [0.6.160]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.159...v0.6.160
 [0.6.159]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.158...v0.6.159

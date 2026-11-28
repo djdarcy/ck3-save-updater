@@ -396,6 +396,14 @@ def capital_baron_swap(al, plan_count: int, cap_baron: int, cap_key: str, held_b
                   f"plan's count {plan_count} and baron {cap_baron} on {cap_key}")
 
 
+def settle_winner(arenas: dict | None, county: str) -> int | None:
+    """The settlement rule's winner for a county's arena, or None (no arena, or the rule names nobody)."""
+    if not arenas or county not in arenas:
+        return None
+    from . import settlement as SR
+    return SR.settle(arenas[county]).winner
+
+
 def capital_class(ref_flagged: bool, rule_capital: str | None, barony: str) -> str:
     """A lone baron's moved barony (the 1.20 step's "baron only" case): "capital" when it is its county's capital,
     else "baron only". Ruling A (director 2026-10-26): the game gives a county's capital barony to the county's
@@ -1203,7 +1211,16 @@ class Transplant:
                                                      if new in barons.values() else "")
                 liege = sdf.get(next(iter(olds)))
             else:
-                continue                                # no single old count: left as 1c names it
+                # several old counts (unit 4 (3), c_verdun: b_verdun from c_bar, 50042's, and b_grandpre from
+                # c_rethel, 16837032's): the settlement rule's winner, when he is one of them, takes the plan's count;
+                # the ladder below then makes the capital's baron count under him (b) or raises him (c). Otherwise
+                # left as 1c names it, as before.
+                win = settle_winner(arenas, self.title_keys().get(c, ""))
+                if win is None or win not in old_counts:
+                    continue
+                new = win
+                branch = "the settlement's winner among the old counts"
+                liege = sdf.get(next(o for o in olds if o is not None and head[o][1] == new))
             fates = {}
             for s, h in barons.items():
                 if h == new:

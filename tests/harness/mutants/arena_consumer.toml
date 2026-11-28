@@ -112,6 +112,12 @@ old = '    return al.holder if al.step == "won" and carved_won(a, al, None) else
 new = '    return al.holder'
 
 [[mutant]]
+name = 'u settle winner: the arena check dropped'
+file = 'ck3_save_migrator/transplant.py'
+old = "    if not arenas or county not in arenas:\n        return None\n    from . import settlement as SR\n    return SR.settle(arenas[county]).winner"
+new = "    if not arenas:\n        return None\n    from . import settlement as SR\n    return SR.settle(arenas.get(county)).winner"
+
+[[mutant]]
 name = 'h capital class: the reference flag alone decides'
 file = 'ck3_save_migrator/transplant.py'
 old = '    return "capital" if rule_capital in (None, barony) else "baron only"'

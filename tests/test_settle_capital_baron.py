@@ -237,6 +237,18 @@ def test_a_county_no_campaign_person_holds_a_barony_of_is_created_for_the_rules_
     assert _won_by_the_rule(_T({}), "c_kreva") is None                      # no arena: left to the game
 
 
+def test_the_settlement_winner_breaks_a_copied_countys_several_old_counts(monkeypatch):
+    # unit 4 (3), c_verdun on the route: its campaign baronies came from c_bar (50042) and c_rethel (16837032); the
+    # settling plan gave up ("no single old count"); the rule's winner 50042 now takes the plan's count
+    from ck3_save_migrator import settlement as SR
+    from ck3_save_migrator.transplant import settle_winner
+    monkeypatch.setattr(SR, "settle", lambda a: Allocation(arena="c_verdun", holder=62017, liege=50042, winner=50042,
+                                                           step="b"))
+    assert settle_winner({"c_verdun": object()}, "c_verdun") == 50042
+    assert settle_winner({"c_verdun": object()}, "c_other") is None       # no arena for the county
+    assert settle_winner({}, "c_verdun") is None and settle_winner(None, "c_verdun") is None
+
+
 # 0.6.135: a lone baron's moved barony is a "capital" only when it is the rule's capital of its county
 def test_a_flagged_barony_is_a_capital_only_when_the_rule_takes_it_for_its_county():
     assert capital_class(True, "b_pingxiang", "b_yichun") == "baron only"   # b_yichun: c_yuanzhou's is b_pingxiang
