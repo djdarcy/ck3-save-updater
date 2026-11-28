@@ -1,0 +1,48 @@
+group	kind	verdict	home
+a save's structure and internal references	is one save well-formed	built	ck3update lint (--check NAME runs one check)
+build the package's game-data tables	the record of an investigation	move	to `scripts/` (they write shipped data)
+buildings, holdings and districts	the record of an investigation	record; 5 extend	the S1 successor work's record; holding questions to `databases` and `district_lint`
+capitals and baronies of a county	compare things across saves	built	tools run holders --capitals
+counties the game creates at the 1.21 conversion	compare things across saves	built	tools run holders --created
+cultures and innovations	compare things across saves	built	tools run record --kind culture_manager/cultures --join culture_template,name
+databases and field counts across saves	compare things across saves	built	tools run databases
+de jure title tree against the current game	compare things across saves	built	tools run holders --dejure
+display names, nicknames and localisation	the record of an investigation	record	`names.py` is the product
+drive the game	the record of an investigation	elsewhere	`ck3update soak`; out of the toolbox
+economy and world health over play	compare things across saves	extend	`databases` with a soak pair; the director's measures are records
+error.log families	what the game or the tool says	built	tools run logs
+faces and DNA	compare things across saves; the record of an investigation	build (small) + record	a `faces` comparison in the toolbox (4 scripts ask "are faces equal between two saves"); the rest is R19's record
+faiths, rites and doctrines	compare things across saves	built	tools run record --kind religion/faiths (or the save's faith database)
+family tree and parentage	compare things across saves	extend	`relations --kinds family`
+file housekeeping (moves, deletes, dedupe)	the record of an investigation	elsewhere + keep	`guard_store.py`; `docs_guard`, `guard_dedupe` stay, on the safedel session's link classifier
+history ids and historical characters	compare things across saves	built	`census`
+id spaces and id allocation	the record of an investigation	record	`idschema.py` is the product
+inside the running game (threads, stacks, memory, binary)	the record of an investigation	record	out of scope
+make a diagnostic copy of a save	make a save with one thing changed	elsewhere + record	`ck3update edit`; a developer edit pack for the reusable ones (text save to normal save, drop a registry, drop events)
+mods and playsets	the record of an investigation	elsewhere	`ck3update inspect`
+one record's fields across saves	compare things across saves	built	`record`
+our output against the game's own upgrade chain	compare things across saves	extend	`databases`
+read an update report	what the game or the tool says	build (small)	`report`
+read the game's own definition files	what the game or the tool says	build (front)	`defs` over `gamediff`
+realm membership	compare things across saves	built	tools run holders --realm
+red-green mutant runs	is our own code right and fast	built	tests/harness/redgreen.py and one mutant list per audit in tests/harness/mutants/
+relations kept or dropped (lieges, contracts, claims, heirs)	compare things across saves	built	`relations`
+removed titles and their successors	compare things across saves	built	tools run holders --removed
+run the update or part of it	is our own code right and fast	elsewhere	`ck3update update`, `check`
+save edits and whether the game keeps them	make a save with one thing changed	elsewhere + record	`ck3update edit`'s thirteen edits; these were their design probes
+schemes across the update and the game's load	compare things across saves	built	tools run record --kind schemes/active
+screenshots and visual judging	the record of an investigation	record	
+the game's own listing against our reading	what the game or the tool says	built	tools run logs --listing TAG
+the machine, Steam and the game install	the record of an investigation	record	
+the package's own code, rules and packaging	the record of an investigation	record	spikes
+timing and speed	is our own code right and fast	build (library) + record	a `timed` helper and `--show timing`; the scanner and index proofs of concept are records
+two builds give the same bytes	is our own code right and fast	built	`scripts/identity.py`
+two readers or implementations agree	is our own code right and fast	build (library)	an `equal on real saves` helper; the proofs of concept are records
+what a new game's start gives that a loaded save lacks	the record of an investigation	record	
+what the game's load-and-resave changes	compare things across saves	extend	`databases` on a before and after pair; `record`
+what the transplant carried against the reference	compare things across saves	extend	`databases`; lint's reference-titles check
+where an entry came from	compare things across saves	built	tools run record (one entry, or --kind for a database)
+which entries a rule or fix touches	is our own code right and fast	elsewhere	`ck3update check` and the report
+which save is which (metadata and lineage)	the record of an investigation	elsewhere	`ck3update inspect`
+who gets a re-cut county (the settlement rule)	the record of an investigation	record	the lead's; `settlement.py` is the product
+who holds what across saves	compare things across saves	built	`holders`

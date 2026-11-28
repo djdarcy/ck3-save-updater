@@ -1,0 +1,38 @@
+# scripts/one_offs_index.py (the tooling goal's slice 8).
+select = ["tests/test_one_offs_index.py"]
+
+[[mutant]]
+name = "x1 a script with no row is hidden"
+file = "scripts/one_offs_index.py"
+old = "    if unsorted:\n"
+new = "    if False:\n"
+
+[[mutant]]
+name = "x2 a row whose script is gone is not shown"
+file = "scripts/one_offs_index.py"
+old = "    if gone:\n"
+new = "    if False:\n"
+
+[[mutant]]
+name = "x3 a group the table lacks is dropped"
+file = "scripts/one_offs_index.py"
+old = "    if stray:\n"
+new = "    if False:\n"
+
+[[mutant]]
+name = "x4 --check always passes"
+file = "scripts/one_offs_index.py"
+old = "        return 0 if same else 1"
+new = "        return 0"
+
+[[mutant]]
+name = "x5 the acts marker is dropped"
+file = "scripts/one_offs_index.py"
+old = '                if r["acts"] == "yes":'
+new = '                if False:'
+
+[[mutant]]
+name = "x6 scripts in subfolders are missed"
+file = "scripts/one_offs_index.py"
+old = 'for p in folder.rglob("*.py") if "__pycache__" not in p.parts)'
+new = 'for p in folder.glob("*.py") if "__pycache__" not in p.parts)'
