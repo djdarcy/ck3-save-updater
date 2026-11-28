@@ -100,6 +100,12 @@ old = '    if al.holder in (None, row_holder) or not al.rungs:'
 new = '    if al.holder is None or not al.rungs:'
 
 [[mutant]]
+name = 's created for the rule: any step'
+file = 'ck3_save_migrator/rules/to_1_21.py'
+old = '    return al.holder if al.step == "won" and carved_won(a, al, None) else None'
+new = '    return al.holder'
+
+[[mutant]]
 name = 'h capital class: the reference flag alone decides'
 file = 'ck3_save_migrator/transplant.py'
 old = '    return "capital" if rule_capital in (None, barony) else "baron only"'

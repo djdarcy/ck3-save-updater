@@ -187,6 +187,19 @@ def _carved_by_the_rule(t, county: str, cap_holder: int, save_id: dict, sv) -> i
     return al.holder if arena_move(al, cap_holder, held_by(cap.id), cap.id, held_by) is not None else cap_holder
 
 
+def _won_by_the_rule(t, county: str) -> int | None:
+    """The holder the settlement rule gives a carved county that no campaign person holds a barony of (the 1.20
+    path's 16: all of their baronies unheld, the land under a campaign lord's control): its "won" winner, on
+    carved_won's conditions; None when the rule says otherwise (the game makes the county then, as before)."""
+    arenas = t.settle_arenas() if hasattr(t, "settle_arenas") else None
+    a = arenas.get(county) if arenas else None
+    if a is None:
+        return None
+    from .. import settlement as SR
+    al = SR.settle(a)
+    return al.holder if al.step == "won" and carved_won(a, al, None) else None
+
+
 def carved_won(a, al, row_holder: int) -> bool:
     """The settlement's "won" for a carved county another campaign person would get (c_bogen, c_echternach on the
     1.20 path), on the director's two conditions (2026-11-27): (1) the winner wins on the land or the title above,
@@ -259,7 +272,12 @@ def carved_counties(t, game_dir: Path, exclude: set[str],
             olds = ({sv.de_jure(cap)} if cap is not None else {sv.de_jure(s) for s in held}) - {None}
             holders = {sv.holder(o) for o in olds} - {None}
             if not held or not holders:
-                continue
+                # no campaign-held barony: "we create" for the 19's population (the director, 2026-11-27): the
+                # settlement rule's winner by the land under his control, else left to the game as before
+                h = _won_by_the_rule(t, c)
+                if h is None:
+                    continue
+                holders = {h}
             if len(holders) > 1:
                 raise ValueError(f"carved county {c}: the counties its land came from have different campaign "
                                  f"holders ({sorted(holders)}); refusing to choose")

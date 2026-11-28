@@ -218,6 +218,23 @@ def test_a_carved_county_won_on_the_capital_alone_or_at_a_holders_cost_stays():
     assert not carved_won(a, al, 20)
 
 
+def test_a_county_no_campaign_person_holds_a_barony_of_is_created_for_the_rules_winner(monkeypatch):
+    # the 1.20 path's 16 (c_kreva: every barony unheld, the land under 48499's control); "we create" (the director)
+    from ck3_save_migrator import settlement as SR
+    from ck3_save_migrator.rules.to_1_21 import _won_by_the_rule
+    arena = SR.Arena(id="c_kreva", tier=2, parts=(SR.Part("b_kreva", None, 48499, required=True),), people={})
+    monkeypatch.setattr(SR, "settle", lambda a: Allocation(arena="c_kreva", holder=48499, winner=48499, step="won",
+                                                           rungs={48499: (1, 0, False, True)},
+                                                           parts={"b_kreva": 48499}))
+    assert _won_by_the_rule(_T({"c_kreva": arena}), "c_kreva") == 48499
+    monkeypatch.setattr(SR, "settle", lambda a: Allocation(arena="c_kreva", holder=None, step="one"))
+    assert _won_by_the_rule(_T({"c_kreva": arena}), "c_kreva") is None     # the rule gives no one: left to the game
+    monkeypatch.setattr(SR, "settle", lambda a: Allocation(arena="c_kreva", holder=7, liege=48499, winner=48499,
+                                                           step="b"))
+    assert _won_by_the_rule(_T({"c_kreva": arena}), "c_kreva") is None     # another step: not this consumer's
+    assert _won_by_the_rule(_T({}), "c_kreva") is None                      # no arena: left to the game
+
+
 # 0.6.135: a lone baron's moved barony is a "capital" only when it is the rule's capital of its county
 def test_a_flagged_barony_is_a_capital_only_when_the_rule_takes_it_for_its_county():
     assert capital_class(True, "b_pingxiang", "b_yichun") == "baron only"   # b_yichun: c_yuanzhou's is b_pingxiang
