@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.150] - 2026-11-28
+
+### Added
+- Development: a script that starts the old game (1.20.1.2) beside 1.21, in its own user folder, for comparing a campaign in both versions; and the probe that wrote Galway's lost buildings back as 1.21 districts past the slot limit, and with a raised settlement size.
+
 ## [0.6.149] - 2026-11-28
 
 ### Changed
@@ -1792,7 +1797,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.149...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.150...HEAD
+[0.6.150]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.149...v0.6.150
 [0.6.149]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.148...v0.6.149
 [0.6.148]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.147...v0.6.148
 [0.6.147]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.146...v0.6.147
