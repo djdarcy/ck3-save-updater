@@ -30,17 +30,18 @@ def junction(link: Path, target: Path) -> None:
     _winapi.CreateJunction(str(target), str(link))
 
 
-@pytest.fixture
-def tree(tmp_path, monkeypatch):
-    """runs/a/autosave-guard holds two copies of one content; runs/b is a junction to outside/, whose
-    autosave-guard holds a third copy. R: holds the content, as check-r requires."""
+def build(tmp_path, monkeypatch, with_junction: bool):
+    """runs/a/autosave-guard holds two copies of one content; with_junction: runs/b is a junction to outside/, whose
+    autosave-guard holds a third copy. R: holds the content, as check-r requires. The delete is stubbed (it records
+    and removes nothing); the store and the moves are inside tmp_path."""
     runs, outside, r_runs = tmp_path / "runs", tmp_path / "outside", tmp_path / "R" / "runs"
     for d in (runs / "a" / "autosave-guard", outside / "autosave-guard", r_runs / "a" / "autosave-guard"):
         d.mkdir(parents=True)
     for p in (runs / "a" / "autosave-guard" / "x.ck3", runs / "a" / "autosave-guard" / "y.ck3",
               outside / "autosave-guard" / "z.ck3", r_runs / "a" / "autosave-guard" / "x.ck3"):
         p.write_bytes(b"same content")
-    junction(runs / "b", outside)
+    if with_junction:
+        junction(runs / "b", outside)
     mod = load()
     monkeypatch.setattr(mod, "ROOT", tmp_path)
     monkeypatch.setattr(mod, "RUNS", runs)
@@ -51,18 +52,64 @@ def tree(tmp_path, monkeypatch):
     return mod, runs, outside, removed
 
 
-def test_the_walk_prunes_a_junction(tree):
+@pytest.fixture
+def tree(tmp_path, monkeypatch):
+    return build(tmp_path, monkeypatch, with_junction=True)
+
+
+@pytest.fixture
+def plain(tmp_path, monkeypatch):
+    return build(tmp_path, monkeypatch, with_junction=False)
+
+
+def test_a_junction_under_the_runs_folder_stops_the_walk(tree):
+    """The safedel session, 2026-11-26: never skip a part quietly; a link anywhere stops the run, naming it."""
     mod, runs, outside, _ = tree
-    assert (runs / "b").is_junction()
-    assert [p.name for p in mod.guard_files()] == ["x.ck3", "y.ck3"]
+    assert mod.linked(runs / "b") and not mod.linked(runs / "a")     # os.lstat, so it runs on Python 3.11 too (E48)
+    with pytest.raises(mod.Linked, match=r"1 linked path"):
+        mod.guard_files()
 
 
-def test_apply_moves_and_deletes_only_inside_the_runs_folder(tree, monkeypatch):
+def test_the_runs_folder_itself_a_junction_stops_the_walk(tmp_path, monkeypatch):
+    mod, runs, outside, removed = build(tmp_path, monkeypatch, with_junction=False)
+    junction(tmp_path / "runs_link", runs)
+    monkeypatch.setattr(mod, "RUNS", tmp_path / "runs_link")
+    with pytest.raises(mod.Linked, match="is itself a link"):
+        mod.guard_files()
+
+
+def test_an_unreadable_path_counts_as_linked(tmp_path):
+    """When lstat fails, the walk refuses the path rather than treating it as a plain folder."""
+    assert load().linked(tmp_path / "does-not-exist")
+
+
+def test_docs_guard_and_guard_dedupe_share_one_linked():
+    """The two scripts cannot share a module without a new import, so the body is written twice; this pins it."""
+    import inspect
+    spec = importlib.util.spec_from_file_location("docs_guard_x", ROOT / "tests" / "one-offs" / "docs_guard.py")
+    docs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(docs)
+    assert inspect.getsource(docs.linked) == inspect.getsource(load().linked)
+
+
+def test_apply_with_a_junction_present_moves_and_deletes_nothing(tree, monkeypatch, capsys):
     mod, runs, outside, removed = tree
     monkeypatch.setattr(sys, "argv", ["guard_dedupe.py", "apply"])
-    assert mod.main() == 0
+    assert mod.main() == 1
+    out = capsys.readouterr().out
+    assert "STOP:" in out and "nothing was moved or deleted" in out
+    assert removed == []
     assert (outside / "autosave-guard" / "z.ck3").read_bytes() == b"same content"      # never touched
-    assert removed and all(runs in p.parents and "outside" not in p.parts for p in removed)
+    assert sorted(p.name for p in (runs / "a" / "autosave-guard").iterdir()) == ["x.ck3", "y.ck3"]   # nothing moved
+    assert not (runs.parent / "store").exists()
+
+
+def test_apply_without_links_dedupes_inside_the_runs_folder(plain, monkeypatch):
+    mod, runs, outside, removed = plain
+    monkeypatch.setattr(sys, "argv", ["guard_dedupe.py", "apply"])
+    assert mod.main() == 0
+    assert removed and all(runs in p.parents for p in removed)
+    assert (outside / "autosave-guard" / "z.ck3").read_bytes() == b"same content"
 
 
 def test_the_stops_are_explicit_not_asserts():

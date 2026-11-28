@@ -13,9 +13,10 @@ Three classes of path under <docs> (Documents\\Paradox Interactive\\Crusader Kin
              are allowed; any other new save is reported.
   ignored    logs/, crashes/, dumps/, exceptions/, cache/, .launcher-cache/, shadercache/, pops_filestorage/, account/
              (the game's own session file): counted, never restored.
-  linked     a folder or file that is a symlink or a junction (a mod folder linked to its repository): never entered,
-             backed up or restored, so nothing outside Documents is written; each is printed as "linked, not
-             guarded" (2026-11-25: os.walk descends junctions by default).
+  linked     a folder or file that is a symlink, a junction or any other reparse point (a mod folder linked to its
+             repository; a Documents folder moved into OneDrive), or Documents itself a link: the command REFUSES,
+             naming them, and changes nothing. The guard covers the whole folder or nothing (2026-11-26, the safedel
+             session: a guard that silently covers less than it claims is worse than none).
 
 Usage:
   python -I tests/one-offs/docs_guard.py snapshot <box> [--docs PATH]   -> private/data/backups/<stamp>__docs-<box>/
@@ -31,6 +32,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import sys
 from pathlib import Path
 
@@ -63,36 +65,46 @@ def sha256(p: Path) -> str:
 
 
 def linked(p: Path) -> bool:
-    """A symlink or a junction. os.walk descends a junction even with followlinks=False (Python 3.12, observed
-    2026-11-25), and shutil.copy2 writes through a link, so a linked folder or file is never guarded: a mod folder
-    junctioned to its repository would otherwise be backed up, and restore would copy over it and move new files out
-    of it, outside Documents."""
-    return p.is_symlink() or p.is_junction()
+    """A symlink, a junction or any other reparse point (a OneDrive placeholder, an app alias, a WSL link); and a path
+    that cannot be read. os.walk descends a junction even with followlinks=False (it tests is_symlink, false for a
+    junction; observed on 3.12, 2026-11-25), so every walk here refuses a tree that holds one: nothing reached through
+    a link is copied, moved or deleted, and nothing is skipped quietly (the safedel session, 2026-11-26). Read with
+    os.lstat, on every supported Python (Path.is_junction is 3.12+; it failed CI's 3.11 job, E48). The same body is in
+    docs_guard.py and guard_dedupe.py; tests/test_guard_dedupe_safety.py pins the two equal."""
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return True
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    return bool(getattr(st, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-_SAID: set[str] = set()
-
-
-def _say_linked(rel: str) -> None:
-    if rel not in _SAID:
-        _SAID.add(rel)
-        print(f"  linked, not guarded: {rel}")
+# why a linked folder or file stops the guard: shutil.copy2 writes through a link, so a mod folder junctioned to its
+# repository would be backed up, and restore would copy over it and move new files out of it, outside Documents; and
+# skipping it quietly would make the guard cover less than it says (a Documents folder moved into OneDrive would be
+# skipped whole, and the run would report success with nothing guarded)
 
 
 def walk(docs: Path) -> dict[str, dict]:
     """Every file under ``docs`` by its relative path, with its class, size and mtime; ignored folders are not
-    entered, and linked folders and files are left out (named once, as "linked, not guarded")."""
-    out = {}
+    entered. A link anywhere else under ``docs``, or ``docs`` itself a link, refuses the whole walk, and so every
+    snapshot, check and restore, before anything is copied or moved: the guard covers the whole folder or nothing."""
+    if linked(docs):
+        raise SystemExit(f"refused: {docs} is itself a link (a junction, symlink or other reparse point); nothing "
+                         "was changed")
+    out: dict[str, dict] = {}
+    skipped: list[str] = []
     for root, dirs, files in os.walk(docs):
         here = Path(root)
         rroot = here.relative_to(docs).as_posix()
-        if rroot != "." and classify(rroot) == "ignored":
-            dirs[:] = []
-            continue
         keep = []
         for d in dirs:
+            rel_d = (Path(rroot) / d).as_posix() if rroot != "." else d
+            if classify(rel_d) == "ignored":
+                continue                                    # never entered
             if linked(here / d):
-                _say_linked((Path(rroot) / d).as_posix() + "/" if rroot != "." else d + "/")
+                skipped.append(rel_d + "/")
             else:
                 keep.append(d)
         dirs[:] = keep
@@ -100,19 +112,24 @@ def walk(docs: Path) -> dict[str, dict]:
             p = here / name
             rel = (Path(rroot) / name).as_posix() if rroot != "." else name
             if linked(p):
-                _say_linked(rel)
+                skipped.append(rel)
                 continue
             st = p.stat()
             out[rel] = {"class": classify(rel), "size": st.st_size, "mtime": st.st_mtime_ns}
+    if skipped:
+        raise SystemExit(f"refused: {len(skipped)} linked path(s) under {docs} would not be guarded: "
+                         f"{', '.join(skipped[:10])}{' ...' if len(skipped) > 10 else ''}. A junction, symlink, "
+                         "OneDrive placeholder or other reparse point. The guard covers the whole folder or nothing; "
+                         "nothing was changed")
     return out
 
 
 def snapshot(box: str, docs: Path, backups: Path = BACKUPS) -> Path:
     stamp = datetime.datetime.now().strftime("%Y-%m-%d__%H-%M-%S")
+    manifest = walk(docs)                       # first: a refused walk leaves no backup folder behind
     dest = backups / f"{stamp}__docs-{box}"
     files = dest / "files"
     files.mkdir(parents=True)
-    manifest = walk(docs)
     for rel, m in manifest.items():
         if m["class"] == "protected":
             src = docs / rel

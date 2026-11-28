@@ -13,7 +13,9 @@ store and the R: copy it checks; the game's own save folder is not touched.
 
 `apply` refuses unless `check-r` passes in the same run, and stops at the first file whose hash does not match, or
 that is not a plain file inside the runs folder. Linked folders and files (symlinks, junctions) are never walked, moved
-or deleted (2026-11-25: os.walk descends junctions by default).
+or deleted, and a link anywhere under a walked root (or the root itself a link) stops the run before anything
+changes, naming the links (2026-11-25: os.walk descends junctions by default; 2026-11-26, the safedel session: never
+skip a part quietly).
 
 The R: backup gets the same treatment once C: is done (djdarcy, 2026-11-22: "after you're certain we didn't lose at
 least one original backup we can then also apply the same concept on our R:\\ drive"), with the check turned round:
@@ -24,6 +26,7 @@ each content must already be in C:'s store, hashed again, before anything on R: 
 import hashlib
 import json
 import os
+import stat
 import sys
 import time
 from collections import defaultdict
@@ -44,17 +47,42 @@ def sha256(path: Path) -> str:
 
 
 def linked(p: Path) -> bool:
-    """A symlink or a junction. os.walk descends a junction even with followlinks=False (Python 3.12, observed
-    2026-11-25), so every walk here prunes them: nothing reached through a link is moved or deleted."""
-    return p.is_symlink() or p.is_junction()
+    """A symlink, a junction or any other reparse point (a OneDrive placeholder, an app alias, a WSL link); and a path
+    that cannot be read. os.walk descends a junction even with followlinks=False (it tests is_symlink, false for a
+    junction; observed on 3.12, 2026-11-25), so every walk here refuses a tree that holds one: nothing reached through
+    a link is copied, moved or deleted, and nothing is skipped quietly (the safedel session, 2026-11-26). Read with
+    os.lstat, on every supported Python (Path.is_junction is 3.12+; it failed CI's 3.11 job, E48). The same body is in
+    docs_guard.py and guard_dedupe.py; tests/test_guard_dedupe_safety.py pins the two equal."""
+    try:
+        st = os.lstat(p)
+    except OSError:
+        return True
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    return bool(getattr(st, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def walk(root: Path):
-    """os.walk(root) with linked folders pruned and linked files left out."""
+class Linked(Exception):
+    """A link under (or at) the walked root: the run stops before anything is moved or deleted."""
+
+
+def walk(root: Path) -> list[tuple[Path, list[str]]]:
+    """[(folder, its files)] under ``root``, walked whole before anything is done. ``root`` itself a link, or any
+    link under it, raises Linked naming them: the dedupe covers the whole tree or does nothing, and never skips a part
+    quietly (the safedel session, 2026-11-26)."""
+    if linked(root):
+        raise Linked(f"{root} is itself a link (a junction, symlink or other reparse point)")
+    out, skipped = [], []
     for dirpath, dirs, files in os.walk(root):
         here = Path(dirpath)
+        skipped += [str(here / d) for d in dirs if linked(here / d)]
         dirs[:] = [d for d in dirs if not linked(here / d)]
-        yield here, [f for f in files if not linked(here / f)]
+        skipped += [str(here / f) for f in files if linked(here / f)]
+        out.append((here, [f for f in files if not linked(here / f)]))
+    if skipped:
+        raise Linked(f"{len(skipped)} linked path(s) under {root}: {', '.join(skipped[:10])}"
+                     f"{' ...' if len(skipped) > 10 else ''}")
+    return out
 
 
 def guard_files() -> list[Path]:
@@ -115,6 +143,15 @@ def check_c_store(groups) -> bool:
 
 
 def main() -> int:
+    """The run; a link anywhere it would walk stops it before anything is moved or deleted (every walk comes first)."""
+    try:
+        return _run()
+    except Linked as exc:
+        print(f"STOP: {exc}. The dedupe covers the whole tree or does nothing; nothing was moved or deleted")
+        return 1
+
+
+def _run() -> int:
     global RUNS, STORE, ROOT
     mode = sys.argv[1] if len(sys.argv) > 1 else "plan"
     t0 = time.time()

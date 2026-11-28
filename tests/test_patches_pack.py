@@ -137,6 +137,7 @@ def _build_wheel(out: Path) -> Path:
     pytest.skip("no wheel could be built here; " + "; ".join(tried))
 
 
+@pytest.mark.slow           # builds a wheel and a venv: 15.7 s on CI's 3.11 runner (2026-11-26), over the 10 s guard
 def test_the_built_wheel_carries_the_pack_and_loads_it_from_an_empty_directory(tmp_path):
     whl = _build_wheel(tmp_path / "dist")
     env = tmp_path / "venv"

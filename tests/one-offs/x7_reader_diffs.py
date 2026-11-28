@@ -1,4 +1,4 @@
-"""X7's measurement before one reader serves R31 and lint (the consolidate goal, 2026-11-23): where their two ways of
+r"""X7's measurement before one reader serves R31 and lint (the consolidate goal, 2026-11-23): where their two ways of
 reading the same things disagree on real saves. Read-only.
 
     python -I tests/one-offs/x7_reader_diffs.py <save> [<save> ...]

@@ -51,6 +51,10 @@ COVERS = {
         "the counties 1.21 redrew between existing duchies (B4): the fresh 1.20 game's five, the fresh 1.21 game's "
         "none. Run it when Transplant.redrawn_plan changes (transplant.py itself is incidental: every rule reads it)",
         ()),
+    "tests/test_patches_pack.py": (
+        "the built wheel carries the shipped pack and loads its 30 rules from an empty directory (no source tree)",
+        ("ck3_save_migrator/patches/pack.py", "pyproject.toml")),   # what ships and how it loads; a pack's own
+    #                                                                 patch is incidental to it (the pack's tests cover it)
     "tests/test_settlement_ck3.py": (
         "the settlement adapter builds the 55 fixture arenas by land from the 1.8.1 original and the 1.20 input",
         ("ck3_save_migrator/settlement_ck3.py", "ck3_save_migrator/settlement.py",
