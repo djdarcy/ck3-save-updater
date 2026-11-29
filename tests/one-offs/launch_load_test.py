@@ -79,7 +79,10 @@ def post_console(hwnd: int, command: str, close_real=None) -> None:
     # console stayed open twice, so the real close's Escape only closed the console)
     # (2026-11-21: a 285 MB carried save took longer than 6 s and its console stayed open: 20 s for a save)
     _t.sleep(20 if command.startswith("save") else 6 if command.startswith("run ") else 0.5)
-    if close_real is not None and close_real("console"):
+    if close_real is not None:
+        # with real input on, the close is checked (game_ui.close_console) and nothing is posted after it: a posted
+        # toggle on a console that did close would open it again (2026-11-29, E57's fix)
+        close_real("console")
         return
     key(VK_OEM_3)
 
@@ -136,12 +139,14 @@ def main(run_name: str, args: list[str]) -> int:
     real_keys = "--h-real-keys" in args
 
     def console_closer(h):
-        """With real input on (--h-real-keys or --h-real-close), close the console by a real key press."""
+        """With real input on (--h-real-keys or --h-real-close), close the console by real key presses, each checked
+        on screen, with the cursor parked first (game_ui.close_console; 2026-11-28's 1.20 proof run: one unchecked
+        key with a map tooltip under the cursor left the console open, E57)."""
         if not (real_keys or real_close):
             return None
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import game_ui
-        return lambda k: game_ui.real_key(h, k, note=note)
+        return lambda k: game_ui.close_console(h, note=note)
 
     def press(h, k):
         if real_keys:

@@ -14,6 +14,8 @@ Usage (python -I tests/one-offs/game_ui.py <step> ...), each step separate so a 
   key <name>         a real key press (esc, enter, space), only if the game is in front
   click <fx> <fy>    a real left click at a fraction of the client area, only if the game is in front
   shot <out.png>     a screenshot of the game window (the screenshot skill's shot.ps1)
+  console            whether the debug console is open (brings the game in front to look; sends nothing)
+  close-console      close the debug console with real keys, checked after each (at most 3)
 Never kills, never closes the window by force. Writes only the screenshot path given.
 """
 # ck3update-tools: acts-on-game   (`ck3update tools run` asks for --acts-on-game; this line changes nothing else)
@@ -148,7 +150,85 @@ def real_key(h: int, name: str, note=print) -> bool:
     return True
 
 
-def real_close(h: int, note=print, gap: float = 2.0) -> bool:
+# The debug console's empty history area, as fractions of the client area: below its help and history lines, above
+# its debug panel and any map tooltip. Measured 2026-11-29 on the two proof runs of 2026-11-28 (3862-wide window,
+# 1.21): open, the area is one flat grey (mean 41.0, spread 0.0, 8 of 8 shots); closed, it is the map (mean about 100,
+# spread 13 to 15, 8 of 8); loading screens 130 / 52 (E57's log, the tools worker).
+CONSOLE_AREA = (0.03, 0.30, 0.19, 0.50)
+
+
+def console_state(img) -> str:
+    """"open" or "closed" for a picture of the game's client area (a PIL image), by CONSOLE_AREA's flat grey."""
+    from PIL import ImageStat
+    w, hgt = img.size
+    box = (int(CONSOLE_AREA[0] * w), int(CONSOLE_AREA[1] * hgt), int(CONSOLE_AREA[2] * w), int(CONSOLE_AREA[3] * hgt))
+    st = ImageStat.Stat(img.convert("L").crop(box))
+    return "open" if st.stddev[0] < 2 and 30 < st.mean[0] < 55 else "closed"
+
+
+def grab(h: int):
+    """The game's client area as it is on screen now (the game must be in front to be seen), or None."""
+    from PIL import ImageGrab
+    rc = wintypes.RECT()
+    user32.GetClientRect(h, ctypes.byref(rc))
+    tl, br = wintypes.POINT(0, 0), wintypes.POINT(rc.right, rc.bottom)
+    user32.ClientToScreen(h, ctypes.byref(tl))
+    user32.ClientToScreen(h, ctypes.byref(br))
+    if br.x <= tl.x or br.y <= tl.y:
+        return None
+    try:
+        return ImageGrab.grab(bbox=(tl.x, tl.y, br.x, br.y), all_screens=True)
+    except OSError:
+        return None
+
+
+def console_open(h: int, look=None) -> bool | None:
+    """Whether the debug console is open: True, False, or None when the game cannot be brought in front or seen."""
+    if not front(h):
+        return None
+    img = (look or grab)(h)
+    return None if img is None else console_state(img) == "open"
+
+
+def park_cursor(h: int) -> None:
+    """The cursor to mid-window, a third down: away from screen edges (the map scrolls) and from the console, whose
+    lower half a map tooltip can cover (the 2026-11-28 1.20 proof run: the console key went unread with one there)."""
+    rc = wintypes.RECT()
+    user32.GetClientRect(h, ctypes.byref(rc))
+    pt = wintypes.POINT(rc.right // 2, rc.bottom // 3)
+    user32.ClientToScreen(h, ctypes.byref(pt))
+    user32.SetCursorPos(pt.x, pt.y)
+
+
+def close_console(h: int, note=print, tries: int = 3, look=None, wait: float = 1.0) -> bool:
+    """Close the debug console with real key presses, checking after each that it closed. True only when it is seen
+    closed; False when it is still open after ``tries`` presses, or its state cannot be seen (then nothing more is
+    sent: a toggle key on a console already closed would open it).
+
+    2026-11-28 (E57): one real console key with no check left the console open; the real close's Escape then opened
+    the menu behind it, and the Exit Game click landed on the console's debug panel (a button that runs
+    change_barter_goods 1000)."""
+    for i in range(tries + 1):
+        state = console_open(h, look)
+        if state is None:
+            note("console: game not in front or not seen; its state is unknown, nothing sent")
+            return False
+        if not state:
+            if i:
+                note(f"console: closed by a real key ({i} press{'es' if i > 1 else ''})")
+            return True
+        if i == tries:
+            break
+        park_cursor(h)
+        time.sleep(0.2)
+        if not real_key(h, "console", note=note):
+            return False
+        time.sleep(wait)
+    note(f"console: STILL OPEN after {tries} real key presses")
+    return False
+
+
+def real_close(h: int, note=print, gap: float = 2.0, look=None) -> bool:
     """Close the game normally with real input: Escape (by scan code) opens the menu, then Exit Game, then Exit to
     Desktop, ``gap`` seconds apart (djdarcy 2026-11-24: "about 2 to 3 seconds between each mousemove+click and it should
     take no more than 5 to 6 seconds"). Each step only with the game verified in front, so focus is taken for those
@@ -171,12 +251,14 @@ def real_close(h: int, note=print, gap: float = 2.0) -> bool:
         time.sleep(gap)
         return True
 
+    # the console first: with it open, Escape opens the menu behind it and the clicks land on the console's debug
+    # panel, acting on the game (E57, 2026-11-28: Exit Game's point is the panel's change_barter_goods button). So the
+    # close goes on only with the console seen closed; otherwise not one key or click is sent.
+    if not close_console(h, note=note, look=look):
+        note("real close: the console is open or cannot be seen; stopped before any key or click")
+        return False
     # park the cursor mid-window first: at a screen edge the map scrolls and tooltips catch the first key
-    rc = wintypes.RECT()
-    user32.GetClientRect(h, ctypes.byref(rc))
-    pt = wintypes.POINT(rc.right // 2, rc.bottom // 3)
-    user32.ClientToScreen(h, ctypes.byref(pt))
-    user32.SetCursorPos(pt.x, pt.y)
+    park_cursor(h)
     return step("esc") and step("Exit Game", *EXIT_GAME) and step("Exit to Desktop", *EXIT_TO_DESKTOP)
 
 
@@ -202,6 +284,11 @@ def main(step, *args):
         print(f"click at ({args[0]}, {args[1]}) of the client area: {why or 'sent'}")
     elif step == "close":
         print("all steps sent" if real_close(h) else "stopped (see above)")
+    elif step == "console":
+        state = console_open(h)
+        print({True: "console OPEN", False: "console closed", None: "not in front or not seen"}[state])
+    elif step == "close-console":
+        print("console closed" if close_console(h) else "console NOT closed (see above)")
     elif step == "shot":
         r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(SHOT),
                             "-Hwnd", hex(h), "-Out", args[0]], capture_output=True, text=True)

@@ -1,0 +1,38 @@
+# game_ui: the console closed with checked real keys; no input while it stays open (E57, 2026-11-29).
+select = ["tests/test_game_ui_console.py"]
+
+[[mutant]]
+name = "c1 the real close does not check the console"
+file = "tests/one-offs/game_ui.py"
+old = "    if not close_console(h, note=note, look=look):\n        note(\"real close: the console is open or cannot be seen; stopped before any key or click\")\n        return False"
+new = "    close_console(h, note=note, look=look)"
+
+[[mutant]]
+name = "c2 one unchecked press is taken as closed"
+file = "tests/one-offs/game_ui.py"
+old = "        time.sleep(wait)\n    note(f\"console: STILL OPEN"
+new = "        time.sleep(wait)\n        return True\n    note(f\"console: STILL OPEN"
+
+[[mutant]]
+name = "c3 the cursor is not parked"
+file = "tests/one-offs/game_ui.py"
+old = "        park_cursor(h)\n        time.sleep(0.2)\n        if not real_key"
+new = "        time.sleep(0.2)\n        if not real_key"
+
+[[mutant]]
+name = "c4 an unseen console gets a key"
+file = "tests/one-offs/game_ui.py"
+old = "        if state is None:\n            note(\"console: game not in front or not seen; its state is unknown, nothing sent\")\n            return False"
+new = "        if state is None:\n            state = True"
+
+[[mutant]]
+name = "c5 the open test takes any flat area"
+file = "tests/one-offs/game_ui.py"
+old = "    return \"open\" if st.stddev[0] < 2 and 30 < st.mean[0] < 55 else \"closed\""
+new = "    return \"open\" if st.stddev[0] < 2 else \"closed\""
+
+[[mutant]]
+name = "c6 the harness posts a close after the checked one"
+file = "tests/one-offs/launch_load_test.py"
+old = "        close_real(\"console\")\n        return\n    key(VK_OEM_3)"
+new = "        if close_real(\"console\"):\n            return\n    key(VK_OEM_3)"
