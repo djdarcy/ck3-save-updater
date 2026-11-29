@@ -130,6 +130,9 @@ class Report:
     attach_independent: list = field(default_factory=list)     # 1.20 liege in the player's realm, land not: kept out
     attach_skipped: list = field(default_factory=list)         # no campaign ruler above him: 1.20's placement stands
     contracts_created: int = 0                                 # contracts written for rulers 1.20 had independent
+    # E56 (the reattach design, addendum D (1), (2)): carried contracts not written because their vassal holds no
+    # title after every plan: {"contract", "vassal", "liege", "why"} (output ids)
+    contracts_dropped: list = field(default_factory=list)
     # E10 (2026-11-21): copied people whose omitted culture ("same as my house's head") would not resolve to the same
     # culture in the output: "written" (made explicit), "no source" (the reference head has none), "not carried"
     # (the reference head's culture is neither in the save nor carried; left for a question, never defaulted)
@@ -151,6 +154,7 @@ class Report:
                 "kept_relinked": self.kept_relinked,
                 "attached": self.attached, "attach_independent": self.attach_independent,
                 "attach_skipped": self.attach_skipped, "contracts_created": self.contracts_created,
+                "contracts_dropped": self.contracts_dropped,
                 "orphans_reparented": self.orphans_reparented,
                 "counties_to_new_duchies": self.counties_to_new_duchies,
                 "duchy_holders": self.duchy_holders,
@@ -463,6 +467,14 @@ def arena_won(al, campaign_chars, ref_holder_out: int | None) -> int | None:
     if al.step != "won" or al.holder is None or al.holder not in campaign_chars:
         return None
     return None if ref_holder_out == al.holder else al.holder
+
+
+def titles_kept(mine: list[int], lost: set[int], given_to: dict[int, int], me: int, translate) -> list[int]:
+    """E56: the titles a copied character still holds after every plan: of ``mine`` (the carried titles of his
+    reference domain, reference ids), those not among ``lost`` (output ids a plan took from him) and not given by a
+    plan to someone else (``given_to``: reference title -> new holder; ``me``: his output id). Empty: a contract
+    that binds him as a vassal binds nothing (the director's reattach design, addendum D)."""
+    return [t for t in mine if translate(t) not in lost and given_to.get(t, me) == me]
 
 
 def settle_won_over(arenas: dict | None, county: str, plan_count: int, campaign_chars) -> tuple[int, str] | None:
@@ -2302,11 +2314,61 @@ class Transplant:
             if held <= lost and x not in self.employer:
                 self.employer[x] = x_new[x]
                 self.report.settled_landless_rulers.append(cm.translate(x))
+        # E56 (the director's reattach design, addendum D (1), (2)): a carried contract binds its vassal to his liege
+        # by what he holds; when he holds no title after every plan has run, it is not written and his liege's list
+        # drops it. A game-written save has none (0 of 2,644 in the fresh 1.21 save); the game keeps them at load.
+        # His titles: the carried ones of his reference domain (a joined title is the campaign's), less those a plan
+        # gave away (x_drop; title_set's other holders, B1's duchies among them). It covers (2): a ruler a plan left
+        # landless loses the contract where he is the vassal, as x_vc drops those where he is the liege.
+        vents = self.entries(CARRIED["vassal_contract"]) if self.carry["vassal_contract"] else {}
+        given_to = {r: h for r, (h, _lg, _c) in title_set.items()}
+        gained = {h for h, _lg, _c in title_set.values()}
+        dead_vc: dict[int, set[int]] = defaultdict(set)          # copied liege (ref) -> carried contracts (output) dead
+        dead: set[int] = set()                                   # ref contract ids not written
+        for i in sorted(self.carry["vassal_contract"]):
+            b = self.ref[vents[i].start:vents[i].end]
+            v = re.search(rb"\n\t+vassal=(\d+)", b)
+            lg = re.search(rb"\n\t+liege=(\d+)", b)
+            if not v:
+                continue
+            vid = int(v.group(1))
+            if vid in cm.join or cm.translate(vid) in gained:
+                continue                                         # a campaign person, or a plan gives him a title
+            ch = self.character(vid)
+            m = re.search(rb"\n\t\tdomain=\{([^}]*)\}", self.ref[ch[1].start:ch[1].end]) if ch else None
+            mine = [int(t) for t in (m.group(1).split() if m else []) if int(t) in self.carry["title"]]
+            if titles_kept(mine, x_drop.get(vid, set()), given_to, cm.translate(vid), tmap.translate):
+                continue
+            dead.add(i)
+            liege = int(lg.group(1)) if lg else None
+            if liege is not None:
+                dead_vc[liege].add(kmap.translate(i))
+                # with no title and no contract he would be at no court: his liege's, or the court his liege went to
+                # when the liege holds nothing either (route: 114391, 110570, 114819)
+                if vid not in self.employer:
+                    lch = self.character(liege)
+                    lm = re.search(rb"\n\t\tdomain=\{([^}]*)\}", self.ref[lch[1].start:lch[1].end]) if lch else None
+                    lmine = [int(t) for t in (lm.group(1).split() if lm else []) if int(t) in self.carry["title"]]
+                    landed = liege in cm.join or cm.translate(liege) in gained or titles_kept(
+                        lmine, x_drop.get(liege, set()), given_to, cm.translate(liege), tmap.translate)
+                    self.employer[vid] = cm.translate(liege) if landed or liege not in self.employer \
+                        else self.employer[liege]
+            self.report.contracts_dropped.append({
+                "contract": kmap.translate(i), "vassal": cm.translate(vid),
+                "liege": cm.translate(liege) if liege is not None else None,
+                "why": "every title he held is the campaign's (joined)" if not mine else
+                       "every title he held went to another (a plan)"})
+        self._ent["_dead_vc"] = dead
+        dead_out = {kmap.translate(i) for i in dead}
+        for lst in attach_gains.values():
+            lst[:] = [c for c in lst if c not in dead_out]
         for p in sorted(self.carry["character"]):
             kind, e = self.character(p)
             text = self._keep_culture(kind, e, rewrite(kind, e))
             if p in self.employer:
                 text = _set_employer(text, self.employer[p])
+            if p in dead_vc:                        # E56: a contract whose vassal holds nothing leaves his list
+                text = _edit_landed_list(text, b"vassal_contracts", drop=dead_vc[p])
             if p in at["old_drop"]:                 # a vassal attach_plan gave a campaign liege leaves his list
                 text = _edit_landed_list(text, b"vassal_contracts", drop=at["old_drop"][p])
             if cm.translate(p) in gains:            # step 1c: a campaign baron's contract, now this ruler's
@@ -2386,6 +2448,8 @@ class Transplant:
                     rep.provinces_filled += 1
         for sp, kind in CARRIED.items():
             for i in sorted(self.carry[sp]):
+                if sp == "vassal_contract" and i in self._ent.get("_dead_vc", ()):
+                    continue                                    # E56: its vassal holds no title
                 text = rewrite(kind, self.entries(kind)[i])
                 if sp == "vassal_contract" and i in contract_liege:     # 1c-bis: a copied baron's new liege
                     text = re.sub(rb"(\n\t+liege=)\d+", lambda m: m.group(1) + str(contract_liege[i]).encode(),

@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.167] - 2026-11-28
+
+### Fixed
+- Updating to 1.21 no longer copies a vassal agreement from the new game for a character who ends up holding no land. That happened when his land stayed with your campaign's own lords, or went to them in the update. A game started fresh never has such an agreement, and the game keeps it once loaded. Each one removed is named in the report. A character left with no land and no agreement now joins his former lord's court, or the court that lord went to. On the founding campaign this removes 58.
+
 ## [0.6.166] - 2026-11-28
 
 ### Changed
@@ -1877,7 +1882,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.166...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.167...HEAD
+[0.6.167]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.166...v0.6.167
 [0.6.166]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.165...v0.6.166
 [0.6.165]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.164...v0.6.165
 [0.6.164]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.163...v0.6.164

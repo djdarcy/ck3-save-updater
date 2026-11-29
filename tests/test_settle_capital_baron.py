@@ -3,7 +3,8 @@ the new count's court" (E45: the route's 31 dropped contracts), but only where t
 contest and on the capital. The wiring is checked on the route (the pair, the land check); this pins the decision."""
 from ck3_save_migrator.settlement import Allocation
 from ck3_save_migrator.transplant import (arena_exchange, arena_move, arena_promotion, arena_won, capital_baron_ladder,
-                                          capital_baron_swap, capital_class, settle_won_over, successor_ladder)
+                                          capital_baron_swap, capital_class, settle_won_over, successor_ladder,
+                                          titles_kept)
 
 TITLE = {10: 500, 20: 600}                   # character -> his primary title
 primary = TITLE.get
@@ -286,6 +287,20 @@ def test_the_rules_winner_takes_a_settled_county_from_the_plans_count_on_the_car
     monkeypatch.setattr(SR, "settle", lambda arena: Allocation(arena="c_grosseto", holder=57365, winner=57365,
                                                                  step="b", rungs=al.rungs, parts=al.parts))
     assert settle_won_over({"c_grosseto": a}, "c_grosseto", 60575, {57365, 60575}) is None
+
+
+def test_a_copied_vassal_keeps_only_the_titles_no_plan_took_or_gave_away():
+    out = {4344: 17046, 4236: 16938, 20393: 33095}.get                   # reference title -> output id
+    # 110729's two counties, both won by campaign lords (x_drop): nothing left, his contract binds nothing
+    assert titles_kept([4344, 4236], {17046, 16938}, {}, 110729, out) == []
+    # one of them kept: he still holds a title
+    assert titles_kept([4344, 4236], {17046}, {}, 110729, out) == [4236]
+    # a plan gives a title to someone else without listing him as displaced (B1's duchies): gone too
+    assert titles_kept([4344], set(), {4344: 33596804}, 110729, out) == []
+    # a plan gives it to him: kept
+    assert titles_kept([4344], set(), {4344: 110729}, 110729, out) == [4344]
+    # no carried title at all (every one joined to the campaign's): nothing
+    assert titles_kept([], set(), {}, 110729, out) == []
 
 
 def test_a_copied_county_the_rule_says_a_campaign_lord_won_goes_to_him():

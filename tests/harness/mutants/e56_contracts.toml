@@ -1,0 +1,22 @@
+# E56 (the director's reattach design, addendum D (1), (2)): a carried contract whose vassal holds no title after
+# every plan is not written; titles_kept decides it.
+
+select = ["tests/test_settle_capital_baron.py"]
+
+[[mutant]]
+name = "k1 a title a plan took still counts"
+file = "ck3_save_migrator/transplant.py"
+old = "    return [t for t in mine if translate(t) not in lost and given_to.get(t, me) == me]"
+new = "    return [t for t in mine if given_to.get(t, me) == me]"
+
+[[mutant]]
+name = "k2 a title given to another still counts"
+file = "ck3_save_migrator/transplant.py"
+old = "    return [t for t in mine if translate(t) not in lost and given_to.get(t, me) == me]"
+new = "    return [t for t in mine if translate(t) not in lost]"
+
+[[mutant]]
+name = "k3 a title a plan gives him does not count"
+file = "ck3_save_migrator/transplant.py"
+old = "    return [t for t in mine if translate(t) not in lost and given_to.get(t, me) == me]"
+new = "    return [t for t in mine if translate(t) not in lost and t not in given_to]"
