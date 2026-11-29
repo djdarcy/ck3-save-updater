@@ -20,7 +20,9 @@ barony then answers to that county's holder. Measured on the founding route and 
 (2026-11-23, ``tests/one-offs/thinking/b3_load_changes.py``), one rule held on all 11 ``mixed`` and ``capital`` rows:
 
 - a ``mixed`` barony (its holder holds land outside that county) goes to the county's holder, unless it is its
-  holder's realm capital, which stays (2 of 8);
+  holder's realm capital, which stays (2 of 8). Since 0.6.177 R56 files each mixed barony under the county the map
+  gives it, and the game keeps a barony so filed with its holder (two loads of 2026-11-29: none changed hands), so a
+  mixed row whose barony the output already files under that county stays;
 - a ``capital`` barony (the capital of that county) goes to the county's holder (3 of 3).
 
 The "goes with its county" rows follow no rule we can see (7 of 18 changed hands; E17), so they are listed as the
@@ -172,6 +174,12 @@ def baronies_at_load(out: Land, left: list[dict]) -> dict[str, list[dict]]:
                "gets": out.who(k), "leaves the realm": h in out.realm() and k not in out.realm()}
         if r["case"] == "mixed" and out.capital.get(h) == t:
             res["stay"].append({**row, "gets": None, "leaves the realm": False, "why": "its holder's realm capital"})
+        elif r["case"] == "mixed" and out.realms.titles.get(t, {}).get(b"de_facto_liege") == \
+                out.by_key.get(r["county in 1.20"].encode()):
+            # addendum S (0.6.177): R56 files a mixed barony under the county the map gives it, and the game keeps a
+            # barony so filed with its holder (the loads of 2026-11-29: 0 of 6,739 and 0 of 6,641 changed hands)
+            res["stay"].append({**row, "gets": None, "leaves the realm": False,
+                                "why": "filed under its map county; the game keeps it with its holder"})
         elif r["case"] in PREDICTED:
             res["change_hands"].append(row)
         else:

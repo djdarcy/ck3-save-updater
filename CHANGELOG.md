@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.178] - 2026-11-29
+
+### Fixed
+- The update's report no longer says that a barony the new map moved into a neighbouring county will go to that county's count at the first load. Since 0.6.177 the update files it under that county and its lord keeps it, and the report's land check now says so.
+
 ## [0.6.177] - 2026-11-29
 
 ### Fixed
@@ -1934,7 +1939,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.177...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.178...HEAD
+[0.6.178]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.177...v0.6.178
 [0.6.177]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.176...v0.6.177
 [0.6.176]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.175...v0.6.176
 [0.6.175]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.174...v0.6.175

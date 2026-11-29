@@ -106,6 +106,21 @@ def test_each_left_barony_is_given_its_fate_at_the_load():
     assert [x["barony"] for x in res["game_decides"]] == ["b_g"]
 
 
+def test_a_mixed_barony_already_filed_under_its_map_county_stays_with_its_holder():
+    """Addendum S (0.6.177): R56 files a mixed barony under the county the map gives it, and the game keeps a barony
+    so filed with its holder (the loads of 2026-11-29). The land check no longer predicts it changes hands."""
+    g = world(extra_titles=(title(5, "b_m1", "\tholder=43\n\tde_facto_liege=1\n")
+                            + title(6, "b_m3", "\tholder=44\n")),
+              extra_living=ruler(43, 5, capital=99) + ruler(44, 6, capital=99), extra_pairs=((43, 40), (44, 40)))
+    county = next(T.decode() for T, i in L.Land(g).by_key.items() if i == b"1")
+    rows = [{"barony": "b_m1", "case": "mixed", "county in 1.20": county},
+            {"barony": "b_m3", "case": "mixed", "county in 1.20": county}]
+    res = L.baronies_at_load(L.Land(g), rows)
+    assert [(x["barony"], x["why"]) for x in res["stay"]] == [
+        ("b_m1", "filed under its map county; the game keeps it with its holder")]
+    assert [x["barony"] for x in res["change_hands"]] == ["b_m3"]       # still under its old county: the game moves it
+
+
 def test_the_repair_pass_checks_the_land_against_the_witness_not_its_already_converted_input(tmp_path):
     """E20 (2026-11-23): in the repair pass the input is the game's own re-save, after the conversion took the land,
     so the input as "before" reports no loss. The witness (the campaign as the player last saw it) is the "before"

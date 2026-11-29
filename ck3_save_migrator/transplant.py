@@ -2798,9 +2798,13 @@ class Transplant:
                                           "reason": {"capital": "capital of its 1.20 county (the county's "
                                                                 "holder always holds it)",
                                                      "mixed": "the holder also holds land outside the 1.20 "
-                                                              "county; one person cannot have two lieges"
+                                                              "county; one person cannot have two lieges. R56 files "
+                                                              "it under that county afterwards, and the holder keeps "
+                                                              "it (addendum S)"
                                                      }.get(case, case),
-                                          "goes to": self.county_holder(want, head)})
+                                          # a mixed barony stays with its holder since 0.6.177 (R56); the county's
+                                          # holder before the plans named the wrong lord besides (b_couvin)
+                                          "goes to": None if case == "mixed" else self.county_holder(want, head)})
                 continue
             new = str(self._out_title(want)).encode()
             e = stitles[b]
