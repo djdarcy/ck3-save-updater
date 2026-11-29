@@ -1,6 +1,6 @@
 """The game data the tool ships: facts about other people's builds, one home, one rule.
 
-A fact has a **kind** (fields, genes, titles, slots, created_at_load, successors, map), a **build** it describes (a game
+A fact has a **kind** (fields, genes, titles, slots, created_at_load, successors, map, costs), a **build** it describes (a game
 version or a mod build, spelled ``<product>_<version>``: ``vanilla_1.21.0``, ``epe_1.6.0``), and a way it was
 obtained (a names-only copy of the build's files, measured from a save the game wrote, or kept by hand). They live
 at ``game_data/<kind>/<build>/``: kind first, so two builds of a kind are sibling folders a person can diff

@@ -47,4 +47,9 @@ POLICIES = (
     Policy("lost-land", "R55", "land your realm held in your last 1.20 save that someone outside it holds after the "
            "repairs", "a question", "accommodating: a pressed claim on its county, written on both sides of the claim",
            "--auto lost_land=strict|accommodating (mygame: accommodating, newgame: strict)"),
+    Policy("lost-buildings", "R41, R42", "a holding whose carried districts are more than its settlement size gives "
+           "room for", "a question", "grow: the settlement's size is raised to the lowest level that holds them all, "
+           "and never lowered. Strict keeps the size and each old building's first replacement only, and names the "
+           "rest as lost",
+           "--auto lost_buildings=strict|grow (mygame: grow, newgame: strict)"),
 )

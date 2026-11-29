@@ -96,55 +96,10 @@ def definitions(game: Path) -> dict[str, dict]:
 
 
 def script_values(game: Path) -> dict[str, str]:
-    """name -> its number, for the named values buildings use, from common/script_values. A value is a number, an
-    @variable, or @[arithmetic over @variables] (poor_building_tax_tier_2 = @[poor_tax_tier_2]; @poor_tax_tier_2 =
-    @[poor_tax_tier_1 + poor_tax_scale_addition_per_tier]): names are substituted recursively, and the arithmetic is
-    evaluated only once the text holds nothing but digits, operators and brackets. Anything else stays unresolved."""
-    raw: dict[str, str] = {}
-    for f in sorted((game / "common" / "script_values").glob("*.txt")):
-        text = f.read_text(encoding="utf-8-sig", errors="replace")
-        for m in re.finditer(r"^(@?[A-Za-z_]\w*)\s*=\s*(-?\d+(?:\.\d+)?|@\w+|@\[[^\]\n]*\])\s*(?:#.*)?$", text, re.M):
-            raw[m.group(1)] = m.group(2)
-    memo: dict[str, float | None] = {}
-
-    def value(name: str, depth: int = 0) -> float | None:
-        """``name`` is an exact key: "@x" is the variable, "x" the named value (the two often share a name:
-        normal_maa_damage_tier_2 = @normal_maa_damage_tier_2)."""
-        if name in memo:
-            return memo[name]
-        if depth > 30 or name not in raw:
-            return None
-        v = raw[name]
-        expr = v[2:-1] if v.startswith("@[") else v
-        out = []
-        for tok in re.findall(r"@?[A-Za-z_]\w*|-?\d+(?:\.\d+)?|[-+*/()]|\S", expr):
-            if re.fullmatch(r"@?[A-Za-z_]\w*", tok):
-                # @x is the variable; a bare name inside @[...] is the variable when one exists
-                key = tok if tok.startswith("@") else ("@" + tok if "@" + tok in raw else tok)
-                sub = value(key, depth + 1) if key != name else None
-                if sub is None:
-                    memo[name] = None
-                    return None
-                out.append(f"({sub!r})")
-            else:
-                out.append(tok)
-        text = "".join(out)
-        if not re.fullmatch(r"[\d.()+\-*/ e]*", text):
-            memo[name] = None
-            return None
-        try:
-            memo[name] = float(eval(text, {"__builtins__": {}}, {}))     # digits and operators only, checked above
-        except (SyntaxError, ZeroDivisionError, TypeError):
-            memo[name] = None
-        return memo[name]
-
-    out = {}
-    for k in raw:
-        if not k.startswith("@"):
-            v = value(k)
-            if v is not None:
-                out[k] = f"{v:g}"
-    return out
+    """name -> its number as text, from the package's resolver (ck3_save_migrator.script_values, where this page's
+    resolver now lives)."""
+    from ck3_save_migrator.script_values import script_values as resolve_all
+    return {k: f"{v:g}" for k, v in resolve_all(game).items()}
 
 
 CONDITIONS = {"parameter", "not_parameter", "trade_good", "terrain", "is_coastal", "is_riverside", "has_trait",

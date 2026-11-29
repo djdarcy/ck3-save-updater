@@ -161,6 +161,65 @@ def test_a_refused_successor_falls_through_to_the_next(host):
     assert old == "ramparts_01" and "walls_district not enabled" in why and "farming_fields_1" in why
 
 
+def three_districts(size_fields=""):
+    """Province 8, a county capital at size level 1 (2 slots), carrying three districts: villages (pastures), walls
+    (ramparts) and the manor (outposts)."""
+    p = p121(8).replace("\t\tholding={", size_fields + "\t\tholding={")
+    save = SAVE.replace(b"provinces={\n", b"provinces={\n" + p.encode())
+    witness = WITNESS.replace(b"provinces={\n", b"provinces={\n" + p120(8, ["castle_01", "pastures_02", "ramparts_01",
+                                                                           "outposts_01"]).encode())
+    return save, witness, dict(FACTS, **{"8": Facts(H.Place(True, "castle_holding", GOODS), 1)})
+
+
+def province(g: bytes, pid: str) -> str:
+    e = next(e for e in gs.iter_entries(g, *gs.locate(g, "provinces").body) if e.key == pid.encode())
+    return g[e.open:e.close].decode()
+
+
+def test_grow_raises_the_size_so_every_carried_district_has_a_slot(host):
+    """lost_buildings=grow (the default; the director's ruling 2026-11-29): three districts on two slots raise the
+    size to the lowest level whose slots hold them (level 3: 1 + 2 slots), written in the middle of its band (350),
+    and the districts line grows past the conversion's two entries. Nothing is cut."""
+    save, witness, facts = three_districts()
+    r = C.carry_districts(save, host, witness, facts, TABLE)
+    assert [d for _, d, _, _ in by_province(r.written)["8"]] == ["villages_district", "walls_district",
+                                                                 "manor_houses_district"]
+    assert r.grown == [("8", 3, 1, 3, 350)] and "8" not in by_province(r.dropped)
+    body = province(r.gamestate, "8")
+    assert "province_size_value=350" in body and "province_size_level=3" in body
+    assert len(re.search(r"districts=\{ ([^}]*) \}", body).group(1).split()) == 3
+    # a size already written is replaced, never lowered: level 3 already holds three, so nothing is written
+    save3, _, _ = three_districts("\t\tprovince_size_value=320\n\t\tprovince_size_level=3\n")
+    r3 = C.carry_districts(save3, host, witness, dict(facts, **{"8": Facts(facts["8"].place, 3)}), TABLE)
+    assert r3.grown == [] and "province_size_value=320" in province(r3.gamestate, "8")
+    save1, _, _ = three_districts("\t\tprovince_size_value=150\n\t\tprovince_size_level=1\n")
+    body1 = province(C.carry_districts(save1, host, witness, facts, TABLE).gamestate, "8")
+    assert "province_size_value=350" in body1 and "province_size_level=3" in body1 and body1.count("size_value") == 1
+
+
+def test_strict_keeps_the_size_cuts_at_the_slots_and_takes_no_alternative(host):
+    save, witness, facts = three_districts()
+    r = C.carry_districts(save, host, witness, facts, TABLE, lost_buildings="strict")
+    assert r.grown == [] and "province_size" not in province(r.gamestate, "8")
+    assert len(by_province(r.written)["8"]) == 2
+    assert [w for _, _, w in by_province(r.dropped)["8"]] == ["over the 2 district slots of this province"]
+    table = dict(TABLE, cereal_fields={"successors": [
+        {"building": "farming_fields", "district": "villages_district", "source": "test"},
+        {"building": "manor_tower", "district": "manor_houses_district", "source": "test"}]})
+    r = C.carry_districts(SAVE, host, WITNESS, FACTS, table, lost_buildings="strict")
+    assert "3" not in by_province(r.written) and "strict" in by_province(r.refused)["3"][0][2]
+
+
+def test_districts_are_ordered_by_what_their_old_buildings_cost(host):
+    """district_rank=invested: the district whose old buildings cost most comes first, so the game, which makes the
+    later districts in the list inactive when slots drop (probe A, E42), drops the cheapest first."""
+    save, witness, facts = three_districts()
+    cost = {"pastures_02": 10, "ramparts_01": 500, "outposts_01": 50}
+    r = C.carry_districts(save, host, witness, facts, TABLE, invested=cost)
+    assert [d for _, d, _, _ in by_province(r.written)["8"]] == ["walls_district", "manor_houses_district",
+                                                                 "villages_district"]
+
+
 def test_phase_one_inserts_the_districts_line_into_a_1_20_holding(host):
     # R41: a 1.20 holding has no districts line; the carry writes one, two slots wide (the conversion's), after type=
     save = WITNESS.replace(b"1.20.1.2", b"1.20.1.2")                # the 1.20 save is its own witness

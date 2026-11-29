@@ -1,0 +1,38 @@
+# province_baseline.settles_at (2026-11-29, S2 step 3's "settles at").
+select = ["tests/test_province_baseline.py"]
+
+[[mutant]]
+name = "b1 a culture-bound add counts as standing"
+file = "ck3_save_migrator/province_baseline.py"
+old = "                        if chain == [\"province_modifier\"] and not conditional and k == b\"province_size_baseline_add\":"
+new = "                        if chain and chain[-1].endswith(\"modifier\") and \"trade_good_need\" not in chain:"
+
+[[mutant]]
+name = "b2 a need-bound add counts as standing"
+file = "ck3_save_migrator/province_baseline.py"
+old = "                        if chain == [\"province_modifier\"] and not conditional and k == b\"province_size_baseline_add\":"
+new = "                        if chain[-1:] == [\"province_modifier\"] and k == b\"province_size_baseline_add\":"
+
+[[mutant]]
+name = "b3 coastal is not asked"
+file = "ck3_save_migrator/province_baseline.py"
+old = "            if coastal:\n                code(\"coastal county capital\""
+new = "            if True:\n                code(\"coastal county capital\""
+
+[[mutant]]
+name = "b4 a vassal's capital counts as independent"
+file = "ck3_save_migrator/province_baseline.py"
+old = "                    if not lieges.get(ruler):"
+new = "                    if True:"
+
+[[mutant]]
+name = "b5 the slots ignore the level's modifier"
+file = "ck3_save_migrator/province_baseline.py"
+old = "    res.slots = 1 + gf.slot_add.get(res.level, 0)"
+new = "    res.slots = 1 + res.level"
+
+[[mutant]]
+name = "b6 an unfed size that cannot hold is said to rest"
+file = "ck3_save_migrator/province_baseline.py"
+old = "        if cutoffs[lv] <= b < hi:"
+new = "        if cutoffs[lv] <= b:"

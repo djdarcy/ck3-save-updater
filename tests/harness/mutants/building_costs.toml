@@ -1,0 +1,30 @@
+# script_values and building_costs (2026-11-29, S2 step 3's invested ranking).
+select = ["tests/test_script_values.py", "tests/test_building_costs.py"]
+
+[[mutant]]
+name = "k1 a bare name in @[...] is not taken as the @variable"
+file = "ck3_save_migrator/script_values.py"
+old = "                key = tok if tok.startswith(\"@\") else (\"@\" + tok if \"@\" + tok in raw else tok)"
+new = "                key = tok"
+
+[[mutant]]
+name = "k2 the shared-name guard is gone"
+file = "ck3_save_migrator/script_values.py"
+old = "                sub = value(key, depth + 1) if key != name else None"
+new = "                sub = value(key.lstrip(\"@\"), depth + 1)"
+
+[[mutant]]
+name = "k3 the cost = { } block is not read"
+file = "ck3_save_migrator/building_costs.py"
+old = "                elif kk == \"cost\" and t[vv] == b\"{\":"
+new = "                elif False:"
+
+[[mutant]]
+name = "k4 an unresolved cost is guessed as 0"
+file = "ck3_save_migrator/building_costs.py"
+old = "                if n is None:\n                    c.unresolved[kind] = text"
+new = "                if n is None:\n                    setattr(c, kind, 0.0)"
+
+# (k5, dropped 2026-11-29 as equivalent: "a modifier's *_cost key read as a cost" survived because the reader reads only
+# a building's direct children, and the real *_cost modifier keys (build_gold_cost ...) sit inside modifier blocks it
+# never enters; the fixture's nested build_gold_cost holds that.)

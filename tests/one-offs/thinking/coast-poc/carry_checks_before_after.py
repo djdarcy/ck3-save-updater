@@ -125,6 +125,15 @@ def main() -> None:
                  "river" if x.riverside else "no river") for x in pl).most_common())
             print("   over-slot holdings by slots and districts wanted:", collections.Counter(
                 (NEW.HostRules.regular_slot_limit(facts[p].size_level),) for p in over).most_common(5))
+            # lost_buildings=grow (the default since S2 step 3): the holdings grown and the levels raised
+            print(f"   grow: holdings grown {len(r.grown)}, levels raised {sum(b - a for _, _, a, b, _ in r.grown)}; "
+                  "by (districts, level before -> after):",
+                  collections.Counter((n, a, b) for _, n, a, b, _ in r.grown).most_common(6))
+            print("   Galway (20):", [x for x in r.grown if x[0] == "20"], [(d, k) for p, d, k, _ in r.written if p == "20"])
+            rs = NEW.carry_districts(g, host, g0, facts, table, tier_policy="raise", lost_buildings="strict")
+            print(f"   strict: districts {len(rs.written)}, buildings {sum(len(k) for *_, k, _ in rs.written)}, grown "
+                  f"{len(rs.grown)}, holdings with districts past the slots "
+                  f"{len({p for p, _, w in rs.dropped if w.startswith('over the')})}")
 
 
 if __name__ == "__main__":

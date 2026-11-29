@@ -57,6 +57,16 @@ KINDS = {
     "lost_land": Kind("lost_land", {"s": "strict", "a": "accommodating"}, default="a", mygame="a", newgame="s",
                       question="After the update, some land your realm held is held outside it (listed above). What "
                                "should the update do about it?"),
+    # the built improvements (the building design of 2026-11-28, section 3; djdarcy 2026-11-29: "we want to bring in
+    # ALL previous buildings where possible and to make that possible will require settlement size changes likely",
+    # for every ruler's holdings). grow raises a settlement's size so its slots hold every carried district; strict
+    # keeps the new game's sizes and each building's first replacement only, and names the rest as lost. Two more
+    # answers (stock, mod) come later; the wording awaits djdarcy's eye
+    "lost_buildings": Kind("lost_buildings", {"s": "strict", "g": "grow"}, default="g", mygame="g", newgame="s",
+                           question="Some holdings carry more of your old buildings' districts than the new game's "
+                                    "settlement size gives them room for (counted above). Raise those settlements' "
+                                    "size so every district fits (grow), or keep the new game's sizes and name the "
+                                    "districts that do not fit as lost (strict)?"),
 }
 
 

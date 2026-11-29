@@ -1,0 +1,7 @@
+# What this build folder holds and where it came from; the rule is in game_data/README.md.
+kind = "costs"
+build = "vanilla_1.20.1.2"
+files = ["costs.json"]
+obtained = "measured"
+source = "the build's common/buildings and common/script_values: each building's gold cost, named values resolved"
+script = "scripts/build_cost_table.py"

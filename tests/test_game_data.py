@@ -18,7 +18,7 @@ from ck3_save_migrator.patches.model import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 GD = ROOT / "ck3_save_migrator" / "game_data"
-KINDS = ("fields", "genes", "titles", "slots", "created_at_load", "successors", "map")
+KINDS = ("fields", "genes", "titles", "slots", "created_at_load", "successors", "map", "costs")
 
 
 def source_files() -> set[str]:

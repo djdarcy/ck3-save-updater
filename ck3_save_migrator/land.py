@@ -210,4 +210,15 @@ def summary(rep: dict) -> str:
             f"keeps), "
             f"{len(rep.get('realm_holders_left_with_nothing', []))} holder(s) left with nothing; baronies left: "
             f"{len(b['change_hands'])} change hands at load ({leave} to someone outside the realm), "
-            f"{len(b['stay'])} stay (realm capitals), {len(b['game_decides'])} the game decides")
+            f"{len(b['stay'])} stay with their holders ({_stay_why(b['stay'])}), {len(b['game_decides'])} the game "
+            f"decides")
+
+
+def _stay_why(stay: list[dict]) -> str:
+    """The reasons the staying baronies stay, counted: realm capitals, and (since 0.6.177) mixed baronies the update
+    filed under their map county."""
+    n = sum(1 for x in stay if x.get("why") == "its holder's realm capital")
+    parts = [f"{n} realm capital(s)"] if n else []
+    if len(stay) - n:
+        parts.append(f"{len(stay) - n} filed under their map county")
+    return ", ".join(parts) or "none"

@@ -12,6 +12,7 @@ This folder holds the facts the tool ships about other people's builds: game ver
 | `slots/` | `slots.json`: building slots per province | `tests/one-offs/make_slot_table.py` |
 | `created_at_load/` | `titles.txt`: titles the game creates by itself when it loads a save this tool wrote | `tests/one-offs/make_created_at_load.py` |
 | `successors/` | `from_<older build>.toml`: what each older building becomes | kept by hand |
+| `costs/` | `costs.json`: each building's gold build cost in an old build, for players who no longer have its files | `scripts/build_cost_table.py` |
 | `map/` | `water.json`: which land provinces touch a sea zone, a river province or a lake, with the hashes of the map files it was read from | `scripts/map_water_table.py` |
 
 `gamedata.py` finds a kind's folder and its builds. How a reader picks a build for a save (by its version line) stays with the reader. A test checks that the built wheel ships exactly the files the manifests name.

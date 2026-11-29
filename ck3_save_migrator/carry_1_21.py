@@ -433,6 +433,36 @@ class DistrictsResult:
     open: list = field(default_factory=list)          # (province, old key, why): no successor chosen yet
     refused: list = field(default_factory=list)       # (province, old key, why): illegal or not evaluable here
     dropped: list = field(default_factory=list)       # (province, old key, why): over the slots, by the keep-order
+    grown: list = field(default_factory=list)         # (province, districts, level before, level written, value):
+    #                                                   lost_buildings=grow raised the size so the slots hold them
+
+
+# lost_buildings=grow writes a size in the middle of the level's band (level 5 -> 550, as probe F wrote and the game
+# kept, E42 2026-11-27): the bottom would lose the slot at the first monthly tick, the top is more than was asked for
+# (the director, 2026-11-29)
+GROW_BAND_OFFSET = 50
+MAX_SIZE_LEVEL = 10                                  # PROVINCE_SIZE_LEVEL_CUTOFFS = { 0 100 ... 1000 }
+
+
+def level_for_slots(host: HostRules, n: int, at_least: int) -> int:
+    """The lowest size level, not below ``at_least``, whose regular slots hold ``n`` districts (capped at the top)."""
+    return next((lv for lv in range(at_least, MAX_SIZE_LEVEL + 1) if host.regular_slot_limit(lv) >= n), MAX_SIZE_LEVEL)
+
+
+def _size_edit(g: bytes, e, level: int, pid: str) -> list:
+    """Edits writing ``province_size_value`` and ``province_size_level`` into province entry ``e``: replaced where the
+    province has them (a 1.21 save), else inserted before its ``fort_level=`` line as probe F did in a 1.20-stamped
+    save (the game's conversion kept it), else at the top of the province."""
+    body = g[e.open:e.close]
+    value = str(level * 100 + GROW_BAND_OFFSET).encode()
+    v, lv = re.search(rb"\bprovince_size_value=([\d.]+)", body), re.search(rb"\bprovince_size_level=(\d+)", body)
+    if v and lv:
+        return [gs.Edit(e.open + v.start(1), e.open + v.end(1), value, "size", f"{pid} value"),
+                gs.Edit(e.open + lv.start(1), e.open + lv.end(1), str(level).encode(), "size", f"{pid} level")]
+    f = re.search(rb"\n(\t+)fort_level=", body)
+    ind, at = (f.group(1), e.open + f.start() + 1) if f else (b"\t\t", e.open + body.index(b"\n") + 1)
+    return [gs.Edit(at, at, ind + b"province_size_value=" + value + b"\n" + ind + b"province_size_level="
+                    + str(level).encode() + b"\n", "size", f"{pid} size (inserted)")]
 
 
 def load_successors(path=None) -> dict:
@@ -471,7 +501,8 @@ def _lvl(k: str) -> int:
 
 
 def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, table: dict,
-                    tier_policy: str = "raise", insert: bool = False) -> DistrictsResult:
+                    tier_policy: str = "raise", insert: bool = False, lost_buildings: str = "grow",
+                    invested: dict | None = None) -> DistrictsResult:
     """Phase two of the built-state carry: each holding's 1.20 regular buildings (from ``witness``) written into the
     regular districts the game's conversion left empty (``g``), legal by the game's own gates.
 
@@ -489,7 +520,16 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
       first. Every building not written is named with its reason. A district is kept without its prerequisite
       (unlocked_by): that gates building one, and the game keeps one at load (E42, 2026-11-27; until 2026-11-29 the
       carry dropped it).
+    - ``lost_buildings`` (the question, S2 step 3; the building design and the director's ruling of 2026-11-29):
+      "grow" (the default) cuts nothing for slots: where a holding's carried districts are more than its size's slots,
+      the size is raised to the lowest level whose slots hold them, written in the middle of the band
+      (GROW_BAND_OFFSET), never lowered; "strict" takes each family's first successor only (no fall-through) and cuts
+      at the size's slots, writing no size.
+    - ``invested`` (district_rank=invested): building key -> its 1.20 build cost. Districts are ordered by the cost of
+      the old buildings mapped into them, most first, so the ones the game makes inactive first when slots drop (the
+      later ones in the list: probe A, E42) cost the least. Without it, by the sum of old tiers, as before.
     ``facts``: province id -> district_lint.Facts (county capital, holding type, county goods, size level)."""
+    grow = lost_buildings == "grow"
     from .district_lint import EMPTY
     res = DistrictsResult(g)
     mains = _witness_mains(witness)
@@ -542,14 +582,24 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
                 break
             else:
                 res.refused.append((pid, old, "; ".join(why) or "no successor"))
+                continue
+            if not grow and why:                         # strict: the first successor or nothing
+                res.refused.append((pid, old, "; ".join(why) + " (strict: no alternative taken)"))
+                plan[d].pop()
+                if not plan[d]:
+                    del plan[d]
         # never villages with urban housing
         if "villages_district" in plan and "urban_housing_district" in plan:
             lose = min(("villages_district", "urban_housing_district"),
                        key=lambda d: (sum(_lvl(o) for o, _ in plan[d]), len(plan[d])))
             res.dropped.extend((pid, o, "villages and urban housing are not built together") for o, _ in plan.pop(lose))
-        ranked = sorted(plan.items(), key=lambda kv: (-sum(_lvl(o) for o, _ in kv[1]), -len(kv[1]),
+        def cost(pairs):
+            return sum(invested.get(o, 0) for o, _ in pairs) if invested is not None else sum(_lvl(o) for o, _ in pairs)
+        ranked = sorted(plan.items(), key=lambda kv: (-cost(kv[1]), -sum(_lvl(o) for o, _ in kv[1]), -len(kv[1]),
                                                        min(order.get(re.sub(r"_\d+$", "", o), 9999) for o, _ in kv[1])))
-        limit = min(host.regular_slot_limit(f.size_level), len(slots))
+        # strict: the slots the size gives, at most the entries the line has; grow: the line is extended to hold them
+        limit = host.regular_slot_limit(f.size_level) if grow else min(host.regular_slot_limit(f.size_level),
+                                                                        len(slots))
         decided = []                                     # (district, primary, [kept keys], [(old, key)] kept)
         for d, pairs in ranked:
             line = _chain(host, re.sub(r"_\d+$", "", host.districts[d].primary))
@@ -567,6 +617,12 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
                     kept_pairs.append((o, k))
             if keep:
                 decided.append((d, primary, keep, kept_pairs))
+        if grow and len(decided) > host.regular_slot_limit(f.size_level):
+            level = level_for_slots(host, len(decided), f.size_level)
+            for ed in _size_edit(g, e, level, pid):
+                p.add(ed)
+            res.grown.append((pid, len(decided), f.size_level, level, level * 100 + GROW_BAND_OFFSET))
+            limit = host.regular_slot_limit(level)       # the districts line is extended past the old slots below
         # the slot limit (a dependent district stays when its prerequisite is cut: E42, the game keeps it)
         for d, _, _, kp in decided[limit:]:
             res.dropped.extend((pid, o, f"over the {limit} district slots of this province") for o, _ in kp)

@@ -4,6 +4,16 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.181] - 2026-11-29
+
+### Added
+- A new question, `lost_buildings`, for holdings that carry more districts from your old buildings than the new game's settlement size has room for. The default, `grow`, raises the settlement's size to the lowest level that holds them all, and never lowers a size. `strict` keeps the new game's sizes, takes each old building's first replacement only, and names the districts that do not fit as lost. Answer it in advance with `--auto lost_buildings=grow` or `--auto lost_buildings=strict`.
+- A holding's districts are listed with the ones whose old buildings cost the most first. When a settlement later shrinks and loses a slot, the game makes the last district in the list inactive, so the one you spent least on goes first. The 1.20 building costs ship with the tool, because a player who has updated no longer has the 1.20 game's files.
+- The update's report lists each holding whose size was raised, with the size it had and the size written, split between your realm and the rest of the world.
+
+### Fixed
+- The land check's summary no longer calls every barony that stays with its holder a realm capital. It now counts the realm capitals and the baronies filed under their map county apart.
+
 ## [0.6.180] - 2026-11-29
 
 ### Changed
@@ -1957,7 +1967,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.180...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.181...HEAD
+[0.6.181]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.180...v0.6.181
 [0.6.180]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.179...v0.6.180
 [0.6.179]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.178...v0.6.179
 [0.6.178]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.177...v0.6.178

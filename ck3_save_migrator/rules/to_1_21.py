@@ -67,13 +67,32 @@ def carry_districts_rule(save: CK3Save, ctx, rule, witness: bytes | None):
         # it); the districts do not exist yet, so they are inserted
         facts = stage_two_facts(g, game, {k: Facts(v.place, 1)
                                           for k, v in province_facts(g, game, capitals="game").items()})
-        r = carry_districts(g, host, g, facts, load_successors(), tier_policy="raise", insert=True)
     else:
         # the converted save has its sizes and capitals, and the districts the conversion left empty. "raise": the
         # district's primary goes to the level its buildings need (the recommended answer; djdarcy's choice between
         # raise and cap is pending, HOLD 2026-11-19 13:49)
-        r = carry_districts(g, host, witness, stage_two_facts(g, game, province_facts(g, game)), load_successors(),
-                            tier_policy="raise")
+        facts = stage_two_facts(g, game, province_facts(g, game))
+    source, table = (g if before else witness), load_successors()
+    # district_rank=invested: districts ordered by what their old buildings cost to build up, from the 1.20 costs
+    # the tool ships (a player who has updated no longer has the 1.20 files); without them, by the sum of old tiers
+    from ..building_costs import invested, shipped_costs
+    costs = shipped_costs()
+    spent = invested(costs) if costs else None
+
+    def carry(answer):
+        return carry_districts(g, host, source, facts, table, tier_policy="raise", insert=before,
+                               lost_buildings=answer, invested=spent)
+    # the lost_buildings question: grow is run first, so the question can say what it would do; strict re-runs
+    from ..choices import Asker
+    r = carry("grow")
+    asker = ctx.state.get("asker") or Asker()
+    answer = "grow"
+    if r.grown:
+        header = (f"{len(r.grown)} holding(s) carry more districts than their settlement size gives room for; grow "
+                  f"raises their size by {sum(b - a for _, _, a, b, _ in r.grown)} level(s) in all.")
+        answer = "grow" if asker.ask("lost_buildings", f"{len(r.grown)} holding(s)", header=header) == "g" else "strict"
+        if answer == "strict":
+            r = carry("strict")
     if r.written:
         save.set_gamestate(r.gamestate)
     copied = []
@@ -92,7 +111,8 @@ def carry_districts_rule(save: CK3Save, ctx, rule, witness: bytes | None):
             r.refused.extend(rc.refused)
             r.dropped.extend(rc.dropped)
     fam = lambda k: re.sub(r"_\d+$", "", k)   # noqa: E731
-    extra = {"districts": len(r.written), "buildings": sum(len(k) for _, _, k, _ in r.written)}
+    extra = {"districts": len(r.written), "buildings": sum(len(k) for _, _, k, _ in r.written),
+             "lost_buildings": answer, **_grown_report(save.gamestate, game, r.grown)}
     if before:
         extra["copied_provinces_districts"] = len(copied)
     extra.update({"open": dict(collections.Counter(fam(k) for _, k, _ in r.open).most_common()),
@@ -100,6 +120,31 @@ def carry_districts_rule(save: CK3Save, ctx, rule, witness: bytes | None):
                   "dropped": dict(collections.Counter(w for _, _, w in r.dropped).most_common())})
     return rule.result(matched=len(r.written) + len(copied) + len(r.open) + len(r.refused) + len(r.dropped),
                        edited=len(r.written) + len(copied), extra=extra)
+
+
+def _grown_report(g: bytes, game: str, grown: list) -> dict:
+    """The report's lines for lost_buildings=grow: the holdings grown and the levels raised, in the player's realm and
+    elsewhere (land.Land's realm, the barony's holder), and one line per holding."""
+    if not grown:
+        return {"grown": 0}
+    from ..land import Land
+    from ..mapdata import barony_provinces
+    land = Land(g)
+    realm = land.realm()
+    prov_barony = {str(p): b for b, p in barony_provinces(Path(game)).items()}
+    rows, split = [], {"realm": [0, 0], "elsewhere": [0, 0]}
+    for pid, n, old, new, value in grown:
+        b = prov_barony.get(pid, "")
+        h = land.holder_of(b.encode()) if b else None
+        side = "realm" if h in realm else "elsewhere"
+        split[side][0] += 1
+        split[side][1] += new - old
+        rows.append(f"{b or pid} ({pid}, {land.who(h)}, {side}): {n} districts; size level {old} -> {new} "
+                    f"(written {value})")
+    return {"grown": len(grown), "levels_raised": sum(new - old for _, _, old, new, _ in grown),
+            "grown_in_realm": split["realm"][0], "levels_raised_in_realm": split["realm"][1],
+            "grown_elsewhere": split["elsewhere"][0], "levels_raised_elsewhere": split["elsewhere"][1],
+            "grown_holdings": rows}
 
 
 def carry_duchy_capitals_rule(save: CK3Save, ctx, rule, witness: bytes | None):

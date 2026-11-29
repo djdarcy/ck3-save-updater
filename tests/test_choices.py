@@ -16,20 +16,23 @@ from ck3_save_migrator import choices as CH
 
 
 def test_the_grammar_all_mygame_newgame_and_later_wins():
-    assert CH.parse_auto(["all"]) == {"resources": "m", "duchies": "f", "lost_land": "a"}
-    assert CH.parse_auto(["all=mygame"]) == {"resources": "r", "duchies": "l", "lost_land": "a"}
+    assert CH.parse_auto(["all"]) == {"resources": "m", "duchies": "f", "lost_land": "a", "lost_buildings": "g"}
+    assert CH.parse_auto(["all=mygame"]) == {"resources": "r", "duchies": "l", "lost_land": "a", "lost_buildings": "g"}
     # duchies: neither the old save nor the game's conversion has the new duchies, so both preferences leave them;
-    # lost_land: the new game's side reports only (strict), the campaign's side presses a claim (accommodating)
-    assert CH.parse_auto(["all=newgame"]) == {"resources": "k", "duchies": "l", "lost_land": "s"}
-    assert CH.parse_auto(["all=newgame,resources=m"]) == {"resources": "m", "duchies": "l", "lost_land": "s"}
-    assert CH.parse_auto(["resources=replace", "all=newgame"]) == {"resources": "k", "duchies": "l",
-                                                                    "lost_land": "s"}   # still later wins
-    assert CH.parse_auto(["all=newgame,duchies=fix"]) == {"resources": "k", "duchies": "f", "lost_land": "s"}
+    # lost_land: the new game's side reports only (strict), the campaign's side presses a claim (accommodating);
+    # lost_buildings: the new game's sizes (strict), or the campaign's buildings with room made for them (grow)
+    newgame = {"resources": "k", "duchies": "l", "lost_land": "s", "lost_buildings": "s"}
+    assert CH.parse_auto(["all=newgame"]) == newgame
+    assert CH.parse_auto(["all=newgame,resources=m"]) == dict(newgame, resources="m")
+    assert CH.parse_auto(["resources=replace", "all=newgame"]) == newgame                # still later wins
+    assert CH.parse_auto(["all=newgame,duchies=fix"]) == dict(newgame, duchies="f")
+    assert CH.parse_auto(["lost_buildings=grow"]) == {"lost_buildings": "g"}
     assert CH.parse_auto(["lost_land=strict"]) == {"lost_land": "s"}
     assert CH.parse_auto(["resources=keep"]) == {"resources": "k"}                     # the word or the letter
 
 
-@pytest.mark.parametrize("spec, says", [("pastures=k", "the questions are: duchies, lost_land, resources"),
+@pytest.mark.parametrize("spec, says", [("pastures=k", "the questions are: duchies, lost_buildings, lost_land, "
+                                                       "resources"),
                                         ("resources=x", "the answers are k (keep), m (minor), r (replace)"),
                                         ("all=mine", "all=mygame or all=newgame")])
 def test_an_unknown_kind_or_answer_errors_naming_what_is_valid(spec, says):

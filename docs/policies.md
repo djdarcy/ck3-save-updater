@@ -14,6 +14,7 @@ The questions the tool can ask you are read along the same line. `--auto all=myg
 | resource-district | R46 | a province whose old resource building has a district, while the game placed another one in its slot | a question | minor: the old building as a small one inside the game's district | `--auto resources=keep\|minor\|replace` (mygame: replace, newgame: keep) |
 | new-duchies | R50, R14 | counties still in an old duchy while a duchy the current game added has none | a question | fix: moved into the new duchy, as a fresh game has them; the duchy goes to the old duke when he held the old duchy and all its counties in your realm; a county a fresh game puts in another duchy your save has moves there too | `--auto duchies=fix\|leave` (both preferences leave them) |
 | lost-land | R55 | land your realm held in your last 1.20 save that someone outside it holds after the repairs | a question | accommodating: you get a pressed claim on its county, written on both sides of the claim | `--auto lost_land=strict\|accommodating` (mygame: accommodating, newgame: strict) |
+| lost-buildings | R41, R42 | a holding whose carried districts are more than its settlement size gives room for | a question | grow: the settlement's size is raised to the lowest level that holds them all, and never lowered. Strict keeps the size and each old building's first replacement only, and names the rest as lost | `--auto lost_buildings=strict\|grow` (mygame: grow, newgame: strict) |
 
 ## Where they disagree
 
