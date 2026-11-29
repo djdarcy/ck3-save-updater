@@ -1,0 +1,20 @@
+# mapdata.province_terrains (2026-11-29, next-c): the one terrain reader.
+select = ["tests/test_province_terrains.py"]
+
+[[mutant]]
+name = "t1 the files are read in reverse order (an earlier file would win)"
+file = "ck3_save_migrator/mapdata.py"
+old = "    for f in sorted(d.glob(\"*.txt\")) if d.is_dir() else []:\n        t = tokens(f.read_bytes())"
+new = "    for f in sorted(d.glob(\"*.txt\"), reverse=True) if d.is_dir() else []:\n        t = tokens(f.read_bytes())"
+
+[[mutant]]
+name = "t2 a quoted value keeps its quotes"
+file = "ck3_save_migrator/mapdata.py"
+old = "            k, val = key.decode(\"utf-8\", \"replace\"), t[v].decode(\"utf-8\", \"replace\").strip('\"')"
+new = "            k, val = key.decode(\"utf-8\", \"replace\"), t[v].decode(\"utf-8\", \"replace\")"
+
+[[mutant]]
+name = "t3 default_land is not read"
+file = "ck3_save_migrator/mapdata.py"
+old = "            elif k == \"default_land\" and val:"
+new = "            elif False:"

@@ -131,16 +131,32 @@ def water_neighbours(game_dir: Path) -> dict[str, frozenset[int]] | None:
 @lru_cache(maxsize=4)
 def province_terrains(game_dir: Path) -> tuple[dict[int, str], str]:
     """(province -> terrain, the default land terrain) from common/province_terrain (``20=wetlands``;
-    ``default_land=plains``); ({}, "") when the game has none."""
+    ``default_land=plains``); ({}, "") when the game has none. The one reader of these files (province_baseline,
+    district_lint and the host rules call it).
+
+    The game's own description (``_province_terrain.info``): "not a regular keyed database: every .txt file in the
+    folder is read in order, and each file can contain any mix of the statements below". So the files are read in name
+    order and a later assignment to a province replaces an earlier one. A ``<province> = { ... }`` block is a winter
+    property (01_province_properties.txt), never a terrain, and is skipped by its shape. The top-level statements are
+    read by the grammar (gamediff's tokenizer), so a file with several statements on a line, a quoted value or a
+    comment reads the same as the game's own one-per-line file. Impassable provinces are never given a terrain.
+
+    Not read: a mod's or DLC's files. By the usual Paradox rule (not checked against this game's code) a mod file of the
+    same name replaces the game's file whole, and a file of another name joins the folder in name order; this reads
+    the game folder only."""
+    from .gamediff import entries, tokens
     d = Path(game_dir) / "common" / "province_terrain"
     out, default = {}, ""
     for f in sorted(d.glob("*.txt")) if d.is_dir() else []:
-        for line in re.sub(r"#[^\n]*", "", f.read_text(encoding="utf-8-sig", errors="replace")).splitlines():
-            k, _, v = (x.strip() for x in line.partition("="))
-            if k.isdigit() and re.fullmatch(r"\w+", v):          # 01_province_properties.txt's "20 = {" are not terrains
-                out[int(k)] = v
-            elif k == "default_land" and v:
-                default = v
+        t = tokens(f.read_bytes())
+        for key, v, _ in entries(t):
+            if t[v] == b"{":
+                continue                                    # a winter-properties block, not a terrain
+            k, val = key.decode("utf-8", "replace"), t[v].decode("utf-8", "replace").strip('"')
+            if k.isdigit() and re.fullmatch(r"\w+", val):
+                out[int(k)] = val
+            elif k == "default_land" and val:
+                default = val
     return out, default
 
 

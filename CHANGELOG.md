@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.183] - 2026-11-29
+
+### Changed
+- Development only: one reader for a province's terrain, shared by the building carry and the settlement-size estimate. It reads the game's terrain files by their structure, so a mod's file laid out differently is read correctly. Scripts behind the new tracking document of what the update carries into 1.21.
+
 ## [0.6.182] - 2026-11-29
 
 ### Changed
@@ -1974,7 +1979,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.182...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.183...HEAD
+[0.6.183]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.182...v0.6.183
 [0.6.182]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.181...v0.6.182
 [0.6.181]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.180...v0.6.181
 [0.6.180]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.179...v0.6.180

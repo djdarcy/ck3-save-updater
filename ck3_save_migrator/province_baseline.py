@@ -141,14 +141,8 @@ def game_facts(game_dir: Path) -> GameFacts:
     food = {lv: sv[f"province_size_level_{lv}_food_requirement"] for lv in range(len(cutoffs))
             if f"province_size_level_{lv}_food_requirement" in sv}
 
-    terrain_of, default_terrain = {}, "plains"
-    for f in sorted((game_dir / "common" / "province_terrain").glob("*.txt")):
-        text = f.read_text(encoding="utf-8-sig", errors="replace")
-        m = re.search(r"^\s*default_land\s*=\s*(\w+)", text, re.M)
-        if m:
-            default_terrain = m.group(1)
-        for m in re.finditer(r"^\s*(\d+)\s*=\s*(\w+)", text, re.M):
-            terrain_of[int(m.group(1))] = m.group(2)
+    from .mapdata import province_terrains                     # the one reader of common/province_terrain
+    terrain_of, default_terrain = province_terrains(game_dir)
     terrain_add = {}
     for f in sorted((game_dir / "common" / "terrain_types").glob("*.txt")):
         for name, t, v, j in _blocks(f):
@@ -190,9 +184,45 @@ def game_facts(game_dir: Path) -> GameFacts:
 
 
 # --------------------------------------------------------------------------------------------- the save's facts
-def _province_buildings(g: bytes, province: int) -> tuple[list[str], list[tuple[str, list[str]]]]:
+class SaveIndex:
+    """What settles_at reads from a save, read once: the titles (de jure lieges, capital flags, keys, holders), the
+    rulers' domains and lieges, who names each title as realm_capital, and the provinces and the two databases. One
+    call costs about ten seconds of whole-save reading on the route (measured 2026-11-29: title_facts 3.8 s, Realms
+    2.4 s, the rest the entry indexes), so a batch builds this once (settles_at_many)."""
+
+    def __init__(self, g: bytes):
+        from .realms import Realms, contracts_by_vassal
+        from .toolbox.holdings import title_facts
+        self.g = g
+        self.dejure, flagged = title_facts(g)
+        self.flagged = set(flagged)
+        self.realms = Realms(g)
+        self.by_key = {v.get(b"key", b"").decode(): k for k, v in self.realms.titles.items() if v.get(b"key")}
+        self.lieges = contracts_by_vassal(g)
+        # who names a title as realm_capital: every mention in an entry, the first living character in save order wins
+        # (the per-call form's scan); and each character's own first realm_capital
+        self.capital_of: dict[bytes, int] = {}
+        self.own_capital: dict[int, bytes] = {}
+        for cid, e in T.entries(g, "living"):
+            found = re.findall(rb"realm_capital=(\d+)", g[e.open:e.close])
+            if found:
+                self.own_capital[cid] = found[0]
+            for t in found:
+                self.capital_of.setdefault(t, cid)
+        self.provs = dict(T.entries(g, "provinces"))
+        self._dd = self._bd = None
+
+    def databases(self):
+        if self._dd is None:
+            self._dd = dict(T.entries(self.g, "districts/database"))
+            self._bd = dict(T.entries(self.g, "buildings/database"))
+        return self._dd, self._bd
+
+
+def _province_buildings(g: bytes, province: int, ix: "SaveIndex | None" = None
+                        ) -> tuple[list[str], list[tuple[str, list[str]]]]:
     """(the holding's own buildings, [(district type, its buildings)] for each district on the holding)."""
-    provs = dict(T.entries(g, "provinces"))
+    provs = ix.provs if ix is not None else dict(T.entries(g, "provinces"))
     e = provs[province]
     body = g[e.open:e.close]
     hold = re.search(rb"\n\t\tholding=\{", body)
@@ -207,8 +237,8 @@ def _province_buildings(g: bytes, province: int) -> tuple[list[str], list[tuple[
                                         + re.findall(rb"\bdistricts=\{([^}]*)\}", hb)))
     districts = []
     if ids:
-        dd = dict(T.entries(g, "districts/database"))
-        bd = dict(T.entries(g, "buildings/database"))
+        dd, bd = ix.databases() if ix is not None else (dict(T.entries(g, "districts/database")),
+                                                        dict(T.entries(g, "buildings/database")))
         for d in ids:
             de = dd.get(int(d))
             if de is None:
@@ -230,11 +260,29 @@ def _province_buildings(g: bytes, province: int) -> tuple[list[str], list[tuple[
 def settles_at(g: bytes, game_dir: Path, province: int, water: dict | None = None,
                baronies: dict | None = None) -> Baseline:
     """The baseline ``province`` trends to in the save ``g`` with everything carried and fed, term by term.
-    ``water`` and ``baronies`` (mapdata.water_neighbours, mapdata.barony_provinces) may be given to save rereading."""
+    ``water`` and ``baronies`` (mapdata.water_neighbours, mapdata.barony_provinces) may be given to save rereading.
+    For more than one province, settles_at_many reads the save once."""
+    return settles_at_many(g, game_dir, [province], water=water, baronies=baronies)[province]
+
+
+def settles_at_many(g: bytes, game_dir: Path, provinces, water: dict | None = None, baronies: dict | None = None,
+                    index: SaveIndex | None = None) -> dict[int, Baseline]:
+    """``settles_at`` for every province given, with the save read once (``index``, built here when not given): the
+    same Baseline for each as a call of its own (tests/one-offs/thinking/settles_at_many_equal.py compares the two
+    over the route's grown holdings)."""
     from .mapdata import barony_provinces, water_neighbours
-    from .realms import Realms, contracts_by_vassal
-    from .toolbox.holdings import title_facts
     gf = game_facts(Path(game_dir))
+    baronies = baronies if baronies is not None else barony_provinces(Path(game_dir))
+    water = water if water is not None else water_neighbours(Path(game_dir))
+    first_barony: dict[int, str] = {}
+    for b, p in baronies.items():
+        first_barony.setdefault(p, b)                    # the first barony naming the province, as the scan took
+    ix = index or SaveIndex(g)
+    return {p: _settle(ix, gf, p, first_barony.get(p), water) for p in provinces}
+
+
+def _settle(ix: SaveIndex, gf: GameFacts, province: int, barony: str | None, water: dict | None) -> Baseline:
+    g, realms, dejure = ix.g, ix.realms, ix.dejure
     res = Baseline(province)
     res.terms.append(Term("the base", gf.base, "common/defines NProvince DEFAULT_PROVINCE_SIZE_BASELINE",
                           "the game's code"))
@@ -242,10 +290,6 @@ def settles_at(g: bytes, game_dir: Path, province: int, water: dict | None = Non
     if gf.terrain_add.get(terrain):
         res.terms.append(Term(f"terrain: {terrain}", gf.terrain_add[terrain],
                               "common/province_terrain; common/terrain_types", "the game's code"))
-
-    baronies = baronies if baronies is not None else barony_provinces(Path(game_dir))
-    barony = next((b for b, p in baronies.items() if p == province), None)
-    water = water if water is not None else water_neighbours(Path(game_dir))
     coastal = water is not None and province in water.get("coastal", frozenset())
     if water is None:
         res.notes.append("no map water facts: coastal not evaluated")
@@ -256,46 +300,37 @@ def settles_at(g: bytes, game_dir: Path, province: int, water: dict | None = Non
             res.terms.append(Term(label, gf.modifier_add[name], f"{name} (common/modifiers); {why}", "the game's code"))
 
     if barony:
-        dejure, flagged = title_facts(g)
-        realms = Realms(g)
-        by_key = {v.get(b"key", b"").decode(): k for k, v in realms.titles.items() if v.get(b"key")}
-        bid = by_key.get(barony)
+        bid = ix.by_key.get(barony)
         holder = realms.holder(bid) if bid else None
-        if barony in flagged:
+        if barony in ix.flagged:
             code("county capital", f"{barony} is flagged capital_barony=yes")
             if coastal:
                 code("coastal county capital", "and the province is coastal (mapdata.water_neighbours)")
         if bid:
-            lieges = contracts_by_vassal(g)
-            for e in T.entries(g, "living"):
-                cid, ent = e
-                if re.search(rb"realm_capital=" + bid + rb"\b", g[ent.open:ent.close]):
-                    ruler = str(cid).encode()
-                    prim = (realms.domains.get(ruler) or [None])[0]
-                    tier = ((realms.key(prim) or b"x_")[:1]).decode() if prim else "x"
-                    if not lieges.get(ruler):
-                        code("independent realm capital", f"{barony} is the realm capital of {cid}, who has no liege")
-                    elif tier in "dke":
-                        code("high-tier vassal capital", f"{barony} is the realm capital of {cid}, a vassal whose "
-                                                         f"primary title is tier {tier} (duchy or higher: inferred)")
-                    else:
-                        res.notes.append(f"{barony} is the realm capital of {cid}, a vassal whose primary title is "
-                                         f"tier {tier}: no realm-capital term (independent and high-tier only)")
-                    break
+            cid = ix.capital_of.get(bid)                  # the living character naming it as realm_capital
+            if cid is not None:
+                ruler = str(cid).encode()
+                prim = (realms.domains.get(ruler) or [None])[0]
+                tier = ((realms.key(prim) or b"x_")[:1]).decode() if prim else "x"
+                if not ix.lieges.get(ruler):
+                    code("independent realm capital", f"{barony} is the realm capital of {cid}, who has no liege")
+                elif tier in "dke":
+                    code("high-tier vassal capital", f"{barony} is the realm capital of {cid}, a vassal whose "
+                                                     f"primary title is tier {tier} (duchy or higher: inferred)")
+                else:
+                    res.notes.append(f"{barony} is the realm capital of {cid}, a vassal whose primary title is "
+                                     f"tier {tier}: no realm-capital term (independent and high-tier only)")
             # capital duchy: the holder's realm capital lies in this barony's de jure duchy
             duchy = dejure.get(dejure.get(barony, ""), "")
             if holder and duchy:
-                cap = None
-                he = dict(T.entries(g, "living")).get(int(holder))
-                if he is not None:
-                    m = re.search(rb"realm_capital=(\d+)", g[he.open:he.close])
-                    cap = realms.key(m.group(1)).decode() if m and realms.key(m.group(1)) else None
+                own_cap = ix.own_capital.get(int(holder))
+                cap = realms.key(own_cap).decode() if own_cap and realms.key(own_cap) else None
                 if cap and dejure.get(dejure.get(cap, ""), "") == duchy:
                     code("capital duchy", f"its holder {holder.decode()}'s realm capital {cap} is in {duchy}")
     else:
         res.notes.append("no barony maps to this province: the capital terms are not evaluated")
 
-    own, districts = _province_buildings(g, province)
+    own, districts = _province_buildings(g, province, ix)
     for b in own:
         if HOLDING_LINES.match(b):
             if gf.standing.get(b):
