@@ -14,6 +14,7 @@ with the last known pair (2026-11-24: 117 such commands in eight days). This scr
     python scripts/identity.py --list             # the arms, the known shas and their reasons; runs nothing
     python scripts/identity.py --needed           # can the files changed since HEAD change an output at all?
     python scripts/identity.py --needed 4a7132d   # ... since a commit; file by file, with the reason; runs nothing
+    python scripts/identity.py route --checks unit.toml   # build, then run a unit's checks on it (scripts/checks.py)
 
 What it prints for each arm: the output's sha256 (first 16), a hash of what the tool printed (`said`: its lines with
 times and full paths taken out, since a unit can change the report and leave the save alone), the tool's exit code,
@@ -414,8 +415,9 @@ def error_lines(log: Path | None) -> list[str]:
 
 
 # ----------------------------------------------------------------------------- the command
-def main(argv: list[str] | None = None, spawn=subprocess.run, read=None) -> int:
-    """``spawn`` starts an arm's process and ``read`` returns a save's gamestate: both are given by tests."""
+def main(argv: list[str] | None = None, spawn=subprocess.run, read=None, check_spawn=subprocess.run) -> int:
+    """``spawn`` starts an arm's process, ``check_spawn`` a check's (--checks), and ``read`` returns a save's
+    gamestate: all three are given by tests."""
     ap = argparse.ArgumentParser(prog="identity.py", description=__doc__.split("\n\n")[0],
                                  epilog="The docstring at the top of scripts/identity.py has the arms file and the rest.")
     ap.add_argument("arms", nargs="*", help="the arms to run (default: all)")
@@ -429,6 +431,8 @@ def main(argv: list[str] | None = None, spawn=subprocess.run, read=None) -> int:
     ap.add_argument("--needed", nargs="?", const="HEAD", metavar="BASE",
                     help="say whether the files changed since BASE (default HEAD, with the uncommitted ones) can "
                          "change an update's output at all, file by file; run nothing")
+    ap.add_argument("--checks", metavar="FILE",
+                    help="then run the read-only checks in FILE on the outputs just built (scripts/checks.py)")
     ap.add_argument("--records", help="the folder of arms.toml and known.json (kept in git)")
     ap.add_argument("--dir", help="the work folder: outputs, logs, exports, the record of runs")
     a = ap.parse_args(argv)
@@ -537,6 +541,16 @@ def main(argv: list[str] | None = None, spawn=subprocess.run, read=None) -> int:
                     print(f"    {ln}")
             elif last:
                 print("    (sections not compared: this run's output or the accepted one is no longer on disk)")
+    if a.checks:
+        if worst == 2:
+            print("checks not run: an arm did not run")
+        else:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import checks as C                             # scripts/checks.py, beside this file
+            print(f"checks: {a.checks}", flush=True)
+            got = C.main([a.checks, "--tag", tag + ("__" + wrap.stem if wrap else ""), "--records", str(records),
+                          "--dir", str(folder)], spawn=check_spawn)
+            worst = max(worst, got)
     if a.accept:
         if worst == 2:
             print("nothing accepted: an arm did not run")

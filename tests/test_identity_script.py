@@ -208,3 +208,29 @@ def test_which_changes_need_the_pair(tmp_path):
 def test_top_sections_splits_at_column_zero_keys_and_numbers_a_repeated_key():
     s = identity.top_sections(b"SAV01\nmeta={\n\ta=1\n}\nx=1\nx=2\n")
     assert list(s) == ["(head)", "meta", "x", "x#2"] and s["x#2"] == b"x=2\n" and s["meta"] == b"meta={\n\ta=1\n}\n"
+
+
+def test_checks_run_on_the_outputs_just_built_and_their_diff_is_the_exit(box, tmp_path, capsys):
+    repo, folder, tool, _ = box
+    unit = tmp_path / "unit.toml"
+    unit.write_text('[[check]]\nname = "the output exists"\nrun = ["{python}", "probe.py", "{route}"]\n'
+                    'expect = ["alpha"]\n', encoding="utf-8")
+    seen = []
+
+    def check(argv, **kw):
+        seen.append(argv)
+
+        class Done:
+            stdout, stderr, returncode = Path(argv[-1]).read_text(encoding="utf-8"), "", 0
+        return Done()
+
+    def go(*args):
+        return identity.main(["--records", str(folder), "--dir", str(folder / "work"), "route", *args],
+                             spawn=tool, read=lambda p: Path(p).read_bytes(), check_spawn=check)
+    go("--accept", "x")                                     # a first run, accepted, so the arm is "same" below
+    assert seen == []                                       # no checks without --checks
+    assert go("--checks", str(unit)) == 0
+    assert seen[-1][-1] == str(folder / "work" / "out" / "tree" / "route.ck3")   # the build this run made
+    assert "PASS  the output exists" in capsys.readouterr().out
+    unit.write_text(unit.read_text(encoding="utf-8").replace("alpha", "beta"), encoding="utf-8")
+    assert go("--checks", str(unit)) == 1 and "DIFF  the output exists" in capsys.readouterr().out

@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.171] - 2026-11-29
+
+### Added
+- For maintainers: `scripts/checks.py` runs a unit's checks, each with its expected result, against one build of the test saves, and prints PASS or DIFF for each (`scripts/identity.py --checks` builds first). `scripts/identity_bisect.py` finds which commit of a batch changed a test save's output, reusing earlier runs.
+
 ## [0.6.170] - 2026-11-29
 
 ### Fixed
@@ -1899,7 +1904,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.170...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.171...HEAD
+[0.6.171]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.170...v0.6.171
 [0.6.170]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.169...v0.6.170
 [0.6.169]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.168...v0.6.169
 [0.6.168]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.167...v0.6.168
