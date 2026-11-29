@@ -1,0 +1,38 @@
+# holders --displaced (2026-11-29).
+select = ["tests/test_toolbox_holders_displaced.py"]
+
+[[mutant]]
+name = "d1 a county unheld before counts as changing hands"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "if k.startswith(\"c_\") and x and k in b.titles and b.titles[k] != x)"
+new = "if k.startswith(\"c_\") and k in b.titles and b.titles[k] != x)"
+
+[[mutant]]
+name = "d2 a dead host is a good court"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "            why = (\"dead\" if host not in b.names else "
+new = "            why = (\"\" if host not in b.names else "
+
+[[mutant]]
+name = "d3 a displaced host is a good court"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "                   else \"displaced himself\" if host in gone else \"\")"
+new = "                   else \"\")"
+
+[[mutant]]
+name = "d4 a landless vassal liege counts as landed"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "if any(held_b.get(lg) for lg in after) else"
+new = "if after else"
+
+[[mutant]]
+name = "d5 the employer is not read"
+file = "ck3_save_migrator/toolbox/holdings.py"
+old = "                out[e.key.decode()] = m.group(1).decode()"
+new = "                pass"
+
+[[mutant]]
+name = "d6 the well-placed rows are listed without --list"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "        show_rows = rows if a.list else [r for r in rows if r[3] not in (GOOD_COURT, \"still landed\")]"
+new = "        show_rows = rows"

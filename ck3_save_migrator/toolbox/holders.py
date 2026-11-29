@@ -32,6 +32,12 @@ is his liege, and is he in the player's realm?" Three probes written on 2026-11-
             in each save: held counties with no capital flag, with two, or whose flagged capital barony another
             holds or nobody holds. A game-written save has none (3,549 of 3,549 sound in a fresh 1.21 game, 2,571
             of 2,571 in the 1.8.1 original). A noble family's title (c_nf_*) has no baronies and is not judged.
+  --displaced
+            between the first save and the last: for each county that changed hands, where its old holder went:
+            still landed, at a good court (the host alive, landed, not displaced himself), at a bad court, at no
+            court, or no longer living; and what became of the displaced rulers' own vassals (under a landed liege,
+            under lieges who hold nothing, under no contract). Rows are shown for the counties whose old holder is
+            not well placed; --list shows every one.
 
 A row is marked * when the saves do not all agree. Each save is read once and remembered (see holdings.py), so asking
 again, or asking another question of the same saves, is immediate; --forget removes what is remembered. Read-only on
@@ -172,6 +178,53 @@ def title_set_changes(a: Holdings, b: Holdings, tiers: str) -> tuple[list[list[s
     return created, removed
 
 
+GOOD_COURT, BAD_COURT, NO_COURT = "at a good court", "at a bad court", "at no court"
+
+
+def displaced(a: Holdings, b: Holdings) -> tuple[dict[str, int], list[list[str]], dict[str, int]]:
+    """Where the old holders of the counties that changed hands went, from ``a`` to ``b``: (count by fate, one row per
+    county [key, old holder, new holder, fate, detail], count by what became of the displaced rulers' own vassals).
+
+    A county changed hands when ``a`` and ``b`` both have it and its holder differs (a county unheld in ``a`` is not
+    counted). Its old holder is, in ``b``: not among the living; still landed (holds a title); at a good court (his
+    employer is alive, landed, and not one of the displaced himself); at a bad court; or at no court. Each vassal
+    whose contract in ``a`` named a displaced ruler is, in ``b``: not living; under a landed liege; under lieges who
+    hold nothing; or under no contract. (2026-11-28, the lead's check_won_courts.py, the director's court check for
+    the settlement rule's "won" counties.)"""
+    moved = sorted(k for k, x in a.titles.items() if k.startswith("c_") and x and k in b.titles and b.titles[k] != x)
+    gone = {a.titles[k] for k in moved}
+    held_b = b.held_by()
+    fates: dict[str, int] = {}
+    rows = []
+    for k in moved:
+        x = a.titles[k]
+        detail = ""
+        if x not in b.names:
+            fate = "not among the living"
+        elif held_b.get(x):
+            fate, detail = "still landed", by_tier(held_b[x])
+        elif not b.employers.get(x):
+            fate = NO_COURT
+        else:
+            host = b.employers[x]
+            why = ("dead" if host not in b.names else "landless" if not held_b.get(host)
+                   else "displaced himself" if host in gone else "")
+            fate, detail = (BAD_COURT, f"{b.who(host)}: {why}") if why else (GOOD_COURT, b.who(host))
+        fates[fate] = fates.get(fate, 0) + 1
+        rows.append([k, a.who(x), b.who(b.titles[k]), fate, detail])
+    vassals: dict[str, int] = {}
+    for v, lieges in a.lieges.items():
+        for d in lieges:
+            if d not in gone:
+                continue
+            after = b.lieges.get(v) or []
+            kind = ("vassal not living" if v not in b.names else "under a landed liege"
+                    if any(held_b.get(lg) for lg in after) else "under lieges who hold nothing" if after
+                    else "under no contract")
+            vassals[kind] = vassals.get(kind, 0) + 1
+    return fates, rows, vassals
+
+
 def capital_faults(h: Holdings) -> tuple[int, dict[str, list[str]]]:
     """(held counties, fault -> ["c_x: ..." rows]) for one save. A game-written save has none: every held county
     flags exactly one barony under it, and its count holds it (capital_flags.py's measure: 3,549 of 3,549 in a fresh
@@ -214,7 +267,12 @@ def main(argv: list[str] | None = None) -> int:
                          "another holds (a game-written save has none)")
     ap.add_argument("--capitals-list", type=int, default=5, metavar="N",
                     help="with --capitals: name the first N counties of each fault (default 5)")
-    ap.add_argument("--list", action="store_true", help="with --who: a row for every title held")
+    ap.add_argument("--displaced", action="store_true",
+                    help="first save to last: where the old holders of the counties that changed hands went (still "
+                         "landed, at a good court, a bad court, no court), and their vassals' lieges")
+    ap.add_argument("--list", action="store_true", help="with --who: a row for every title held; with --displaced: "
+                                                        "every county, not only those whose old holder is not at a "
+                                                        "good court or still landed")
     ap.add_argument("--no-baronies", action="store_true", help="with --who: leave baronies out")
     ap.add_argument("--changed", action="store_true", help="only the rows that differ")
     ap.add_argument("--fresh", action="store_true", help="read every save again, whatever is remembered")
@@ -231,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
         if bad:
             ap.error(f"--{opt} takes tier letters from {TIERS}, not {''.join(sorted(bad))}")
     if not (a.who or a.title or a.top or a.rank_changes or a.realm or a.dejure or a.created or a.removed
-            or a.capitals):
+            or a.capitals or a.displaced):
         a.top = 4
 
     try:
@@ -343,6 +401,20 @@ def main(argv: list[str] | None = None) -> int:
             for k, rows in faults.items():
                 for r in rows[:a.capitals_list]:
                     print(f"    {k}: {r}")
+    if a.displaced:
+        if len(hs) < 2:
+            print("ERROR: --displaced compares the first save with the last: give two", file=sys.stderr)
+            return 2
+        fates, rows, vassals = displaced(hs[0], hs[-1])
+        print(f"\ncounties that changed hands, {labels[0]} to {labels[-1]}: {len(rows):,}; where the old holder is in "
+              f"{labels[-1]}: " + ("; ".join(f"{k} {n:,}" for k, n in sorted(fates.items(), key=lambda kv: -kv[1]))
+                                   or "-"))
+        print(f"  the displaced rulers' vassals (by their contracts in {labels[0]}): "
+              + ("; ".join(f"{k} {n:,}" for k, n in sorted(vassals.items(), key=lambda kv: -kv[1])) or "none"))
+        show_rows = rows if a.list else [r for r in rows if r[3] not in (GOOD_COURT, "still landed")]
+        if show_rows:
+            print(S.table(["county", f"holder in {labels[0]}", f"holder in {labels[-1]}", "the old holder", ""],
+                          show_rows, [r[3] not in (GOOD_COURT, "still landed") for r in show_rows]))
     return 0
 
 

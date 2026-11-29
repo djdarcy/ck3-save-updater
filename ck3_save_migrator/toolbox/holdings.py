@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -24,7 +25,8 @@ from ..patches.blockindex import cache_dir
 from . import saves as S
 
 TIERS = "bcdkeh"                     # barony, county, duchy, kingdom, empire, hegemony: a title key's first letter
-FORMAT = 2                          # 2: the de jure lieges and capital flags (holders --dejure, --capitals)
+FORMAT = 3                          # 2: the de jure lieges and capital flags (holders --dejure, --capitals);
+                                    # 3: each living character's employer (holders --displaced)
 
 
 @dataclass
@@ -41,6 +43,7 @@ class Holdings:
     realm: list[str] = field(default_factory=list)               # the player and everyone under him
     dejure: dict[str, str] = field(default_factory=dict)         # title key -> its de jure liege's key ("" none)
     capital_flags: list[str] = field(default_factory=list)       # the baronies flagged capital_barony=yes
+    employers: dict[str, str] = field(default_factory=dict)      # living character -> whose court he is at
     remembered: bool = False
 
     def capitals(self) -> dict[str, list[str]]:
@@ -154,6 +157,25 @@ def title_facts(g: bytes) -> tuple[dict[str, str], list[str]]:
     return {k: key_of.get(lg, "") if lg else "" for k, lg in liege_of.items()}, sorted(flagged)
 
 
+_EMPLOYER = re.compile(rb"\n\t\temployer=(\d+)")
+
+
+def employers(g: bytes) -> dict[str, str]:
+    """living character -> the character whose court he is at (``court_data``'s ``employer``, read as lint reads
+    it); a character with none is absent."""
+    try:
+        home = gs.locate(g, "living")
+    except gs.GamestateError:
+        return {}
+    out = {}
+    for e in gs.iter_entries(g, *home.body):
+        if e.key and e.key.isdigit():
+            m = _EMPLOYER.search(g, e.open, e.close)
+            if m:
+                out[e.key.decode()] = m.group(1).decode()
+    return out
+
+
 def dejure_lieges(g: bytes) -> dict[str, str]:
     """title key -> the key of its de jure liege title ("" when it has none); see ``title_facts``."""
     return title_facts(g)[0]
@@ -171,7 +193,7 @@ def read(label: str, path: Path) -> Holdings:
         {s(v): sorted(s(x) for x in ls) for v, ls in land.lieges.items()},
         {s(vr.ruler): s(vr.liege_holder) for vr in land.realms.vassal_rulers() if vr.liege_holder},
         sorted(s(c) for c in land.realm()),
-        *title_facts(save.gamestate))
+        *title_facts(save.gamestate), employers=employers(save.gamestate))
 
 
 def load(label: str, path: Path, fresh: bool = False) -> Holdings:

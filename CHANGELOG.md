@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.172] - 2026-11-29
+
+### Added
+- `ck3update tools run holders before=A after=B --displaced` shows, for every county that changed hands between two saves, where its old holder went: still landed, at a court, or at no court. It also shows what became of those rulers' own vassals.
+
 ## [0.6.171] - 2026-11-29
 
 ### Added
@@ -1904,7 +1909,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.171...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.172...HEAD
+[0.6.172]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.171...v0.6.172
 [0.6.171]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.170...v0.6.171
 [0.6.170]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.169...v0.6.170
 [0.6.169]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.168...v0.6.169
