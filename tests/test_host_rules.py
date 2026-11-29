@@ -170,6 +170,23 @@ def test_the_port_trigger_is_answered_from_the_maps_water():
     assert h.condition("is_coastal = no", H.Place(False, "castle_holding", coastal=False)) is True
 
 
+def test_cultural_parameters_and_terrain_are_answered_in_their_scopes():
+    """2026-11-29: ``culture = { has_cultural_parameter = X }`` is the province's (the county's) culture,
+    ``scope:holder.culture`` and ``scope:holder = { culture = { } }`` the holder's; ``terrain = X`` the province's.
+    The parameters a culture has are what its traditions, pillars and innovations give (parameters_of)."""
+    h = H.HostRules(holdings={}, districts={}, culture_params={"tradition_wetlanders": frozenset({"wet"}),
+                                                                "ethos_x": frozenset({"e"})})
+    assert h.parameters_of(["tradition_wetlanders", "ethos_x", "unknown"]) == {"wet", "e"}
+    p = H.Place(True, "castle_holding", culture_parameters=frozenset({"wet"}),
+                holder_culture_parameters=frozenset(), terrain="wetlands")
+    assert h.condition("culture = { has_cultural_parameter = wet }", p) is True
+    assert h.condition("scope:holder.culture = { has_cultural_parameter = wet }", p) is False
+    assert h.condition("scope:holder = { culture = { has_cultural_parameter = wet } }", p) is False
+    assert h.condition("terrain = wetlands", p) is True and h.condition("terrain = hills", p) is False
+    assert h.condition("culture = { has_cultural_parameter = wet }", H.Place(True, "castle_holding")) is None
+    assert H.ALL_PARAMETERS.__contains__("anything") and "x" in H.ALL_PARAMETERS
+
+
 def test_slots_come_from_province_size_and_the_primarys_tier(gates):
     assert [gates.regular_slot_limit(s) for s in range(0, 7)] == [1, 2, 2, 3, 3, 4, 4]
     assert [gates.building_slots(f"pb_villages_0{i}") for i in (1, 2, 3)] == [2, 3, 4]

@@ -29,7 +29,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import gamestate as gs
-from .host_rules import HostRules
+from .host_rules import ALL_PARAMETERS, HostRules, culture_locked_only
 
 EMPTY = "4294967295"
 _SLOT = {"special_districts.txt": ("special_district", True), "special_mines_districts.txt": ("special_district", True),
@@ -435,6 +435,9 @@ class DistrictsResult:
     dropped: list = field(default_factory=list)       # (province, old key, why): over the slots, by the keep-order
     grown: list = field(default_factory=list)         # (province, districts, level before, level written, value):
     #                                                   lost_buildings=grow raised the size so the slots hold them
+    kept_locked: list = field(default_factory=list)   # (province, old key, new key): written under grow though only
+    #                                                   a cultural parameter the culture lacks refuses it (the game
+    #                                                   keeps it at load: probe A kept turbary_common_2)
 
 
 # lost_buildings=grow writes a size in the middle of the level's band (level 5 -> 550, as probe F wrote and the game
@@ -551,6 +554,9 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
         if any(s != EMPTY for s in slots):
             continue                                     # the player has districts already: never replaced
         plan = {}                                        # district -> [(old key, new key)]
+        locked = set()                                   # (province, new key) kept though culture-locked
+        from dataclasses import replace
+        free = replace(f.place, culture_parameters=ALL_PARAMETERS, holder_culture_parameters=ALL_PARAMETERS)
         for old in mains[pid]:
             fam = re.sub(r"_\d+$", "", old)
             if fam in holding_lines or host.wonder_district(old)[0]:
@@ -559,7 +565,7 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
             if row is None or not row["successors"]:
                 res.open.append((pid, old, (row or {}).get("open", "not in the successor table")))
                 continue
-            why = []
+            why, locked_alt = [], None
             for s in row["successors"]:
                 d = s["district"]
                 if host.district_enabled(d, f.place).ok is not True:
@@ -574,13 +580,25 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
                 # legal at the level it needs (a higher primary chosen later for its neighbours only adds levels)
                 line = _chain(host, re.sub(r"_\d+$", "", host.districts[d].primary))
                 need = host.level_req.get(k, 1) if tier_policy == "raise" else 1
-                v = host.building_legal(k, d, next((x for x in line if host.level(x) >= need), line[-1]), f.place)
+                at = next((x for x in line if host.level(x) >= need), line[-1])
+                v = host.building_legal(k, d, at, f.place)
                 if v.ok is not True:
                     why.append(f"{k}: {v.why}")
+                    if locked_alt is None and culture_locked_only(host, k, d, at, f.place):
+                        locked_alt = (d, k)
                     continue
                 plan.setdefault(d, []).append((old, k))
                 break
             else:
+                # under grow, a successor refused only for a cultural parameter the culture lacks is kept and named
+                # (the director's ruling, 2026-11-29: the game kept turbary_common_2 at probe A; whether its effects
+                # apply is to be read at the next load); strict refuses it
+                if grow and locked_alt is not None:
+                    d, k = locked_alt
+                    plan.setdefault(d, []).append((old, k))
+                    locked.add((pid, k))
+                    res.kept_locked.append((pid, old, k))
+                    continue
                 res.refused.append((pid, old, "; ".join(why) or "no successor"))
                 continue
             if not grow and why:                         # strict: the first successor or nothing
@@ -607,7 +625,7 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
             primary = next((k for k in line if host.level(k) >= need), line[-1])
             keep, kept_pairs = [], []
             for o, k in sorted(pairs, key=lambda x: -_lvl(x[0])):
-                v = host.building_legal(k, d, primary, f.place)
+                v = host.building_legal(k, d, primary, free if (pid, k) in locked else f.place)
                 if v.ok is not True:
                     res.refused.append((pid, o, f"{k}: {v.why}"))
                 elif len(keep) >= host.building_slots(primary):

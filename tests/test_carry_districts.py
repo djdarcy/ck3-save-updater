@@ -37,7 +37,7 @@ def host(tmp_path):
         "castle_holding_district = {\n\tprimary_building = castle_01\n}\n", encoding="utf-8")
     (c / "districts" / "regular_districts.txt").write_text(
         "villages_district = {\n\tprimary_building = pb_villages_01\n"
-        "\tbuildings = { farming_fields_1 meadowlands_pastures_1 }\n}\n"
+        "\tbuildings = { farming_fields_1 meadowlands_pastures_1 turbary_1 }\n}\n"
         "walls_district = {\n\tprimary_building = pb_walls_01\n\tis_enabled = {\n\t\tis_county_capital = yes\n\t}\n"
         "\tbuildings = { ramparts_1 }\n}\n"
         "manor_houses_district = {\n\tprimary_building = pb_manor_houses_01\n\tunlocked_by = villages_district\n"
@@ -54,7 +54,9 @@ def host(tmp_path):
     (c / "buildings" / "b.txt").write_text(
         "castle_01 = {\n}\n" + chain("pb_villages", 4, slots=2) + chain("pb_walls", 2, slots=1)
         + chain("pb_manor_houses", 2, slots=1) + chain("farming_fields", 5, pot(["grain"]))
-        + chain("meadowlands_pastures", 5, pot(["wool"])) + chain("ramparts", 3) + chain("manor_tower", 2),
+        + chain("meadowlands_pastures", 5, pot(["wool"])) + chain("ramparts", 3) + chain("manor_tower", 2)
+        + chain("turbary", 2, "\tcan_construct_potential = {\n\t\tculture = { has_cultural_parameter = wetlanders }\n"
+                              "\t\tterrain = wetlands\n\t}\n"),
         encoding="utf-8")
     H.load.cache_clear()
     return H.load(str(tmp_path))
@@ -218,6 +220,30 @@ def test_districts_are_ordered_by_what_their_old_buildings_cost(host):
     r = C.carry_districts(save, host, witness, facts, TABLE, invested=cost)
     assert [d for _, d, _, _ in by_province(r.written)["8"]] == ["walls_district", "manor_houses_district",
                                                                  "villages_district"]
+
+
+def test_a_building_only_its_culture_refuses_is_kept_under_grow_and_named(host):
+    """The director's ruling (2026-11-29): turbary_common needs the culture's Wetlanders parameter and wetland. Where
+    the culture has it, it is carried; where only the parameter is missing, grow writes it and names it (the game kept
+    turbary_common_2 at probe A), strict refuses it; where the land is wrong, it is refused under either."""
+    table = dict(TABLE, peat_quarries={"successors": [
+        {"building": "turbary", "district": "villages_district", "source": "test"}]})
+    save = SAVE.replace(b"provinces={\n", b"provinces={\n" + p121(9).encode())
+    witness = WITNESS.replace(b"provinces={\n", b"provinces={\n" + p120(9, ["castle_01", "peat_quarries_02"]).encode())
+
+    def run(params, terrain="wetlands", mode="grow"):
+        place = H.Place(True, "castle_holding", GOODS, culture_parameters=params, terrain=terrain)
+        return C.carry_districts(save, host, witness, dict(FACTS, **{"9": Facts(place, 3)}), table,
+                                 lost_buildings=mode)
+    r = run(frozenset({"wetlanders"}))
+    assert by_province(r.written)["9"][0][2] == ["turbary_2"] and r.kept_locked == []
+    r = run(frozenset())
+    assert by_province(r.written)["9"][0][2] == ["turbary_2"] and r.kept_locked == [("9", "peat_quarries_02",
+                                                                                     "turbary_2")]
+    r = run(frozenset(), mode="strict")
+    assert "9" not in by_province(r.written) and "9" in by_province(r.refused)
+    r = run(frozenset(), terrain="plains")
+    assert "9" not in by_province(r.written) and r.kept_locked == []        # the land refuses it, not the culture
 
 
 def test_phase_one_inserts_the_districts_line_into_a_1_20_holding(host):

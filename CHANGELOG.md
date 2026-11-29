@@ -4,6 +4,13 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.182] - 2026-11-29
+
+### Changed
+- The 1.21 update reads your cultures' traditions, pillars and innovations, and each province's terrain, so a building that needs a particular culture or kind of land is carried where the game allows it. Before, the update could not tell, and refused them.
+- Under `grow`, an old building whose replacement your culture could not build new in 1.21 is still carried, when nothing else can take its place. The game keeps such a building when it loads a save. The report names each one. On the founding campaign these are the 29 peat quarries, which become turbaries, Galway's among them; Irish lacks the Wetlanders tradition that 1.21 asks for to build one. `strict` leaves them out.
+- The district check counts such buildings on their own line, not as errors.
+
 ## [0.6.181] - 2026-11-29
 
 ### Added
@@ -1967,7 +1974,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.181...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.182...HEAD
+[0.6.182]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.181...v0.6.182
 [0.6.181]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.180...v0.6.181
 [0.6.180]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.179...v0.6.180
 [0.6.179]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.178...v0.6.179

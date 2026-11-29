@@ -75,6 +75,33 @@ class Place:
     # beside a lake alone has coastal None, since whether the game counts a lake is not known
     coastal: bool | None = None
     riverside: bool | None = None
+    # the culture's parameters (has_cultural_parameter; 2026-11-29, the director's ruling): the union of what its
+    # traditions, pillars and discovered innovations give (HostRules.culture_params), read from the save's own lists.
+    # ``culture = { }`` in a gate is the province's culture (in 1.21 the county's); ``scope:holder.culture`` and
+    # ``county.holder.culture`` the holder's
+    culture_parameters: frozenset | None = None
+    holder_culture_parameters: frozenset | None = None
+    terrain: str | None = None                  # common/province_terrain (``terrain = wetlands``)
+
+
+class _Every(frozenset):
+    """A parameter set that holds every parameter: asks "would this pass if the culture allowed it?"."""
+
+    def __contains__(self, item) -> bool:
+        return True
+
+
+ALL_PARAMETERS = _Every()
+
+
+def culture_locked_only(rules: "HostRules", building: str, district: str, primary: str, place: Place) -> bool:
+    """True when ``building`` is refused here and would be legal if its culture had every parameter: the only thing
+    keeping it out is a cultural parameter the holding's culture lacks."""
+    from dataclasses import replace
+    if rules.building_legal(building, district, primary, place).ok is True:
+        return False
+    free = replace(place, culture_parameters=ALL_PARAMETERS, holder_culture_parameters=ALL_PARAMETERS)
+    return rules.building_legal(building, district, primary, free).ok is True
 
 
 @dataclass
@@ -91,6 +118,12 @@ class HostRules:
     #                                                 innovations: the gates the stage-two review found unread)
     b_construct: dict = field(default_factory=dict) # building -> can_construct
     nxt: dict = field(default_factory=dict)         # building -> next_building (has_building_or_higher walks it)
+    culture_params: dict = field(default_factory=dict)   # tradition / pillar / innovation key -> the parameters it
+    #                                                      gives (common/culture/{traditions,pillars,innovations})
+
+    def parameters_of(self, keys) -> frozenset:
+        """The cultural parameters a culture holding ``keys`` (its traditions, pillars, discovered innovations) has."""
+        return frozenset().union(*(self.culture_params.get(k, frozenset()) for k in keys))
 
     @staticmethod
     def regular_slot_limit(province_size_level: int) -> int:
@@ -329,6 +362,11 @@ def _eval(items: list, place: Place, rules, depth: int, scope: str = "province")
             out.append(None if place.county_goods is None else good in place.county_goods)
         elif key == "has_innovation" and scope == "culture" and isinstance(val, str):
             out.append(None if place.innovations is None else val in place.innovations)
+        elif key == "has_cultural_parameter" and scope in ("culture", "holder_culture") and isinstance(val, str):
+            have = place.culture_parameters if scope == "culture" else place.holder_culture_parameters
+            out.append(None if have is None else val in have)
+        elif key == "culture" and scope == "holder" and isinstance(val, list):
+            out.append(_eval(val, place, rules, depth, "holder_culture"))
         elif key == "government_has_flag" and scope in ("holder", "province") and isinstance(val, str):
             out.append(None if place.government_flags is None else val in place.government_flags)
         elif key == "can_have_duchy_capital_building_trigger" and val in ("yes", "no"):
@@ -349,6 +387,10 @@ def _eval(items: list, place: Place, rules, depth: int, scope: str = "province")
             out.append(_eval(val, place, rules, depth, "culture"))
         elif key in ("scope:holder", "holder", "county.holder") and isinstance(val, list):
             out.append(_eval(val, place, rules, depth, "holder"))
+        elif key in ("scope:holder.culture", "county.holder.culture", "holder.culture") and isinstance(val, list):
+            out.append(_eval(val, place, rules, depth, "holder_culture"))
+        elif key == "terrain" and isinstance(val, str):
+            out.append(None if place.terrain is None else place.terrain == val)
         elif key == "is_county_capital":
             out.append(place.county_capital == (val == "yes"))
         elif key in ("is_coastal", "is_riverside_province") and val in ("yes", "no"):
@@ -424,5 +466,14 @@ def load(game_dir: str) -> HostRules:
         for key, body, line in _blocks(f):
             names = set(_list(body, "districts")) | set(re.findall(r"\bprimary_district\s*=\s*" + _KEY, body))
             holdings[key] = (names, f"{f.name}:{line}")
+    # each tradition, pillar (ethos, heritage, language, martial custom) and innovation: the parameters it gives
+    # (``parameters = { wetlanders_turbary_common = yes ... }``; common/culture/traditions/00_realm_traditions.txt:3146)
+    params = {}
+    for sub in ("traditions", "pillars", "innovations"):
+        for f in sorted((game / "culture" / sub).rglob("*.txt")) if (game / "culture" / sub).is_dir() else []:
+            for key, body, _ in _blocks(f):
+                p = _inner(body, "parameters")
+                if p:
+                    params[key] = frozenset(re.findall(_KEY + r"\s*=\s*yes", p))
     return HostRules(holdings, districts, buildings, level_req, slots, b_enabled, b_potential, triggers,
-                     b_failures, b_construct, nxt)
+                     b_failures, b_construct, nxt, params)

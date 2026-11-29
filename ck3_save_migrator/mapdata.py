@@ -129,6 +129,22 @@ def water_neighbours(game_dir: Path) -> dict[str, frozenset[int]] | None:
 
 
 @lru_cache(maxsize=4)
+def province_terrains(game_dir: Path) -> tuple[dict[int, str], str]:
+    """(province -> terrain, the default land terrain) from common/province_terrain (``20=wetlands``;
+    ``default_land=plains``); ({}, "") when the game has none."""
+    d = Path(game_dir) / "common" / "province_terrain"
+    out, default = {}, ""
+    for f in sorted(d.glob("*.txt")) if d.is_dir() else []:
+        for line in re.sub(r"#[^\n]*", "", f.read_text(encoding="utf-8-sig", errors="replace")).splitlines():
+            k, _, v = (x.strip() for x in line.partition("="))
+            if k.isdigit() and re.fullmatch(r"\w+", v):          # 01_province_properties.txt's "20 = {" are not terrains
+                out[int(k)] = v
+            elif k == "default_land" and v:
+                default = v
+    return out, default
+
+
+@lru_cache(maxsize=4)
 def impassable_provinces(game_dir: Path) -> frozenset[int]:
     """The impassable provinces of the game in ``game_dir`` (its ``game`` folder); empty when it has no map."""
     f = Path(game_dir) / "map_data" / "default.map"

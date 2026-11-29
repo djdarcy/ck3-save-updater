@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import gamestate as gs
-from .host_rules import HostRules, Place
+from .host_rules import HostRules, Place, culture_locked_only
 
 EMPTY = b"4294967295"
 
@@ -35,6 +35,9 @@ class Facts:
 class LintResult:
     breaches: list = field(default_factory=list)      # (province, kind, detail)
     unknown: collections.Counter = field(default_factory=collections.Counter)   # why -> count
+    kept: collections.Counter = field(default_factory=collections.Counter)      # family -> count: a building only a
+    #                                                       cultural parameter its culture lacks refuses (kept under
+    #                                                       lost_buildings=grow; not a breach: the game keeps it)
     holdings: int = 0
     districts: int = 0
     buildings: int = 0
@@ -104,13 +107,16 @@ def province_facts(g: bytes, game_dir, capitals: str = "save") -> dict[str, Fact
         s = re.search(rb"\bprovince_size_level=(\d+)", body)
         size[pid] = int(s.group(1)) if s else 0
     water = water_facts(game_dir)
+    from .mapdata import province_terrains
+    terrain, default_terrain = province_terrains(Path(game_dir))
     out = {}
     for pid, ht in holding.items():
         if ht:
             county = prov_county.get(pid)
             cg = potential.get(county, frozenset()) if county else None     # a county off the list has none
             out[pid] = Facts(Place(pid in capital_prov, ht, cg, coastal=water(pid, "coastal"),
-                                   riverside=water(pid, "riverside")), size[pid])
+                                   riverside=water(pid, "riverside"),
+                                   terrain=terrain.get(int(pid), default_terrain or None)), size[pid])
     return out
 
 
@@ -163,6 +169,21 @@ def stage_two_facts(g: bytes, game_dir, facts: dict[str, Facts]) -> dict[str, Fa
     living = {e.key.decode(): e for e in gs.iter_entries(g, *gs.locate(g, "living").body) if e.key}
     gflags = government_flags(game_dir)
     innov = {e.key.decode(): frozenset(i for i, p in inn.items() if (p or 0) >= 100) for e, _, _, inn, _ in _cultures(g)}
+    # each culture's parameters: what its own traditions, pillars and discovered innovations give, read from the
+    # save's lists (a hybrid or divergent culture carries its own), through the game's definitions
+    from .host_rules import load as load_rules
+    rules = load_rules(str(game_dir))
+    params = {}
+    for e in gs.iter_entries(g, *gs.locate(g, "culture_manager/cultures").body):
+        if not e.key:
+            continue
+        b = g[e.open:e.close]
+        tr = re.search(rb"\btraditions=\{([^}]*)\}", b)
+        keys = [t.decode() for t in re.findall(rb'"?([\w\-]+)"?', tr.group(1))] if tr else []
+        keys += [m.group(1).decode() for m in re.finditer(rb'\n\t+(?:ethos|heritage|language|martial_custom)="?([\w\-]+)', b)]
+        params[e.key.decode()] = rules.parameters_of(keys + sorted(innov.get(e.key.decode(), ())))
+    from .cultures import Cultures
+    who_culture = Cultures(g)
     # a 1.21 province has no culture of its own: the county does (county_manager/counties: c_x = { culture=176 })
     county_culture = {}
     for e in gs.iter_entries(g, *gs.locate(g, "county_manager/counties").body):
@@ -224,11 +245,16 @@ def stage_two_facts(g: bytes, game_dir, facts: dict[str, Facts]) -> dict[str, Fa
         # or higher) this reader does not evaluate: a republic county holder leaves the answer unknown, never a guess
         if flag and ch in living and "government_is_republic" in gflags.get(gov_of_landed(g, living[ch]), ()):
             duchy_cap = None
+        culture = county_culture.get(county) or (pc.group(1).decode() if pc else None)
+        hc = who_culture.of(living[who])[0] if who in living else None
         out[pid] = Facts(replace(facts[pid].place,
                                  government_flags=gflags.get(gov) if gov else None,
                                  main_building=main, buildings=built,
-                                 innovations=innov.get(county_culture.get(county) or (pc.group(1).decode() if pc else None)),
-                                 duchy_capital=duchy_cap), facts[pid].size_level)
+                                 innovations=innov.get(culture),
+                                 duchy_capital=duchy_cap,
+                                 culture_parameters=params.get(culture),
+                                 holder_culture_parameters=params.get(hc.decode()) if hc else None),
+                         facts[pid].size_level)
     return {pid: out.get(pid, f) for pid, f in facts.items()}
 
 
@@ -301,7 +327,9 @@ def lint(g: bytes, host: HostRules, facts: dict[str, Facts]) -> LintResult:
             for k in extra:
                 res.buildings += 1
                 v = host.building_legal(k, dt, primary, f.place)
-                if v.ok is False:
+                if v.ok is not True and culture_locked_only(host, k, dt, primary, f.place):
+                    res.kept[re.sub(r"_[0-9]+$", "", k)] += 1
+                elif v.ok is False:
                     res.breaches.append((pid, "building illegal here", f"{k} in {dt} ({primary}): {v.why}"))
                 elif v.ok is None:
                     res.unknown[f"building {re.sub(r'_[0-9]+$', '', k)}: not evaluated"] += 1

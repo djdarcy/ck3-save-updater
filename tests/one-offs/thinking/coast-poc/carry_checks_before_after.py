@@ -130,6 +130,8 @@ def main() -> None:
                   "by (districts, level before -> after):",
                   collections.Counter((n, a, b) for _, n, a, b, _ in r.grown).most_common(6))
             print("   Galway (20):", [x for x in r.grown if x[0] == "20"], [(d, k) for p, d, k, _ in r.written if p == "20"])
+            print(f"   kept though culture-locked: {len(r.kept_locked)}, by family:",
+                  collections.Counter(fam(o) for _, o, _ in r.kept_locked).most_common(8))
             rs = NEW.carry_districts(g, host, g0, facts, table, tier_policy="raise", lost_buildings="strict")
             print(f"   strict: districts {len(rs.written)}, buildings {sum(len(k) for *_, k, _ in rs.written)}, grown "
                   f"{len(rs.grown)}, holdings with districts past the slots "
