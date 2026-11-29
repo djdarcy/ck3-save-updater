@@ -25,8 +25,9 @@ from ..patches.blockindex import cache_dir
 from . import saves as S
 
 TIERS = "bcdkeh"                     # barony, county, duchy, kingdom, empire, hegemony: a title key's first letter
-FORMAT = 3                          # 2: the de jure lieges and capital flags (holders --dejure, --capitals);
-                                    # 3: each living character's employer (holders --displaced)
+FORMAT = 4                          # 2: the de jure lieges and capital flags (holders --dejure, --capitals);
+                                    # 3: each living character's employer (holders --displaced);
+                                    # 4: the provinces with a holding (holders --capitals: "no holding yet")
 
 
 @dataclass
@@ -44,6 +45,7 @@ class Holdings:
     dejure: dict[str, str] = field(default_factory=dict)         # title key -> its de jure liege's key ("" none)
     capital_flags: list[str] = field(default_factory=list)       # the baronies flagged capital_barony=yes
     employers: dict[str, str] = field(default_factory=dict)      # living character -> whose court he is at
+    with_holding: list[str] = field(default_factory=list)        # provinces whose holding has a type (a holding)
     remembered: bool = False
 
     def capitals(self) -> dict[str, list[str]]:
@@ -176,6 +178,21 @@ def employers(g: bytes) -> dict[str, str]:
     return out
 
 
+_HOLDING = re.compile(rb"holding=\{\s*type=")
+
+
+def provinces_with_holding(g: bytes) -> list[str]:
+    """The provinces whose holding block names a type: the ones with a holding. The test is R56's own
+    (rules/to_1_21.capitals_without_holding): in a save the game writes, a barony is held exactly when its province
+    has a holding (fresh 1.21: 6,732 / 4,758; the director's ruling (b), 2026-11-28, E53)."""
+    try:
+        home = gs.locate(g, "provinces")
+    except gs.GamestateError:
+        return []
+    return [e.key.decode() for e in gs.iter_entries(g, *home.body)
+            if e.key and e.key.isdigit() and _HOLDING.search(g, e.open, e.close)]
+
+
 def dejure_lieges(g: bytes) -> dict[str, str]:
     """title key -> the key of its de jure liege title ("" when it has none); see ``title_facts``."""
     return title_facts(g)[0]
@@ -193,7 +210,8 @@ def read(label: str, path: Path) -> Holdings:
         {s(v): sorted(s(x) for x in ls) for v, ls in land.lieges.items()},
         {s(vr.ruler): s(vr.liege_holder) for vr in land.realms.vassal_rulers() if vr.liege_holder},
         sorted(s(c) for c in land.realm()),
-        *title_facts(save.gamestate), employers=employers(save.gamestate))
+        *title_facts(save.gamestate), employers=employers(save.gamestate),
+        with_holding=provinces_with_holding(save.gamestate))
 
 
 def load(label: str, path: Path, fresh: bool = False) -> Holdings:

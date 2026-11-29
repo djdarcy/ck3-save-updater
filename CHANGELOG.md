@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.176] - 2026-11-29
+
+### Changed
+- `ck3update tools run holders --capitals` now tells apart a county capital someone else holds, an unheld capital with no holding yet (the game builds one at the first load and gives it to the count), and an unheld capital that has a holding.
+
 ## [0.6.175] - 2026-11-29
 
 ### Added
@@ -1924,7 +1929,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.175...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.176...HEAD
+[0.6.176]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.175...v0.6.176
 [0.6.175]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.174...v0.6.175
 [0.6.174]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.173...v0.6.174
 [0.6.173]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.172...v0.6.173

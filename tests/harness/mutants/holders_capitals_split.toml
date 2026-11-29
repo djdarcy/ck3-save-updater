@@ -1,0 +1,26 @@
+# holders --capitals: an unheld capital split by whether its province has a holding (2026-11-29, E53's ruling).
+select = ["tests/test_toolbox_holders_capitals.py"]
+
+[[mutant]]
+name = "s1 every unheld capital reads as no holding yet"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "                faults[UNHELD_WITH_HOLDING if p is not None and str(p) in have else NO_HOLDING_YET].append(row)"
+new = "                faults[NO_HOLDING_YET].append(row)"
+
+[[mutant]]
+name = "s2 an unheld capital counts as held by another again"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "            if h.titles.get(flags[0]):\n                faults[\"capital held by another\"].append(row)"
+new = "            if True:\n                faults[\"capital held by another\"].append(row)"
+
+[[mutant]]
+name = "s3 the holding test takes any holding block"
+file = "ck3_save_migrator/toolbox/holdings.py"
+old = "_HOLDING = re.compile(rb\"holding=\\{\\s*type=\")"
+new = "_HOLDING = re.compile(rb\"holding=\\{\")"
+
+[[mutant]]
+name = "s4 the command never uses the game folder's map"
+file = "ck3_save_migrator/toolbox/holders.py"
+old = "            bp = barony_provinces(Path(gd)) or None"
+new = "            bp = None"

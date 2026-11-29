@@ -32,6 +32,8 @@ is his liege, and is he in the player's realm?" Three probes written on 2026-11-
             in each save: held counties with no capital flag, with two, or whose flagged capital barony another
             holds or nobody holds. A game-written save has none (3,549 of 3,549 sound in a fresh 1.21 game, 2,571
             of 2,571 in the 1.8.1 original). A noble family's title (c_nf_*) has no baronies and is not judged.
+            A capital nobody holds is split, with the game folder, into "no holding yet" (its province has no
+            holding: the game builds one and gives it to the count at load) and "with a holding" (a real fault).
   --displaced
             between the first save and the last: for each county that changed hands, where its old holder went:
             still landed, at a good court (the host alive and landed), at a bad court (dead or landless), at no
@@ -47,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from . import saves as S
 from .holdings import TIERS, Holdings, by_tier, load, tier, top_tier
@@ -227,20 +230,39 @@ def displaced(a: Holdings, b: Holdings) -> tuple[dict[str, int], list[list[str]]
     return fates, rows, vassals
 
 
-def capital_faults(h: Holdings) -> tuple[int, dict[str, list[str]]]:
-    """(held counties, fault -> ["c_x: ..." rows]) for one save. A game-written save has none: every held county
+NO_HOLDING_YET = "capital unheld, no holding yet"
+UNHELD_WITH_HOLDING = "capital unheld, with a holding"
+UNHELD = "capital unheld"
+
+
+def capital_faults(h: Holdings, barony_province: dict[str, int] | None = None) -> tuple[int, dict[str, list[str]]]:
+    """(held counties, kind -> ["c_x: ..." rows]) for one save. A game-written save has none: every held county
     flags exactly one barony under it, and its count holds it (capital_flags.py's measure: 3,549 of 3,549 in a fresh
-    1.21 game, 2,571 of 2,571 in the 1.8.1 original)."""
+    1.21 game, 2,571 of 2,571 in the 1.8.1 original).
+
+    A flagged capital nobody holds is split by ``barony_province`` (mapdata.barony_provinces) when given: *no holding
+    yet* when its province has no holding (the game builds one and gives it to the count at load: the director's
+    ruling (b), 2026-11-28, E53; R56 reports the same split), or *with a holding* (a real fault: none in a game-written
+    save). Without the map the two are one kind, "capital unheld"."""
     caps = h.capitals()
     faults: dict[str, list[str]] = {"no capital flag": [], "two or more flags": [], "capital held by another": []}
+    faults.update({NO_HOLDING_YET: [], UNHELD_WITH_HOLDING: []} if barony_province is not None else {UNHELD: []})
+    have = set(h.with_holding)
     for county, flags in sorted(caps.items()):
         if not flags:
             faults["no capital flag"].append(county)
         elif len(flags) > 1:
             faults["two or more flags"].append(f"{county}: {', '.join(flags)}")
         elif h.titles.get(flags[0]) != h.titles[county]:
-            faults["capital held by another"].append(
-                f"{county}: {flags[0]} held by {h.who(h.titles.get(flags[0]))}, the count is {h.who(h.titles[county])}")
+            row = (f"{county}: {flags[0]} held by {h.who(h.titles.get(flags[0]))}, "
+                   f"the count is {h.who(h.titles[county])}")
+            if h.titles.get(flags[0]):
+                faults["capital held by another"].append(row)
+            elif barony_province is None:
+                faults[UNHELD].append(row)
+            else:
+                p = barony_province.get(flags[0])
+                faults[UNHELD_WITH_HOLDING if p is not None and str(p) in have else NO_HOLDING_YET].append(row)
     return len(caps), faults
 
 
@@ -267,6 +289,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--capitals", action="store_true",
                     help="in each save: held counties with no capital flag, with two, or whose flagged capital "
                          "another holds (a game-written save has none)")
+    ap.add_argument("--game-dir", help="with --capitals: the game folder, for which province each barony is in "
+                                       "(default: $CK3_GAME_DIR, then discovery)")
     ap.add_argument("--capitals-list", type=int, default=5, metavar="N",
                     help="with --capitals: name the first N counties of each fault (default 5)")
     ap.add_argument("--displaced", action="store_true",
@@ -395,8 +419,17 @@ def main(argv: list[str] | None = None) -> int:
                 print(S.table(["title", f"holder in {labels[0]}", "in realm", f"he holds in {labels[-1]}"], removed))
     if a.capitals:
         print()
+        from .arenas import game_dir                      # --game-dir, $CK3_GAME_DIR, then discovery
+        gd = game_dir(a.game_dir)
+        bp = None
+        if gd is not None:
+            from ..mapdata import barony_provinces
+            bp = barony_provinces(Path(gd)) or None
+        if bp is None:
+            print("(no game folder found: unheld capitals are not split by whether their province has a holding; "
+                  "give --game-dir)")
         for h in hs:
-            n, faults = capital_faults(h)
+            n, faults = capital_faults(h, bp)
             total = sum(len(v) for v in faults.values())
             print(f"{h.label}: {n:,} held counties; {n - total:,} with one capital flag held by the count"
                   + ("" if not total else "; " + "; ".join(f"{k}: {len(v):,}" for k, v in faults.items() if v)))
