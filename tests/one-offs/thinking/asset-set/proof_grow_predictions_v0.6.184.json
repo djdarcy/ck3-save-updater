@@ -1,0 +1,918 @@
+[
+ {
+  "province": "20",
+  "barony": "b_galway",
+  "holder": "Beidh (50822)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "port_district",
+    [
+     "pb_port_02",
+     "wharf_2"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_02",
+     "outer_walls_2"
+    ]
+   ],
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_02",
+     "manor_hunting_grounds_2"
+    ]
+   ],
+   [
+    "villages_district",
+    [
+     "pb_villages_02",
+     "turbary_common_2"
+    ]
+   ]
+  ],
+  "size": 550.0,
+  "level": 5,
+  "file_slots": 4,
+  "port": true,
+  "turbary": true,
+  "inland": false,
+  "predict": {
+   "districts_present": 4,
+   "active": 4,
+   "size": 550.0
+  },
+  "cases": [
+   "Galway, the known answer",
+   "level 5",
+   "turbary (kept though locked)"
+  ]
+ },
+ {
+  "province": "7",
+  "barony": "b_scalloway",
+  "holder": "Cinni\u00faint (68472)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "port_district",
+    [
+     "pb_port_02",
+     "wharf_2"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "outer_walls_1"
+    ]
+   ],
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_01",
+     "manor_hunting_grounds_1"
+    ]
+   ],
+   [
+    "villages_district",
+    [
+     "pb_villages_01",
+     "turbary_common_1"
+    ]
+   ]
+  ],
+  "size": 550.0,
+  "level": 5,
+  "file_slots": 4,
+  "port": true,
+  "turbary": true,
+  "inland": false,
+  "predict": {
+   "districts_present": 4,
+   "active": 4,
+   "size": 550.0
+  },
+  "cases": [
+   "level 5",
+   "castle",
+   "port",
+   "turbary (kept though locked)"
+  ]
+ },
+ {
+  "province": "4",
+  "barony": "b_reydarfjall",
+  "holder": "BO_thildr (33578195)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_02",
+     "manor_tower_2"
+    ]
+   ],
+   [
+    "military_district",
+    [
+     "pb_military_01",
+     "mustering_grounds_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "ramparts_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": false,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "level 3",
+   "castle"
+  ]
+ },
+ {
+  "province": "8",
+  "barony": "b_kirkwall",
+  "holder": "Cinni\u00faint (68472)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "villages_district",
+    [
+     "pb_villages_01",
+     "farming_fields_1",
+     "meadowlands_pastures_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_02",
+     "outer_walls_2"
+    ]
+   ],
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_01",
+     "manor_hunting_grounds_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": false,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "level 3"
+  ]
+ },
+ {
+  "province": "13",
+  "barony": "b_slemish",
+  "holder": "Doriend (33577438)",
+  "realm": true,
+  "holding": "city_holding",
+  "districts": [
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_02",
+     "manor_hunting_grounds_2"
+    ]
+   ]
+  ],
+  "size": null,
+  "level": 1,
+  "file_slots": 2,
+  "port": false,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 1,
+   "active": 1,
+   "size": null
+  },
+  "cases": [
+   "city (not grown)"
+  ]
+ },
+ {
+  "province": "22",
+  "barony": "b_sligo",
+  "holder": "Anlaith (71173)",
+  "realm": true,
+  "holding": "city_holding",
+  "districts": [
+   [
+    "villages_district",
+    [
+     "pb_villages_02",
+     "turbary_common_2"
+    ]
+   ]
+  ],
+  "size": null,
+  "level": 1,
+  "file_slots": 2,
+  "port": false,
+  "turbary": true,
+  "inland": false,
+  "predict": {
+   "districts_present": 1,
+   "active": 1,
+   "size": null
+  },
+  "cases": [
+   "city (not grown)"
+  ]
+ },
+ {
+  "province": "26",
+  "barony": "b_longford",
+  "holder": "EllbrI_g (33571464)",
+  "realm": true,
+  "holding": "church_holding",
+  "districts": [
+   [
+    "temple_district",
+    [
+     "pb_temple_01",
+     "temple_school_1"
+    ]
+   ],
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_01",
+     "manor_hunting_grounds_1"
+    ]
+   ],
+   [
+    "villages_district",
+    [
+     "pb_villages_01",
+     "turbary_common_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": false,
+  "turbary": true,
+  "inland": true,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "temple",
+   "inland"
+  ]
+ },
+ {
+  "province": "33",
+  "barony": "b_birr",
+  "holder": "Cenn-FA_elad (50370892)",
+  "realm": true,
+  "holding": "church_holding",
+  "districts": [
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_02",
+     "manor_hunting_grounds_2"
+    ]
+   ],
+   [
+    "villages_district",
+    [
+     "pb_villages_02",
+     "turbary_common_2"
+    ]
+   ],
+   [
+    "temple_district",
+    [
+     "pb_temple_01",
+     "temple_school_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": false,
+  "turbary": true,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "temple"
+  ]
+ },
+ {
+  "province": "59",
+  "barony": "b_vorbasse",
+  "holder": "Gunnhildr (48239)",
+  "realm": true,
+  "holding": "tribal_holding",
+  "districts": [
+   [
+    "tribal_military_district",
+    [
+     "pb_tribal_military_02",
+     "warrior_households_2",
+     "fortified_holds_1"
+    ]
+   ],
+   [
+    "tribal_economy_prestige_district",
+    [
+     "pb_tribal_economy_prestige_02",
+     "chiefs_hall_2"
+    ]
+   ]
+  ],
+  "size": null,
+  "level": 1,
+  "file_slots": 2,
+  "port": false,
+  "turbary": false,
+  "inland": true,
+  "predict": {
+   "districts_present": 2,
+   "active": 2,
+   "size": null
+  },
+  "cases": [
+   "tribal (not grown)"
+  ]
+ },
+ {
+  "province": "88",
+  "barony": "b_kuressare",
+  "holder": "Traidenis (59474)",
+  "realm": false,
+  "holding": "tribal_holding",
+  "districts": [
+   [
+    "tribal_military_district",
+    [
+     "pb_tribal_military_02",
+     "warrior_households_2",
+     "fortified_holds_1"
+    ]
+   ],
+   [
+    "tribal_economy_prestige_district",
+    [
+     "pb_tribal_economy_prestige_01",
+     "chiefs_hall_1"
+    ]
+   ]
+  ],
+  "size": null,
+  "level": 1,
+  "file_slots": 2,
+  "port": false,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 2,
+   "active": 2,
+   "size": null
+  },
+  "cases": [
+   "tribal (not grown)",
+   "another ruler's"
+  ]
+ },
+ {
+  "province": "9",
+  "barony": "b_donegal",
+  "holder": "Conaing (16827969)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "port_district",
+    [
+     "pb_port_01",
+     "wharf_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "ramparts_1"
+    ]
+   ],
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_01",
+     "manor_hunting_grounds_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": true,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "port"
+  ]
+ },
+ {
+  "province": "34",
+  "barony": "b_athlone",
+  "holder": "Conmac (33593760)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "military_district",
+    [
+     "pb_military_01",
+     "mustering_grounds_1"
+    ]
+   ],
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_02",
+     "manor_hunting_grounds_2"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "outer_walls_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": false,
+  "turbary": false,
+  "inland": true,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "inland"
+  ]
+ },
+ {
+  "province": "505",
+  "barony": "b_beograd",
+  "holder": "Bilyana (16834317)",
+  "realm": false,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_02",
+     "manor_hunting_grounds_2"
+    ]
+   ],
+   [
+    "villages_district",
+    [
+     "pb_villages_01",
+     "farming_fields_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "outer_walls_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": false,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "another ruler's"
+  ]
+ },
+ {
+  "province": "15",
+  "barony": "b_downpatrick",
+  "holder": "Doriend (33577438)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "military_district",
+    [
+     "pb_military_01",
+     "mustering_grounds_1"
+    ]
+   ],
+   [
+    "villages_district",
+    [
+     "pb_villages_01",
+     "meadowlands_pastures_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "outer_walls_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": false,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "fill"
+  ]
+ },
+ {
+  "province": "28",
+  "barony": "b_dublin",
+  "holder": "Beidh (50822)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "villages_district",
+    [
+     "pb_villages_02",
+     "farming_fields_2",
+     "meadowlands_pastures_2"
+    ]
+   ],
+   [
+    "port_district",
+    [
+     "pb_port_02",
+     "wharf_2"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_02",
+     "outer_walls_2"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": true,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "fill"
+  ]
+ },
+ {
+  "province": "46",
+  "barony": "b_ennis",
+  "holder": "Svanhildr (68324)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "port_district",
+    [
+     "pb_port_01",
+     "wharf_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "outer_walls_1"
+    ]
+   ],
+   [
+    "villages_district",
+    [
+     "pb_villages_01",
+     "turbary_common_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": true,
+  "turbary": true,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "fill"
+  ]
+ },
+ {
+  "province": "50",
+  "barony": "b_emly",
+  "holder": "Muirenn (16831084)",
+  "realm": true,
+  "holding": "church_holding",
+  "districts": [
+   [
+    "villages_district",
+    [
+     "pb_villages_02",
+     "farming_fields_2"
+    ]
+   ],
+   [
+    "manor_houses_district",
+    [
+     "pb_manor_houses_02",
+     "manor_hunting_grounds_2"
+    ]
+   ],
+   [
+    "temple_district",
+    [
+     "pb_temple_01",
+     "temple_school_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": false,
+  "turbary": false,
+  "inland": true,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "fill"
+  ]
+ },
+ {
+  "province": "52",
+  "barony": "b_tralee",
+  "holder": "MA_irgred (53919)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "military_district",
+    [
+     "pb_military_01",
+     "mustering_grounds_1"
+    ]
+   ],
+   [
+    "port_district",
+    [
+     "pb_port_01",
+     "wharf_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "outer_walls_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": true,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "fill"
+  ]
+ },
+ {
+  "province": "56",
+  "barony": "b_viborg",
+  "holder": "E_chtgus (60146)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "military_district",
+    [
+     "pb_military_01",
+     "mustering_grounds_1"
+    ]
+   ],
+   [
+    "port_district",
+    [
+     "pb_port_01",
+     "wharf_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "ramparts_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": true,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "fill"
+  ]
+ },
+ {
+  "province": "57",
+  "barony": "b_aarhus",
+  "holder": "TorbjOErn (67149505)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "military_district",
+    [
+     "pb_military_02",
+     "militia_camps_2",
+     "mustering_grounds_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_02",
+     "ramparts_2"
+    ]
+   ],
+   [
+    "port_district",
+    [
+     "pb_port_01",
+     "wharf_1"
+    ]
+   ]
+  ],
+  "size": 350.0,
+  "level": 3,
+  "file_slots": 3,
+  "port": true,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 3,
+   "active": 3,
+   "size": 350.0
+  },
+  "cases": [
+   "fill"
+  ]
+ },
+ {
+  "province": "60",
+  "barony": "b_ribe",
+  "holder": "Nuala (55852)",
+  "realm": true,
+  "holding": "castle_holding",
+  "districts": [
+   [
+    "military_district",
+    [
+     "pb_military_01",
+     "mustering_grounds_1"
+    ]
+   ],
+   [
+    "port_district",
+    [
+     "pb_port_01",
+     "wharf_1"
+    ]
+   ],
+   [
+    "villages_district",
+    [
+     "pb_villages_01",
+     "meadowlands_pastures_1"
+    ]
+   ],
+   [
+    "walls_district",
+    [
+     "pb_walls_01",
+     "outer_walls_1"
+    ]
+   ]
+  ],
+  "size": 550.0,
+  "level": 5,
+  "file_slots": 4,
+  "port": true,
+  "turbary": false,
+  "inland": false,
+  "predict": {
+   "districts_present": 4,
+   "active": 4,
+   "size": 550.0
+  },
+  "cases": [
+   "fill"
+  ]
+ }
+]
