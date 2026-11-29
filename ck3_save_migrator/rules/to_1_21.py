@@ -728,6 +728,26 @@ def r56_one_capital_flag(save: CK3Save, ctx, rule):
         save.set_gamestate(gv.gamestate)
         edits += len(gv.given)
     held_by_another = gv.left
+    # addenda K and L (the settlement DWP; the director's scope, 2026-11-28): baronies whose county's count is neither
+    # their holder nor above him, settled on the written output, where the holders and lieges are final
+    from .. import translate as T
+    from ..foreign_baronies import settle as settle_foreign
+    from .transplant_1_20 import _lock_step
+    bkeys = bchars = None
+    if before is not None:
+        bkeys = {k.decode() for k in T.keyed(before, "landed_titles/landed_titles")}
+        bchars = {i for kind in ("living", "dead_unprunable") for i, _e in T.entries(before, kind)}
+    fb = settle_foreign(save.gamestate, bkeys, bchars)
+    if fb.ladder:
+        save.set_gamestate(fb.gamestate)
+        edits += sum(len(r["baronies"]) for r in fb.ladder)
+    bound = {}
+    if fb.new_holders or fb.lone:
+        # the one contract writer: a new holder gets a contract to his county's count ("title only"); a lone baron's
+        # contract follows his barony's county ("disagree"), or is written when he has none
+        bound = _lock_step(save, ctx, characters=fb.new_holders | {r["baron"] for r in fb.lone},
+                           only={"title only", "disagree"}, tag="R56")
+        edits += sum(bound.values())
     no_holding, unheld = capitals_without_holding(save.gamestate, Path(ctx.game_dir),
                                                   [x for x in r.not_counts if " held by None," in x])
     return rule.result(matched=r.counties, edited=edits, extra={
@@ -745,6 +765,12 @@ def r56_one_capital_flag(save: CK3Save, ctx, rule):
             "writes, a barony is held exactly when it has a holding; witness b_soest in the proof load of 2026-11-26)"
         ) if no_holding else None,
         "capital_unheld": unheld,
+        "family_ladder": fb.ladder,                 # addenda K and L: a new barony kept in its outside ruler's family
+        "lone_barons": fb.lone,                     # addendum K: he stays, as the county's count's vassal
+        "baronies_across_counties": fb.kept,
+        "baronies_across_counties_note": (
+            "a barony held across counties, as in your save; the game keeps it") if fb.kept else None,
+        "contracts_bound": bound,
         "left_to_the_game": r.left})
 
 

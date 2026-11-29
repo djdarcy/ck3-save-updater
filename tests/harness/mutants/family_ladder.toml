@@ -1,0 +1,39 @@
+# Addenda K and L: the family ladder's order and conditions (ck3_save_migrator/family_ladder.py).
+
+select = ["tests/test_family_ladder.py"]
+
+[[mutant]]
+name = "f1 the heir before the other children"
+file = "ck3_save_migrator/family_ladder.py"
+old = "    out += [(c, \"a child, not his primary heir\") for c in children if c != heir]\n    out += [(c, \"his primary heir\") for c in children if c == heir]"
+new = "    out += [(c, \"his primary heir\") for c in children if c == heir]\n    out += [(c, \"a child, not his primary heir\") for c in children if c != heir]"
+
+[[mutant]]
+name = "f2 adulthood one year early"
+file = "ck3_save_migrator/family_ladder.py"
+old = "\nADULT_AGE = 16 "
+new = "\nADULT_AGE = 15 "
+
+[[mutant]]
+name = "f3 landed candidates allowed"
+file = "ck3_save_migrator/family_ladder.py"
+old = "    if not k.landless:\n        return \"holds land of his own\"\n"
+new = ""
+
+[[mutant]]
+name = "f4 the gender law ignored"
+file = "ck3_save_migrator/family_ladder.py"
+old = "    if gender_law == \"male_only_law\" and k.female:"
+new = "    if False:"
+
+[[mutant]]
+name = "f5 birthday not counted"
+file = "ck3_save_migrator/family_ladder.py"
+old = "    return y - 1 if (today[1], today[2]) < (birth[1], birth[2]) else y"
+new = "    return y"
+
+[[mutant]]
+name = "f6 a person named twice is offered twice"
+file = "ck3_save_migrator/family_ladder.py"
+old = "    return [(i, step) for i, step in out if not (i in seen or seen.add(i))]"
+new = "    return out"

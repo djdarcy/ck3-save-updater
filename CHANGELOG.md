@@ -4,6 +4,13 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.170] - 2026-11-29
+
+### Fixed
+- Where the new map adds a barony inside one of your counties, and the update brought in a ruler from the new game who holds it alongside land elsewhere, the barony now stays in his family inside your realm. It goes to his wife or husband first, then a child who is not his heir, then his heir, then a brother or sister, then a parent. Each must be alive, an adult, without land of their own, and allowed to hold land under your realm's laws. Whoever takes it becomes your count's vassal with a court of their own. When nobody qualifies, the count takes it. On the founding campaign this keeps six baronies in their families.
+- A baron who holds only a barony inside a county now serves that county's count, as a game started fresh has it. On the founding campaign this moves two barons on the 1.8 route and two on the 1.20 path.
+- Baronies your own lords hold inside other lords' counties are kept as they are, as in your save, and listed in the report. The game keeps them too.
+
 ## [0.6.169] - 2026-11-29
 
 ### Added
@@ -1892,7 +1899,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.169...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.170...HEAD
+[0.6.170]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.169...v0.6.170
 [0.6.169]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.168...v0.6.169
 [0.6.168]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.167...v0.6.168
 [0.6.167]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.166...v0.6.167

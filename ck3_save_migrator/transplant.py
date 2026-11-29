@@ -965,6 +965,10 @@ class Transplant:
                 continue                            # "landless": the contract is removed, not moved
             if case == "baron only":
                 x = self.county_holder(want, head)
+                # addendum K: the county's holder after the plans, not the reference's: R15 hands a successor county
+                # back to its holder (c_yuanzhou to 33578931: b_yichun's baron served 110904, the reference's count)
+                if want[0] == "ref":
+                    x = next((h for r, (h, _lg, _c) in self.holdings_plan()["titles"].items() if r == want[1]), x)
                 if x is not None and x != head[b][1]:
                     new_liege[head[b][1]] = x
         out = []
@@ -2936,7 +2940,8 @@ class Transplant:
                     "contract": i, "vassal": vid, "liege": liege,
                     "why": "the campaign's own contract; the vassal holds no title" + (
                         f"; to {court}'s court" if court is not None else
-                        "" if has_court else "; at no court: his liege holds no land either")})
+                        "" if has_court else "; he holds nothing and serves no court, as in your save; the game "
+                        "treats him as a wanderer (a fresh 1.21 save has 4,457 such)")})
 
     def _write_swaps(self, ep: gs.EditPass, stitles: dict, ops: dict, rows, label: str, step: str) -> None:
         """The settlement's swap, on the save side, for holdings_plan's swaps and the arena consumer's alike: the

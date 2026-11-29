@@ -51,7 +51,7 @@ def test_a_campaign_contract_whose_vassal_holds_nothing_is_removed_and_named():
     assert set(named) == {100, 101, 103, 104}
     assert ops[2]["employer"] is None                    # 2 already serves at 9's court
     assert ops[3]["employer"] == 1 and "to 1's court" in named[101]["why"]     # no court: his landed liege's
-    assert ops[5]["employer"] is None and "at no court" in named[104]["why"]   # his liege 6 holds nothing
+    assert ops[5]["employer"] is None and "serves no court" in named[104]["why"]   # his liege 6 holds nothing
 
 
 def test_a_title_the_update_gives_keeps_the_contract_and_one_it_takes_removes_it():

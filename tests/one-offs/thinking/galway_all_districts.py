@@ -101,6 +101,44 @@ def sized(src_a: Path, out_dir: Path, tag: str, variant: str, value: int) -> Non
     print(f"{variant}: {out.name}  sha256 {res.sha256[:16]}  size {value} (level {value // 100})")
 
 
+NEEDS_MET = {"outer_walls_2": 1, "manor_hunting_grounds_2": 2}   # the definitions' trade_good_need count (1.21.0.3)
+
+
+def stocked(src: Path, out_dir: Path, tag: str, variant: str, fills: int = 2) -> None:
+    """The director's stocking probe (2026-11-28, addendum A of the buildings design): ``src`` (variant F) with
+    Galway's walls (outer_walls_2: one need, stone, can_be_filled_multiple_times 2) and manor hunting grounds
+    (manor_hunting_grounds_2: two needs, each fillable twice) written as completely met, in the game's own shape
+    (a game-written save: ``fulfilled_trade_good_needs={ { fulfilled_trade_good_needs=<state>
+    trade_good_fullfilment_instances=<n> } ... }``). The save is stamped 1.20, so the game's conversion runs at load:
+    a need gone at load may be the conversion's doing, not 1.21's recomputation."""
+    save = read_save(src)
+    g = save.gamestate
+    prov = dict(T.entries(g, "provinces"))[PROVINCE]
+    ids = re.findall(rb"\d+", re.search(rb"districts=\{([^}]*)\}", g[prov.open:prov.close]).group(1))
+    dd, bd = dict(T.entries(g, "districts/database")), dict(T.entries(g, "buildings/database"))
+    targets = []
+    for d in ids:
+        e = dd[int(d)]
+        for bi in re.findall(rb"\d+", re.search(rb"buildings=\{([^}]*)\}", g[e.open:e.close]).group(1)):
+            be = bd[int(bi)]
+            m = re.search(rb"\n(\t+)type=\"?(\w+)\"?\n", g[be.open:be.close])
+            if m and m.group(2).decode() in NEEDS_MET:
+                targets.append((be.open + m.end(), m.group(1), NEEDS_MET[m.group(2).decode()], m.group(2).decode()))
+    if len(targets) != len(NEEDS_MET):
+        raise SystemExit(f"expected {sorted(NEEDS_MET)} in Galway's districts, found {[t[3] for t in targets]}")
+    new = g
+    for pos, ind, n, _ in sorted(targets, reverse=True):
+        items = "".join("{\n" + ind.decode() + "\t\tfulfilled_trade_good_needs=completely_met_building_need"
+                        + ind.decode() + "\t\ttrade_good_fullfilment_instances=" + str(fills) + "\n"
+                        + ind.decode() + "\t}\n " for _ in range(n))
+        block = ind.decode() + "fulfilled_trade_good_needs={ " + items + "}\n"
+        new = new[:pos] + block.encode() + new[pos:]
+    save.set_gamestate(new)
+    out = out_dir / f"MIGRATE_TEST__probe_galway_all_districts_{variant}_{tag}.ck3"
+    res = write_save(save, out)
+    print(f"{variant}: {out.name}  sha256 {res.sha256[:16]}  met: {', '.join(t[3] for t in targets)} ({fills} fills)")
+
+
 def variants(src_a: Path, out_dir: Path, tag: str) -> None:
     """The director's two measurements (2026-11-27), from variant A:
     C: the four districts in reverse order -- does the game activate by list order?
@@ -164,6 +202,9 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["--read"]:
         read(a[1])
+    elif a[:1] == ["--stocked"]:   # --stocked <variant F> <out_dir> <letter> [--tag T]
+        tag = a[a.index("--tag") + 1] if "--tag" in a else "probe"
+        stocked(Path(a[1]), Path(a[2]), tag, a[3])
     elif a[:1] == ["--sized"]:     # --sized <variant A> <out_dir> <letter> <value> [--tag T]
         tag = a[a.index("--tag") + 1] if "--tag" in a else "probe"
         sized(Path(a[1]), Path(a[2]), tag, a[3], int(a[4]))

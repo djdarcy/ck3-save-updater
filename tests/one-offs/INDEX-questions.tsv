@@ -476,3 +476,5 @@ tests/one-offs/thinking/districts_over_slots.py	How many holdings would carry mo
 tests/one-offs/thinking/districts_over_slots_by_the_carry.py	How many holdings would carry more regular districts than their slots, choosing districts as the carry does?	buildings, holdings and districts
 tests/one-offs/thinking/fulfilled_needs_census.py	What do 1.21 saves record about buildings' trade-good needs being met, and how do the saves differ?	economy and world health over play
 tests/one-offs/thinking/primaries_fed.py	How many holdings have their needs met, at load and after play?	economy and world health over play
+tests/one-offs/thinking/e53_unheld_capitals_carried.py	Are the unheld flagged capitals the baronies the transplant carried from the reference?	capitals and baronies of a county
+tests/one-offs/thinking/e56_lint_check_known_answer.py	Does lint's check that a vassal contract's vassal holds a title give the predicted counts?	two readers or implementations agree
