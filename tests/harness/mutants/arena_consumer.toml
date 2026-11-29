@@ -142,6 +142,24 @@ old = '    if al.step != "won" or al.holder is None or al.holder not in campaign
 new = '    if al.step != "won" or al.holder is None:'
 
 [[mutant]]
+name = 'o1 won over: the carved ruling dropped'
+file = 'ck3_save_migrator/transplant.py'
+old = "    if not carved_won(a, al, plan_count):\n        return None\n"
+new = ""
+
+[[mutant]]
+name = 'o2 won over: any step'
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.step != "won" or al.holder in (None, plan_count) or al.holder not in campaign_chars:'
+new = '    if al.holder in (None, plan_count) or al.holder not in campaign_chars:'
+
+[[mutant]]
+name = 'o3 won over: a winner outside the campaign'
+file = 'ck3_save_migrator/transplant.py'
+old = '    if al.step != "won" or al.holder in (None, plan_count) or al.holder not in campaign_chars:'
+new = '    if al.step != "won" or al.holder in (None, plan_count):'
+
+[[mutant]]
 name = 'w3 won: the reference holder who is the winner is moved anyway'
 file = 'ck3_save_migrator/transplant.py'
 old = '    return None if ref_holder_out == al.holder else al.holder'

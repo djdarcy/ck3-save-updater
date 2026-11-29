@@ -37,7 +37,9 @@ def people(g: bytes) -> dict[int, dict]:
 
 def contracts(g: bytes) -> dict[int, tuple[int | None, int | None]]:
     out = {}
-    for i, e in T.entries(g, "vassal_contracts/active"):
+    # our outputs are written in 1.20's layout (active); a save the 1.21 game writes keeps them under database
+    kind = "vassal_contracts/active" if b"\nvassal_contracts={\n\tactive={" in g else "vassal_contracts/database"
+    for i, e in T.entries(g, kind):
         b = g[e.start:e.end]
         v = re.search(rb"\n\t+vassal=(\d+)", b)
         lg = re.search(rb"\n\t+liege=(\d+)", b)

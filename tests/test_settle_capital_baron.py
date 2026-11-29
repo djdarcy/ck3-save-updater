@@ -3,7 +3,7 @@ the new count's court" (E45: the route's 31 dropped contracts), but only where t
 contest and on the capital. The wiring is checked on the route (the pair, the land check); this pins the decision."""
 from ck3_save_migrator.settlement import Allocation
 from ck3_save_migrator.transplant import (arena_exchange, arena_move, arena_promotion, arena_won, capital_baron_ladder,
-                                          capital_baron_swap, capital_class, successor_ladder)
+                                          capital_baron_swap, capital_class, settle_won_over, successor_ladder)
 
 TITLE = {10: 500, 20: 600}                   # character -> his primary title
 primary = TITLE.get
@@ -255,6 +255,30 @@ def test_a_flagged_barony_is_a_capital_only_when_the_rule_takes_it_for_its_count
     assert capital_class(True, "b_vienne", "b_vienne") == "capital"
     assert capital_class(True, None, "b_x") == "capital"                     # no rule capital: the reference's flag
     assert capital_class(False, "b_x", "b_x") == "baron only"                # the reference does not flag it
+
+
+def test_the_rules_winner_takes_a_settled_county_from_the_plans_count_on_the_carved_ruling(monkeypatch):
+    from ck3_save_migrator import settlement as SR
+    # c_grosseto on the route: the plan gives it to 60575 (c_siena's count, b_montalcino); the rule gives it to Cnes
+    # 57365 on the player's side, and 60575 keeps b_montalcino
+    a, al = _carved([("b_grosseto", None, 57365, True), ("b_montalcino", 60575, 60575)], 57365,
+                    {57365: (1, 1, False, True), 60575: (1, 0, False, False)},
+                    {"b_grosseto": 57365, "b_montalcino": 60575})
+    monkeypatch.setattr(SR, "settle", lambda arena: al)
+    assert settle_won_over({"c_grosseto": a}, "c_grosseto", 60575, {57365, 60575}) == (57365, "the player's side")
+    assert settle_won_over({"c_grosseto": a}, "c_grosseto", 57365, {57365}) is None      # the plan agrees
+    assert settle_won_over({"c_grosseto": a}, "c_grosseto", 60575, {60575}) is None      # winner not campaign
+    assert settle_won_over({}, "c_grosseto", 60575, {57365}) is None                    # no arena
+    assert settle_won_over({"c_x": a}, "c_grosseto", 60575, {57365}) is None
+    # a win on the capital's land alone, with the plan's count sitting there, leaves the county with him
+    a2, al2 = _carved([("b_cap", None, 20, True), ("b_o", 21, 21)], 20,
+                      {20: (1, 0, False, True), 21: (1, 0, False, False)}, {"b_cap": 20, "b_o": 21})
+    monkeypatch.setattr(SR, "settle", lambda arena: al2)
+    assert settle_won_over({"c_x": a2}, "c_x", 21, {20, 21}) is None
+    # a step other than "won" is not this ruling's, even on rungs that would pass it
+    monkeypatch.setattr(SR, "settle", lambda arena: Allocation(arena="c_grosseto", holder=57365, winner=57365,
+                                                                 step="b", rungs=al.rungs, parts=al.parts))
+    assert settle_won_over({"c_grosseto": a}, "c_grosseto", 60575, {57365, 60575}) is None
 
 
 def test_a_copied_county_the_rule_says_a_campaign_lord_won_goes_to_him():

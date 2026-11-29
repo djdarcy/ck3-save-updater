@@ -465,6 +465,25 @@ def arena_won(al, campaign_chars, ref_holder_out: int | None) -> int | None:
     return None if ref_holder_out == al.holder else al.holder
 
 
+def settle_won_over(arenas: dict | None, county: str, plan_count: int, campaign_chars) -> tuple[int, str] | None:
+    """Unit 4, the director's addendum O (2026-11-28): (the rule's winner, the rung that decided it) where the
+    settling plan would give a county to ``plan_count`` but the rule says another campaign lord won it, on the
+    c_bogen / c_echternach ruling (carved_won, with the plan's count as the one who sits there); else None.
+    c_grosseto on the route: Cnes 57365, c_orbetello's count, over 60575."""
+    if not arenas or county not in arenas:
+        return None
+    from . import settlement as SR
+    from .rules.to_1_21 import carved_won
+    a = arenas[county]
+    al = SR.settle(a)
+    if al.step != "won" or al.holder in (None, plan_count) or al.holder not in campaign_chars:
+        return None
+    if not carved_won(a, al, plan_count):
+        return None
+    others = sorted((r for p, r in al.rungs.items() if p != al.holder), reverse=True)
+    return al.holder, SR._why(al.rungs[al.holder], others[0] if others else None)
+
+
 def successor_ladder(al, plan_holder: int, cap_holder: int | None) -> tuple[tuple | None, str | None]:
     """Unit 4, consumer (2): the settlement rule's (b) or (c) for a removed title's successor county, which
     holdings_plan would give whole to the removed title's holder. The rule gives it instead to the holder of its
@@ -1182,6 +1201,14 @@ class Transplant:
             m = re.search(rb"\n\t\tdomain=\{\s*(\d+)", self.save[e.start:e.end]) if e is not None else None
             return int(m.group(1)) if m else None
 
+        def liege_title(w):
+            """The de facto liege title of a county a campaign lord takes: his primary title when it outranks a
+            county, else his primary county's own de facto liege (a count's new county sits where his old one does)."""
+            p = primary(w)
+            if p is None:
+                return None
+            return sdf.get(p) if self.save_title_key(p)[:2] in ("c_", "b_") else p
+
         rv = self.ref_titles()
         ref_field = {r: (rv.de_jure(r), rv.holder(r), rv.capital_barony(r)) for r in rv.ids()}
         # unit 4, consumer (1): the settlement rule's arenas by land, from R15's two maps; a county whose capital's
@@ -1260,10 +1287,21 @@ class Transplant:
                 new = win
                 branch = "the settlement's winner among the old counts"
                 liege = sdf.get(next(o for o in olds if o is not None and head[o][1] == new))
+            # the director (2026-11-28, the settlement DWP addendum O): where the rule says another campaign lord won
+            # the county, the c_bogen / c_echternach ruling (carved_won: he wins on more than the capital's land
+            # alone, and nobody holds fewer of its parts) gives it to him; the plan's count keeps what he held there
+            # as he holds it ("liege": his contract stays, so his own realm does not move under the winner)
+            plan_count, won_over = new, settle_won_over(arenas, self.title_keys().get(c, ""), new, chars)
+            if won_over is not None:
+                new, why = won_over
+                branch = f"the settlement's won ({why}): the rule's winner over this plan's count {plan_count}"
+                liege = liege_title(new)
             fates = {}
             for s, h in barons.items():
                 if h == new:
                     fates[s] = "count"
+                elif won_over is not None:          # nobody loses a part (carved_won's second condition)
+                    fates[s] = "liege" if h == plan_count else "vassal"
                 elif s == capital_save:
                     fates[s] = "landless"
                 else:
@@ -1276,6 +1314,13 @@ class Transplant:
             # outranks a count. The winner keeps any barony of his in the county ("liege": his contract stays).
             # The swap (a) is consumer (1b).
             settled_by, settle_note, swaps = None, None, {}
+            if won_over is not None:
+                e = chars.get(plan_count)
+                m = re.search(rb"\n\t\tdomain=\{([^}]*)\}", self.save[e.start:e.end]) if e is not None else None
+                kept = [k for k in (self.save_title_key(int(t)) for t in (m.group(1).split() if m else []))
+                        if k[:2] in ("c_", "d_", "k_", "e_")]
+                settled_by = "won"
+                settle_note = f"{plan_count} keeps his titles from before the update: {', '.join(kept) or 'none'}"
             ckey = self.title_keys().get(c, "")
             if capital_save is not None and fates.get(capital_save) == "landless" and arenas and ckey not in arenas:
                 settle_note = "the settlement rule has no arena by land for this county; the capital's baron is left " \
@@ -1333,8 +1378,8 @@ class Transplant:
             won = arena_won(SR.settle(arenas[ckey]), chars, ref_out)
             if won is None:
                 continue
-            out[c] = row(c, x, won, "the settlement's won: the land his realm controlled", primary(won), {}, set(),
-                         "won", None, {})
+            out[c] = row(c, x, won, "the settlement's won: the land his realm controlled", liege_title(won), {},
+                         set(), "won", None, {})
         self._ent["_settle"] = out
         return out
 
@@ -2968,7 +3013,9 @@ class Transplant:
                     .translate(d["x"]), "new holder": new, "branch": d["branch"], "baron": baron,
                     "settlement": "; ".join(x for x in (d.get("settled_by"), d.get("settle_note")) if x) or None,
                     "baron's fate": {"count": "holds the county", "vassal": f"keeps the barony, vassal of {new}",
-                                     "liege": f"keeps the barony; the county's count, {new}, is his vassal",
+                                     "liege": (f"keeps the barony as he holds it; his own realm does not move "
+                                               f"under {new}") if d["branch"].startswith("the settlement's won (")
+                                     else f"keeps the barony; the county's count, {new}, is his vassal",
                                      "swap": f"gives the capital to {new} and takes "
                                              f"{head.get(d['swaps'].get(s), ('?',))[0]} from him, as his vassal",
                                      "landless": f"landless at {new}'s court: capital of the county; no built "

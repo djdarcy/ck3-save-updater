@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.165] - 2026-11-28
+
+### Fixed
+- Where the new map makes a county from land your campaign held, and the update would have given it to one of your lords while another of your lords controls more of it, the county now goes to the one with the better claim. A win on the capital's land alone does not move a county from someone who already sits in it. The lord who would have had it keeps every barony he held there, as he holds it, so his own lands do not move into the other lord's realm. On the founding campaign this settles the last four such counties, among them Grosseto, which returns to the count who held Orbetello before the update. The report names, for each, the reason and the titles the other lord keeps.
+
 ## [0.6.164] - 2026-11-28
 
 ### Fixed
@@ -1867,7 +1872,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.164...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.165...HEAD
+[0.6.165]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.164...v0.6.165
 [0.6.164]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.163...v0.6.164
 [0.6.163]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.162...v0.6.163
 [0.6.162]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.161...v0.6.162
