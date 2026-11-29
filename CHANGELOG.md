@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.185] - 2026-11-29
+
+### Changed
+- The report's estimate of how long a raised settlement keeps all its districts is given in years, and said to be an estimate at the game's listed rate, if nothing changes.
+
 ## [0.6.184] - 2026-11-29
 
 ### Added
@@ -1987,7 +1992,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.184...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.185...HEAD
+[0.6.185]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.184...v0.6.185
 [0.6.184]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.183...v0.6.184
 [0.6.183]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.182...v0.6.183
 [0.6.182]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.181...v0.6.182

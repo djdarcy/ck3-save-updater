@@ -136,10 +136,11 @@ def _settles(b, n: int, level: int, value: int) -> str:
     holds = min(n, b.slots)
     if holds >= n:
         return f"settles at {b.fed:.0f} fed (level {b.level}, {b.slots} slots): all {n} districts hold"
-    months = round((value - level * 100) / SIZE_MONTHLY_CHANGE)
+    years = round((value - level * 100) / SIZE_MONTHLY_CHANGE / 12)
+    # an estimate from the files (the director, 2026-11-29: word it as one)
     return (f"settles at {b.fed:.0f} fed (level {b.level}, {b.slots} slots): {holds} of {n} districts hold; the "
-            f"last in the list goes inactive when the size falls below {level * 100}, about {months} months at the "
-            f"base rate; unfed it {b.unfed_settles or 'falls further'}")
+            f"last in the list goes inactive when the size falls below {level * 100}, about {years} years at the "
+            f"game's listed rate, if nothing changes; unfed it {b.unfed_settles or 'falls further'}")
 
 
 def _grown_report(g: bytes, game: str, grown: list) -> dict:
