@@ -529,6 +529,43 @@ def check_realms(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> 
                   "the game writes and keeps them so (its own re-save of an updated save leaves them unchanged)")
 
 
+def check_vassals_hold_titles(g: bytes, rep: LintReport, idx: SectionIndex | None = None) -> None:
+    """Every vassal contract's vassal holds at least one title (E56; the reattach design, addendum D, item 4).
+
+    A contract binds a ruler to his liege; its vassal is someone with land. In a game-written save every contract's
+    vassal has a non-empty domain: 0 of 2,644 in a fresh 1.21 game. An update that takes a ruler's last title and
+    leaves his contract writes a vassal of nothing (58 on the route before 0.6.167, 18 on the 1.20 path). Contracts
+    are read where the save keeps them: ``vassal_contracts/active`` (the 1.20 layout our outputs use) or
+    ``/database`` (a save the 1.21 game writes). A vassal not among the living is left to the check that names both
+    parties."""
+    idx = idx or SectionIndex(g)
+    living = idx.block("living")
+    if living is None:
+        return
+    from .realms import Realms
+    doms = Realms(g).domains
+    alive = {m.group(1) for m in _ENTRY_COL0.finditer(g, living.open, living.close)}
+    bad = []
+    for sec in ("vassal_contracts/active", "vassal_contracts/database"):
+        b = idx.block(sec)
+        if b is None:
+            continue
+        for e in gs.iter_entries(g, *b.body):
+            if not (e.key and e.key.isdigit()):
+                continue
+            body = g[e.open:e.close]
+            v, lg = re.search(rb"[\n\t ]vassal=(\d+)", body), re.search(rb"[\n\t ]liege=(\d+)", body)
+            if v is None or v.group(1) not in alive or doms.get(v.group(1)):
+                continue
+            liege = lg.group(1) if lg else None
+            bad.append(f"{sec} {e.key.decode()}: vassal {v.group(1).decode()} holds no title; liege "
+                       f"{liege.decode() if liege else 'none'}"
+                       + (" (who holds no title either)" if liege and not doms.get(liege) else ""))
+    rep.add("a vassal contract's vassal holds a title", "error", bad,
+            gloss="A vassal contract whose vassal holds no land binds nobody to anything; the game's own saves "
+                  "have none (an update took the vassal's last title and kept his contract)")
+
+
 _SCOPE = re.compile(rb"type=(\w+)\s+identity=(\d+)")
 _TOP_KEY = re.compile(rb"(?m)^([A-Za-z_]\w*)=")
 _NONE_IDS = {b"4294967295", b"18446744073709551615"}   # the game's "none", 32- and 64-bit (1.20 writes 1,065)
@@ -1724,6 +1761,7 @@ def lint_gamestate(g: bytes, *, game_dir: Path | None = None, reference: bytes |
     run("contracts") and check_contracts(g, rep, idx)
     run("claims") and check_claims(g, rep, idx)
     run("realms") and check_realms(g, rep, idx)
+    run("vassals_hold_titles") and check_vassals_hold_titles(g, rep, idx)
     run("meta") and check_meta(g, rep, idx)
     run("scopes") and check_scopes(g, rep, idx)
     if game_dir is not None:

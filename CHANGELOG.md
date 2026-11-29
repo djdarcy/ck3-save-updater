@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.169] - 2026-11-29
+
+### Added
+- `ck3update lint` now reports, as an error, any vassal agreement whose vassal holds no land. A game started fresh never has one, so each one found is a fault in the save. It can be run on its own with `lint --check vassals_hold_titles`.
+
 ## [0.6.168] - 2026-11-28
 
 ### Fixed
@@ -1887,7 +1892,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.168...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.169...HEAD
+[0.6.169]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.168...v0.6.169
 [0.6.168]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.167...v0.6.168
 [0.6.167]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.166...v0.6.167
 [0.6.166]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.165...v0.6.166

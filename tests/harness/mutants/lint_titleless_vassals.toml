@@ -1,0 +1,38 @@
+# lint: a vassal contract's vassal holds a title (E56, 2026-11-28).
+select = ["tests/test_lint_titleless_vassals.py"]
+
+[[mutant]]
+name = "v1 a landed vassal is flagged too"
+file = "ck3_save_migrator/lint.py"
+old = "            if v is None or v.group(1) not in alive or doms.get(v.group(1)):"
+new = "            if v is None or v.group(1) not in alive:"
+
+[[mutant]]
+name = "v2 a dead vassal is flagged"
+file = "ck3_save_migrator/lint.py"
+old = "            if v is None or v.group(1) not in alive or doms.get(v.group(1)):"
+new = "            if v is None or doms.get(v.group(1)):"
+
+[[mutant]]
+name = "v3 the 1.21 database section is not read"
+file = "ck3_save_migrator/lint.py"
+old = "    for sec in (\"vassal_contracts/active\", \"vassal_contracts/database\"):\n        b = idx.block(sec)\n        if b is None:\n            continue\n        for e in gs.iter_entries(g, *b.body):\n            if not (e.key and e.key.isdigit()):\n                continue\n            body = g[e.open:e.close]\n            v, lg"
+new = "    for sec in (\"vassal_contracts/active\",):\n        b = idx.block(sec)\n        if b is None:\n            continue\n        for e in gs.iter_entries(g, *b.body):\n            if not (e.key and e.key.isdigit()):\n                continue\n            body = g[e.open:e.close]\n            v, lg"
+
+[[mutant]]
+name = "v4 a landless liege is not named"
+file = "ck3_save_migrator/lint.py"
+old = "                       + (\" (who holds no title either)\" if liege and not doms.get(liege) else \"\"))"
+new = "                       + \"\")"
+
+[[mutant]]
+name = "v5 the finding is only a warning"
+file = "ck3_save_migrator/lint.py"
+old = "    rep.add(\"a vassal contract's vassal holds a title\", \"error\", bad,"
+new = "    rep.add(\"a vassal contract's vassal holds a title\", \"warn\", bad,"
+
+[[mutant]]
+name = "v6 lint does not run the check"
+file = "ck3_save_migrator/lint.py"
+old = "    run(\"vassals_hold_titles\") and check_vassals_hold_titles(g, rep, idx)"
+new = "    pass"
