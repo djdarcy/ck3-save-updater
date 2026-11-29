@@ -187,6 +187,24 @@ def test_cultural_parameters_and_terrain_are_answered_in_their_scopes():
     assert H.ALL_PARAMETERS.__contains__("anything") and "x" in H.ALL_PARAMETERS
 
 
+def test_the_border_forts_gate_reads_the_realm_border_and_the_top_lieges_capital_county():
+    """2026-11-29: the border-forts district (regular_districts.txt) is built only in a county that is not the
+    holder's top liege's capital county and that borders a county held under another top liege. ``!=`` is read as a
+    comparison, not split into fragments. A fresh game: 358 of 359 border-forts districts pass, 18% of held provinces
+    (border_forts_known_answer.py)."""
+    gate = ("county = { this != scope:holder.top_liege.capital_county any_neighboring_county = { exists = holder "
+            "holder.top_liege != scope:holder.top_liege } }")
+    assert H._parse("this != scope:holder.top_liege.capital_county") == [
+        ("this", ("!=", "scope:holder.top_liege.capital_county"))]
+    h = H.HostRules(holdings={}, districts={})
+    at = lambda **kw: h.condition(gate, H.Place(True, "castle_holding", **kw))   # noqa: E731
+    assert at(top_capital_county=False, realm_border=True) is True
+    assert at(top_capital_county=True, realm_border=True) is False          # the realm's own capital county
+    assert at(top_capital_county=False, realm_border=False) is False        # deep inside the realm
+    assert at() is None                                                     # not known: left to the game
+    assert h.condition("county = { this != scope:holder.capital_county }", H.Place(True, "castle_holding")) is None
+
+
 def test_slots_come_from_province_size_and_the_primarys_tier(gates):
     assert [gates.regular_slot_limit(s) for s in range(0, 7)] == [1, 2, 2, 3, 3, 4, 4]
     assert [gates.building_slots(f"pb_villages_0{i}") for i in (1, 2, 3)] == [2, 3, 4]

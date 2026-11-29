@@ -61,6 +61,82 @@ def map_hashes(game_dir: Path) -> dict[str, str] | None:
     return {f: hashlib.sha256(p.read_bytes()).hexdigest() for f, p in zip(WATER_FILES, files)}
 
 
+def _province_pixels(game_dir: Path):
+    """(provinces.png as an array of province ids, default.map's water classes, the land provinces). Needs numpy and
+    Pillow."""
+    import numpy as np
+    from PIL import Image
+    cl = water_classes((game_dir / "map_data/default.map").read_text(encoding="utf-8-sig", errors="replace"))
+    im = np.asarray(Image.open(game_dir / "map_data/provinces.png").convert("RGB"), dtype=np.uint32)
+    key = (im[..., 0] << 16) | (im[..., 1] << 8) | im[..., 2]
+    lut = {}
+    for line in (game_dir / "map_data/definition.csv").read_text(encoding="utf-8-sig", errors="replace").splitlines():
+        p = line.split(";")
+        if len(p) >= 4 and p[0].isdigit() and all(x.strip().lstrip("-").isdigit() for x in p[1:4]):
+            lut[(int(p[1]) << 16) | (int(p[2]) << 8) | int(p[3])] = int(p[0])
+    keys, inv = np.unique(key, return_inverse=True)
+    pid = np.array([lut.get(int(k), 0) for k in keys], dtype=np.int32)[inv].reshape(key.shape)
+    water = frozenset().union(*cl.values()) if cl else frozenset()
+    return pid, cl, set(np.unique(pid).tolist()) - water - {0}
+
+
+NEIGHBOUR_FILES = WATER_FILES + ("map_data/adjacencies.csv",)
+
+
+def compute_neighbours(game_dir: Path) -> dict[str, list[int]]:
+    """Each land province's land neighbours: provinces whose pixels touch (4-adjacent) in map_data/provinces.png, and
+    the crossings map_data/adjacencies.csv adds (From;To;Type: straits over sea or river). Keys are province ids as
+    strings (JSON). The game's ``any_neighboring_county`` walks counties built from these (the border-forts gate,
+    common/districts/regular_districts.txt). Needs numpy and Pillow."""
+    import numpy as np
+    game_dir = Path(game_dir)
+    pid, _, land = _province_pixels(game_dir)
+    pairs: set[tuple[int, int]] = set()
+    for a, b in ((pid[:, :-1], pid[:, 1:]), (pid[:-1, :], pid[1:, :])):
+        d = a != b
+        both = np.stack([a[d], b[d]], axis=1)
+        pairs.update(map(tuple, np.unique(np.sort(both, axis=1), axis=0).tolist()))
+    adj = game_dir / "map_data/adjacencies.csv"
+    for line in adj.read_text(encoding="utf-8-sig", errors="replace").splitlines() if adj.is_file() else []:
+        p = line.split(";")
+        if len(p) >= 2 and p[0].strip().isdigit() and p[1].strip().isdigit():
+            a, b = int(p[0]), int(p[1])
+            pairs.add((min(a, b), max(a, b)))
+    out: dict[str, set[int]] = {}
+    for a, b in pairs:
+        if a in land and b in land:
+            out.setdefault(str(a), set()).add(b)
+            out.setdefault(str(b), set()).add(a)
+    return {k: sorted(v) for k, v in sorted(out.items(), key=lambda kv: int(kv[0]))}
+
+
+@lru_cache(maxsize=4)
+def province_neighbours(game_dir: Path) -> dict[int, frozenset[int]] | None:
+    """Each land province's land neighbours (see compute_neighbours): from the shipped build whose map files have the
+    same hashes (game_data/map/<build>/neighbours.json), else computed when numpy and Pillow are installed, else
+    None."""
+    import hashlib
+    import json
+
+    from . import gamedata
+    files = [Path(game_dir) / f for f in NEIGHBOUR_FILES]
+    if not all(f.is_file() for f in files):
+        return None
+    hashes = {f: hashlib.sha256(p.read_bytes()).hexdigest() for f, p in zip(NEIGHBOUR_FILES, files)}
+    for build in gamedata.builds("map"):
+        f = gamedata.kind_dir("map") / build / "neighbours.json"
+        data = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+        if data.get("sha256") == hashes:
+            data = data["neighbours"]
+            break
+    else:
+        try:
+            data = compute_neighbours(Path(game_dir))
+        except ImportError:
+            return None
+    return {int(k): frozenset(v) for k, v in data.items()}
+
+
 def compute_water(game_dir: Path) -> dict[str, list[int]]:
     """Which land provinces touch water on the map: ``coastal`` (a pixel of map_data/provinces.png 4-adjacent to a
     sea zone's pixel), ``riverside`` (to a river province's), ``lake`` (to a lake's). The game's port triggers are
@@ -74,20 +150,7 @@ def compute_water(game_dir: Path) -> dict[str, list[int]]:
     Needs numpy and Pillow, which the package does not depend on; the tool ships the result for the vanilla map
     (game_data/map/), and ``water_neighbours`` computes it only for a map it does not ship."""
     import numpy as np
-    from PIL import Image
-    game_dir = Path(game_dir)
-    cl = water_classes((game_dir / "map_data/default.map").read_text(encoding="utf-8-sig", errors="replace"))
-    im = np.asarray(Image.open(game_dir / "map_data/provinces.png").convert("RGB"), dtype=np.uint32)
-    key = (im[..., 0] << 16) | (im[..., 1] << 8) | im[..., 2]
-    lut = {}
-    for line in (game_dir / "map_data/definition.csv").read_text(encoding="utf-8-sig", errors="replace").splitlines():
-        p = line.split(";")
-        if len(p) >= 4 and p[0].isdigit() and all(x.strip().lstrip("-").isdigit() for x in p[1:4]):
-            lut[(int(p[1]) << 16) | (int(p[2]) << 8) | int(p[3])] = int(p[0])
-    keys, inv = np.unique(key, return_inverse=True)
-    pid = np.array([lut.get(int(k), 0) for k in keys], dtype=np.int32)[inv].reshape(key.shape)
-    water = frozenset().union(*cl.values()) if cl else frozenset()
-    land = set(np.unique(pid).tolist()) - water - {0}
+    pid, cl, land = _province_pixels(Path(game_dir))
 
     def touching(targets: frozenset[int]) -> list[int]:
         if not targets:

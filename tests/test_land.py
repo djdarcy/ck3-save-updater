@@ -106,6 +106,15 @@ def test_each_left_barony_is_given_its_fate_at_the_load():
     assert [x["barony"] for x in res["game_decides"]] == ["b_g"]
 
 
+def test_the_top_liege_follows_contracts_then_the_primary_titles_liege():
+    """2026-11-29 (the border-forts gate): a vassal's liege is the one his contract names, else the holder of his
+    primary title's de facto liege; the top liege is where the chain ends."""
+    land = L.Land(world())
+    assert land.top_liege(b"41") == b"40"          # by contract
+    assert land.top_liege(b"42") == b"40"          # by c_b's de facto liege, k_k
+    assert land.top_liege(b"40") == b"40" and land.top_liege(b"99") == b"99"
+
+
 def test_a_mixed_barony_already_filed_under_its_map_county_stays_with_its_holder():
     """Addendum S (0.6.177): R56 files a mixed barony under the county the map gives it, and the game keeps a barony
     so filed with its holder (the loads of 2026-11-29). The land check no longer predicts it changes hands."""

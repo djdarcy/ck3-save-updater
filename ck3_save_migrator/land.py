@@ -62,6 +62,7 @@ class Land:
         self.player = pm.group(1) if pm else None
         self.by_key = {f[b"key"]: t for t, f in self.realms.titles.items() if f[b"key"]}
         self._realm: set[bytes] | None = None
+        self._primary_liege: dict[bytes, bytes | None] | None = None
 
     def holder_of(self, key: bytes) -> bytes | None:
         t = self.by_key.get(key)
@@ -71,6 +72,27 @@ class Land:
         if c is None:
             return "nobody"
         return f"{self.names[c]} ({c.decode()})" if c in self.names else c.decode()
+
+    def liege(self, c: bytes) -> bytes | None:
+        """``c``'s liege: the one his vassal contract names, else the holder of his primary title's de facto liege
+        title (the two ways realm() reads)."""
+        ls = self.lieges.get(c)
+        if ls:
+            return sorted(ls)[0]
+        if self._primary_liege is None:
+            self._primary_liege = {vr.ruler: vr.liege_holder for vr in self.realms.vassal_rulers()}
+        return self._primary_liege.get(c)
+
+    def top_liege(self, c: bytes | None) -> bytes | None:
+        """The top of ``c``'s chain of lieges (``c`` himself when he has none); a cycle stops where it closes."""
+        seen: set[bytes] = set()
+        while c is not None and c not in seen:
+            seen.add(c)
+            up = self.liege(c)
+            if up is None or up == c:
+                return c
+            c = up
+        return c
 
     def realm(self) -> set[bytes]:
         """The player and everyone a vassal contract or a primary title's de facto liege leads up to him from."""

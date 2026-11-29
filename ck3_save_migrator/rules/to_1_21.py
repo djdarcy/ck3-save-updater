@@ -122,16 +122,43 @@ def carry_districts_rule(save: CK3Save, ctx, rule, witness: bytes | None):
                        edited=len(r.written) + len(copied), extra=extra)
 
 
+SIZE_MONTHLY_CHANGE = 0.2     # common/defines NProvince PROVINCE_SIZE_BASE_MONTHLY_CHANGE: points a month toward the
+#                               baseline (never under 0.1 once off it; modifiers can change it)
+
+
+def _settles(b, n: int, level: int, value: int) -> str:
+    """The report's settle point for a grown holding (the director, 2026-11-29: the settle point is for the report,
+    not the write): the baseline with everything carried and fed (province_baseline.settles_at_many), the districts
+    that hold there, and when the first of the others goes inactive at the base rate. Fed, since food depends on play.
+    ``b`` is the province's Baseline, or the exception raised computing it."""
+    if isinstance(b, Exception) or b is None:      # a report line must never stop the update
+        return f"settle point not computed ({type(b).__name__})"
+    holds = min(n, b.slots)
+    if holds >= n:
+        return f"settles at {b.fed:.0f} fed (level {b.level}, {b.slots} slots): all {n} districts hold"
+    months = round((value - level * 100) / SIZE_MONTHLY_CHANGE)
+    return (f"settles at {b.fed:.0f} fed (level {b.level}, {b.slots} slots): {holds} of {n} districts hold; the "
+            f"last in the list goes inactive when the size falls below {level * 100}, about {months} months at the "
+            f"base rate; unfed it {b.unfed_settles or 'falls further'}")
+
+
 def _grown_report(g: bytes, game: str, grown: list) -> dict:
     """The report's lines for lost_buildings=grow: the holdings grown and the levels raised, in the player's realm and
     elsewhere (land.Land's realm, the barony's holder), and one line per holding."""
     if not grown:
         return {"grown": 0}
     from ..land import Land
-    from ..mapdata import barony_provinces
+    from ..mapdata import barony_provinces, water_neighbours
     land = Land(g)
     realm = land.realm()
-    prov_barony = {str(p): b for b, p in barony_provinces(Path(game)).items()}
+    baronies = barony_provinces(Path(game))
+    water = water_neighbours(Path(game))
+    prov_barony = {str(p): b for b, p in baronies.items()}
+    from ..province_baseline import settles_at_many
+    try:                                           # the save indexed once for every grown holding (next-d)
+        base = settles_at_many(g, Path(game), [int(x[0]) for x in grown], water=water, baronies=baronies)
+    except Exception as exc:                       # a report line must never stop the update
+        base = {int(x[0]): exc for x in grown}
     rows, split = [], {"realm": [0, 0], "elsewhere": [0, 0]}
     for pid, n, old, new, value in grown:
         b = prov_barony.get(pid, "")
@@ -140,7 +167,7 @@ def _grown_report(g: bytes, game: str, grown: list) -> dict:
         split[side][0] += 1
         split[side][1] += new - old
         rows.append(f"{b or pid} ({pid}, {land.who(h)}, {side}): {n} districts; size level {old} -> {new} "
-                    f"(written {value})")
+                    f"(written {value}); {_settles(base.get(int(pid)), n, new, value)}")
     return {"grown": len(grown), "levels_raised": sum(new - old for _, _, old, new, _ in grown),
             "grown_in_realm": split["realm"][0], "levels_raised_in_realm": split["realm"][1],
             "grown_elsewhere": split["elsewhere"][0], "levels_raised_elsewhere": split["elsewhere"][1],

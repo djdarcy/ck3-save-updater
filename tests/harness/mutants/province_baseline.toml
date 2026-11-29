@@ -22,8 +22,8 @@ new = "            if True:\n                code(\"coastal county capital\""
 [[mutant]]
 name = "b4 a vassal's capital counts as independent"
 file = "ck3_save_migrator/province_baseline.py"
-old = "                    if not lieges.get(ruler):"
-new = "                    if True:"
+old = "                if not ix.lieges.get(ruler):"
+new = "                if True:"
 
 [[mutant]]
 name = "b5 the slots ignore the level's modifier"

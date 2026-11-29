@@ -82,6 +82,12 @@ class Place:
     culture_parameters: frozenset | None = None
     holder_culture_parameters: frozenset | None = None
     terrain: str | None = None                  # common/province_terrain (``terrain = wetlands``)
+    # the border-forts gate (common/districts/regular_districts.txt: ``county = { this !=
+    # scope:holder.top_liege.capital_county  any_neighboring_county = { exists = holder  holder.top_liege !=
+    # scope:holder.top_liege } }``): whether the county is the holder's top liege's capital county, and whether a
+    # neighbouring county is held under another top liege (land.Land.top_liege, mapdata.province_neighbours)
+    top_capital_county: bool | None = None
+    realm_border: bool | None = None
 
 
 class _Every(frozenset):
@@ -277,13 +283,16 @@ def _inner(body: str, key: str) -> str:
 def _parse(text: str) -> list:
     """A condition block as [(key, value)], value a word or a nested list. ``?=`` (assign if the scope exists) reads as
     ``=``; comparison operators other than ``=`` leave the item a word, which _eval does not evaluate."""
-    toks = re.findall(r"[{}=]|[^\s{}=]+", text.replace("?=", "="))
+    toks = re.findall(r"!=|[{}=]|[^\s{}=!]+", text.replace("?=", "="))
 
     def block(i):
         out = []
         while i < len(toks) and toks[i] != "}":
             key = toks[i]
-            if i + 2 < len(toks) and toks[i + 1] == "=" and toks[i + 2] == "{":
+            if i + 2 < len(toks) and toks[i + 1] == "!=":
+                out.append((key, ("!=", toks[i + 2])))          # a comparison: this != scope:holder...capital_county
+                i += 3
+            elif i + 2 < len(toks) and toks[i + 1] == "=" and toks[i + 2] == "{":
                 sub, i = block(i + 3)
                 out.append((key, sub))
                 i += 1                                   # the closing brace
@@ -367,6 +376,12 @@ def _eval(items: list, place: Place, rules, depth: int, scope: str = "province")
             out.append(None if have is None else val in have)
         elif key == "culture" and scope == "holder" and isinstance(val, list):
             out.append(_eval(val, place, rules, depth, "holder_culture"))
+        elif scope == "county" and key == "this" and isinstance(val, tuple) and \
+                val[1].endswith("top_liege.capital_county"):
+            out.append(None if place.top_capital_county is None else not place.top_capital_county)
+        elif scope == "county" and key == "any_neighboring_county" and isinstance(val, list) and \
+                any(isinstance(v, tuple) and "top_liege" in k + v[1] for k, v in val):
+            out.append(place.realm_border)               # another top liege's county beside this one
         elif key == "government_has_flag" and scope in ("holder", "province") and isinstance(val, str):
             out.append(None if place.government_flags is None else val in place.government_flags)
         elif key == "can_have_duchy_capital_building_trigger" and val in ("yes", "no"):

@@ -40,6 +40,15 @@ def test_a_province_is_coastal_riverside_or_by_a_lake_from_the_pixels_it_touches
     assert w == {"coastal": [1], "riverside": [3, 5], "lake": [2, 3], "land": [1, 2, 3, 4, 5]}
 
 
+def test_neighbours_are_the_land_provinces_whose_pixels_touch_and_the_straits(tmp_path):
+    """mapdata.compute_neighbours (2026-11-29, the border-forts gate): land provinces touching in provinces.png, and
+    adjacencies.csv's crossings; water provinces are never neighbours."""
+    game = tiny_map(tmp_path)
+    assert mapdata.compute_neighbours(game) == {"1": [2], "2": [1], "4": [5], "5": [4]}
+    (game / "map_data" / "adjacencies.csv").write_text("From;To;Type;Through\n1;3;sea;11\n", encoding="utf-8")
+    assert mapdata.compute_neighbours(game)["3"] == [1]                    # across the lake, by a strait
+
+
 def test_the_gate_answers_true_false_and_not_known_for_a_lake_alone(tmp_path):
     from ck3_save_migrator.district_lint import water_facts
     game = tiny_map(tmp_path)
@@ -75,3 +84,5 @@ def test_the_shipped_vanilla_table_is_what_the_installed_map_gives():
     if data["sha256"] != mapdata.map_hashes(GAME):
         pytest.skip("the installed map is not the one the table was read from")
     assert {k: data[k] for k in ("coastal", "riverside", "lake", "land")} == mapdata.compute_water(GAME)
+    nb = json.loads((gamedata.kind_dir("map") / "vanilla_1.21.0" / "neighbours.json").read_text(encoding="utf-8"))
+    assert nb["neighbours"] == mapdata.compute_neighbours(GAME)

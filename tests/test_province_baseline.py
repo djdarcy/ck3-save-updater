@@ -108,6 +108,33 @@ def test_where_an_unfed_size_rests():
     assert PB.unfed_rest(90, cut, food) == "rests at level 0 (baseline 90)"
 
 
+def test_the_batch_answers_as_single_calls_and_reads_the_save_once(tmp_path, monkeypatch):
+    """settles_at_many (next-d): the same Baseline per province as a call of its own, with the save indexed once.
+    The real comparison against the committed per-call code is tests/one-offs/thinking/settles_at_many_equal.py:
+    44 provinces equal across two saves, 6 s a call against 0.1-1 ms a province after a 4-5 s index."""
+    import dataclasses
+    g = save()
+    gd = game(tmp_path)
+    kw = dict(water={"coastal": frozenset({20})}, baronies={"b_home": 20, "b_none": 21})
+    single = {p: PB.settles_at(g, gd, p, **kw) for p in (20,)}
+    built = []
+    real = PB.SaveIndex
+    monkeypatch.setattr(PB, "SaveIndex", lambda gg: built.append(1) or real(gg))
+    many = PB.settles_at_many(g, gd, [20, 20], **kw)
+    assert dataclasses.asdict(many[20]) == dataclasses.asdict(single[20])
+    assert built == [1]                                              # one index for the whole batch
+
+
+def test_the_index_keeps_the_per_call_scans_first_match_rules():
+    """The per-call form took the first living character in save order who names a title as realm_capital, and a
+    character's own first realm_capital; the index keeps both."""
+    g = (b"living={\n5={\n\tlanded_data={\n\t\trealm_capital=1\n\t}\n\told={ realm_capital=9 }\n}\n"
+         b"6={\n\tlanded_data={\n\t\trealm_capital=1\n\t}\n}\n}\n" + TITLES)
+    ix = PB.SaveIndex(g)
+    assert ix.capital_of[b"1"] == 5 and ix.capital_of[b"9"] == 5      # 6 names title 1 too, after 5
+    assert ix.own_capital[5] == b"1"                                  # his first mention, not the later one
+
+
 @pytest.mark.parametrize("missing", ["coastal", "barony"])
 def test_what_cannot_be_evaluated_is_said(tmp_path, missing):
     b = PB.settles_at(save(), game(tmp_path), 20, water=None if missing == "coastal" else {"coastal": frozenset()},

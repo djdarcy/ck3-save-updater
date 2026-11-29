@@ -1,7 +1,7 @@
 # What this build folder holds and where it came from; the rule is in game_data/README.md.
 kind = "map"
 build = "vanilla_1.21.0"
-files = ["water.json"]
+files = ["water.json", "neighbours.json"]
 obtained = "measured"
 source = "the game's map_data (provinces.png, definition.csv, default.map): land provinces touching water, ids only"
 script = "scripts/map_water_table.py"

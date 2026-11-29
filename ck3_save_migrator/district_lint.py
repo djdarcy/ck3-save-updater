@@ -184,6 +184,34 @@ def stage_two_facts(g: bytes, game_dir, facts: dict[str, Facts]) -> dict[str, Fa
         params[e.key.decode()] = rules.parameters_of(keys + sorted(innov.get(e.key.decode(), ())))
     from .cultures import Cultures
     who_culture = Cultures(g)
+    # the border-forts gate: the holder's top liege, his capital county, and the counties beside this one (the game
+    # map's counties and their provinces' neighbours; tests/one-offs/thinking/asset-set/border_forts_known_answer.py:
+    # 358 of a fresh game's 359 border-forts districts pass, against 18% of held provinces)
+    from .carry_1_21 import barony_counties
+    from .land import Land
+    from .mapdata import province_neighbours
+    land = Land(g)
+    bcounty = barony_counties(game_dir)
+    neighbours = province_neighbours(Path(game_dir))
+    county_provs: dict[str, set[int]] = {}
+    for b, p in barony_provinces(Path(game_dir)).items():
+        if b in bcounty:
+            county_provs.setdefault(bcounty[b], set()).add(p)
+    prov_bkey = {p: b for b, p in barony_provinces(Path(game_dir)).items()}
+    beside: dict[str, set[str]] = {}
+
+    def border(county: str, top: bytes) -> bool | None:
+        if neighbours is None or county not in county_provs:
+            return None
+        if county not in beside:
+            beside[county] = {bcounty.get(prov_bkey.get(q)) for x in county_provs[county]
+                              for q in neighbours.get(x, ())} - {county, None}
+        return any((h := land.holder_of(n.encode())) is not None and land.top_liege(h) != top for n in beside[county])
+
+    def top_capital(top: bytes | None) -> str | None:
+        cap = land.capital.get(top) if top else None
+        k = land.realms.key(cap) if cap else None
+        return bcounty.get(k.decode()) if k else None
     # a 1.21 province has no culture of its own: the county does (county_manager/counties: c_x = { culture=176 })
     county_culture = {}
     for e in gs.iter_entries(g, *gs.locate(g, "county_manager/counties").body):
@@ -247,13 +275,18 @@ def stage_two_facts(g: bytes, game_dir, facts: dict[str, Facts]) -> dict[str, Fa
             duchy_cap = None
         culture = county_culture.get(county) or (pc.group(1).decode() if pc else None)
         hc = who_culture.of(living[who])[0] if who in living else None
+        gcounty = bcounty.get(barony) if barony else None
+        top = land.top_liege(bh.encode()) if bh in living else None
+        top_cap = top_capital(top)
         out[pid] = Facts(replace(facts[pid].place,
                                  government_flags=gflags.get(gov) if gov else None,
                                  main_building=main, buildings=built,
                                  innovations=innov.get(culture),
                                  duchy_capital=duchy_cap,
                                  culture_parameters=params.get(culture),
-                                 holder_culture_parameters=params.get(hc.decode()) if hc else None),
+                                 holder_culture_parameters=params.get(hc.decode()) if hc else None,
+                                 top_capital_county=(gcounty == top_cap) if gcounty and top_cap else None,
+                                 realm_border=border(gcounty, top) if gcounty and top else None),
                          facts[pid].size_level)
     return {pid: out.get(pid, f) for pid, f in facts.items()}
 

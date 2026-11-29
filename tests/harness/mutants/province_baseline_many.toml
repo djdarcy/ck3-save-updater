@@ -1,0 +1,23 @@
+# province_baseline.settles_at_many (2026-11-29, next-d): the save indexed once, the per-call answers kept.
+select = ["tests/test_province_baseline.py"]
+
+[[mutant]]
+name = "m1 the batch builds the index for each province"
+file = "ck3_save_migrator/province_baseline.py"
+old = "    ix = index or SaveIndex(g)\n    return {p: _settle(ix, gf, p, first_barony.get(p), water) for p in provinces}"
+new = "    return {p: _settle(index or SaveIndex(g), gf, p, first_barony.get(p), water) for p in provinces}"
+
+[[mutant]]
+name = "m2 the last character naming a capital wins"
+file = "ck3_save_migrator/province_baseline.py"
+old = "                self.capital_of.setdefault(t, cid)"
+new = "                self.capital_of[t] = cid"
+
+[[mutant]]
+name = "m3 a character's own capital is his last mention"
+file = "ck3_save_migrator/province_baseline.py"
+old = "                self.own_capital[cid] = found[0]"
+new = "                self.own_capital[cid] = found[-1]"
+
+# (m4, dropped 2026-11-29 as equivalent: "the last barony naming a province wins" survived because every province
+# belongs to exactly one barony in the game's landed titles, so first and last are the same barony on real data.)

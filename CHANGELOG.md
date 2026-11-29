@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.184] - 2026-11-29
+
+### Added
+- The report says, for each holding whose settlement size was raised, where its size will settle with everything it carries and its food supplied, how many of its districts will still have room there, and about how long the others stay active before the size falls. Galway, for example, is raised to 550 and settles near 400. Three of its four districts hold for good, and the fourth stays active for about 250 months.
+
+### Changed
+- Border forts are carried where the game allows them: in a county on the edge of its ruler's realm, other than the realm's capital county. The update reads which counties border each other from the game's map, and who each holder's top liege is from the save. Before, it could not tell, and refused them all.
+
 ## [0.6.183] - 2026-11-29
 
 ### Changed
@@ -1979,7 +1987,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.183...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.184...HEAD
+[0.6.184]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.183...v0.6.184
 [0.6.183]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.182...v0.6.183
 [0.6.182]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.181...v0.6.182
 [0.6.181]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.180...v0.6.181
