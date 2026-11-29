@@ -34,7 +34,7 @@ is his liege, and is he in the player's realm?" Three probes written on 2026-11-
             of 2,571 in the 1.8.1 original). A noble family's title (c_nf_*) has no baronies and is not judged.
   --displaced
             between the first save and the last: for each county that changed hands, where its old holder went:
-            still landed, at a good court (the host alive, landed, not displaced himself), at a bad court, at no
+            still landed, at a good court (the host alive and landed), at a bad court (dead or landless), at no
             court, or no longer living; and what became of the displaced rulers' own vassals (under a landed liege,
             under lieges who hold nothing, under no contract). Rows are shown for the counties whose old holder is
             not well placed; --list shows every one.
@@ -187,7 +187,8 @@ def displaced(a: Holdings, b: Holdings) -> tuple[dict[str, int], list[list[str]]
 
     A county changed hands when ``a`` and ``b`` both have it and its holder differs (a county unheld in ``a`` is not
     counted). Its old holder is, in ``b``: not among the living; still landed (holds a title); at a good court (his
-    employer is alive, landed, and not one of the displaced himself); at a bad court; or at no court. Each vassal
+    employer is alive and holds a title, even one who lost a county himself); at a bad court (his employer is dead or
+    holds nothing); or at no court. Each vassal
     whose contract in ``a`` named a displaced ruler is, in ``b``: not living; under a landed liege; under lieges who
     hold nothing; or under no contract. (2026-11-28, the lead's check_won_courts.py, the director's court check for
     the settlement rule's "won" counties.)"""
@@ -207,8 +208,9 @@ def displaced(a: Holdings, b: Holdings) -> tuple[dict[str, int], list[list[str]]
             fate = NO_COURT
         else:
             host = b.employers[x]
-            why = ("dead" if host not in b.names else "landless" if not held_b.get(host)
-                   else "displaced himself" if host in gone else "")
+            # a host who lost a county and holds others keeps a court (2026-11-29, the lead: c_chiny's Siegfried at
+            # Julienne's court read "bad" because she lost c_echternach, though she holds plenty)
+            why = "dead" if host not in b.names else "landless" if not held_b.get(host) else ""
             fate, detail = (BAD_COURT, f"{b.who(host)}: {why}") if why else (GOOD_COURT, b.who(host))
         fates[fate] = fates.get(fate, 0) + 1
         rows.append([k, a.who(x), b.who(b.titles[k]), fate, detail])

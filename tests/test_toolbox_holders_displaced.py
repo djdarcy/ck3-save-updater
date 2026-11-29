@@ -2,9 +2,11 @@
 
 The known answer on real saves (2026-11-29): the lead's route outputs before 0.6.163 and before 0.6.167, 83 counties
 changed hands: 73 old holders at a good court, 9 still landed, 1 at a bad court (c_chiny's Siegfried at the court of
-Julienne, displaced herself); the displaced rulers' vassals, 15 under a landed liege and 1 under lieges who hold
-nothing. Equal to settlement-poc/check_won_courts.py, the one-off it replaces, on that pair and on 0.6.163 against
-0.6.169. These tests hold every fate and every vassal outcome on readings built by hand.
+Julienne, who lost a county herself); the displaced rulers' vassals, 15 under a landed liege and 1 under lieges who
+hold nothing. Equal to settlement-poc/check_won_courts.py, the one-off it replaces, on that pair and on 0.6.163
+against 0.6.169. Since the lead's ruling the same day (a court is bad only when its host holds nothing), the same
+pair reads 74 at a good court and 0 bad (the change's own known answer). These tests hold every fate and every
+vassal outcome on readings built by hand.
 """
 from __future__ import annotations
 
@@ -44,16 +46,16 @@ def test_every_fate_is_named_and_counted():
     assert fates == {"still landed": 2, H.GOOD_COURT: 1, "not among the living": 2, H.BAD_COURT: 1, H.NO_COURT: 1}
 
 
-def test_a_host_who_lost_land_or_was_displaced_is_a_bad_court():
+def test_a_landless_host_is_a_bad_court_and_a_host_who_lost_one_county_is_not():
     after = Holdings("after", names={"1": "A", "2": "B", "3": "C"}, titles={"c_a": "1", "c_b": "1"},
                      employers={"2": "3", "3": "1"})
     before = Holdings("before", names={"1": "A", "2": "B", "3": "C"}, titles={"c_a": "2", "c_b": "3"})
     _, rows, _ = H.displaced(before, after)
     by = {r[0]: (r[3], r[4]) for r in rows}
     assert by["c_a"] == (H.BAD_COURT, "C (3): landless")          # C holds nothing after
-    after.titles["b_c"] = "3"
+    after.titles["b_c"] = "3"                                    # C lost c_b and keeps a barony: a court
     _, rows, _ = H.displaced(before, after)
-    assert {r[0]: r[4] for r in rows}["c_a"] == "C (3): displaced himself"
+    assert {r[0]: (r[3], r[4]) for r in rows}["c_a"] == (H.GOOD_COURT, "C (3)")
 
 
 def test_the_displaced_rulers_vassals():

@@ -234,3 +234,35 @@ def test_checks_run_on_the_outputs_just_built_and_their_diff_is_the_exit(box, tm
     assert "PASS  the output exists" in capsys.readouterr().out
     unit.write_text(unit.read_text(encoding="utf-8").replace("alpha", "beta"), encoding="utf-8")
     assert go("--checks", str(unit)) == 1 and "DIFF  the output exists" in capsys.readouterr().out
+
+
+def test_a_build_runs_without_lint_apart_from_the_pair_and_records_nothing(box, tmp_path, capsys):
+    repo, folder, tool, run = box
+    run("--accept", "the pair")
+    runs_before = (folder / "work" / "runs.json").read_bytes()
+    known_before = (folder / "known.json").read_bytes()
+    unit = tmp_path / "unit.toml"
+    unit.write_text('[[check]]\nname = "built"\nrun = ["{python}", "probe.py", "{route}"]\nexpect = ["alpha"]\n',
+                    encoding="utf-8")
+    seen = []
+
+    def check(argv, **kw):
+        seen.append(argv)
+
+        class Done:
+            stdout, stderr, returncode = Path(argv[-1]).read_text(encoding="utf-8"), "", 0
+        return Done()
+
+    code = identity.main(["--records", str(folder), "--dir", str(folder / "work"), "route", "--build", "--checks",
+                          str(unit)], spawn=tool, read=lambda p: Path(p).read_bytes(), check_spawn=check)
+    assert code == 0
+    cmd = tool.calls[-1]
+    assert cmd[-3] == "--no-lint" and Path(cmd[-1]) == folder / "work" / "out" / "tree-build" / "route.ck3"
+    assert seen[-1][-1] == str(folder / "work" / "out" / "tree-build" / "route.ck3")    # checks read the build
+    out = capsys.readouterr().out
+    assert "PASS  built" in out and "same as known" not in out and "differs" not in out  # no verdict
+    assert (folder / "work" / "runs.json").read_bytes() == runs_before                    # no record
+    assert (folder / "known.json").read_bytes() == known_before
+    assert (folder / "work" / "out" / "tree" / "route.ck3").is_file()                    # the pair's output untouched
+    with pytest.raises(SystemExit, match="never the accepted pair"):
+        run("--build", "--accept", "no")

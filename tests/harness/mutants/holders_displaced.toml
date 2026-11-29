@@ -10,14 +10,14 @@ new = "if k.startswith(\"c_\") and k in b.titles and b.titles[k] != x)"
 [[mutant]]
 name = "d2 a dead host is a good court"
 file = "ck3_save_migrator/toolbox/holders.py"
-old = "            why = (\"dead\" if host not in b.names else "
-new = "            why = (\"\" if host not in b.names else "
+old = "            why = \"dead\" if host not in b.names else "
+new = "            why = \"\" if host not in b.names else "
 
 [[mutant]]
-name = "d3 a displaced host is a good court"
+name = "d3 a host who lost one county and holds others is a bad court again"
 file = "ck3_save_migrator/toolbox/holders.py"
-old = "                   else \"displaced himself\" if host in gone else \"\")"
-new = "                   else \"\")"
+old = "else \"landless\" if not held_b.get(host) else \"\""
+new = "else \"landless\" if not held_b.get(host) else \"displaced himself\" if host in gone else \"\""
 
 [[mutant]]
 name = "d4 a landless vassal liege counts as landed"

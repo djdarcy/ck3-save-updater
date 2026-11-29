@@ -1,0 +1,26 @@
+# identity.py --build (2026-11-29).
+select = ["tests/test_identity_script.py"]
+
+[[mutant]]
+name = "b1 the build keeps lint"
+file = "scripts/identity.py"
+old = "    built = [dataclasses.replace(arm, args=(*arm.args, \"--no-lint\")) for arm in arms]"
+new = "    built = list(arms)"
+
+[[mutant]]
+name = "b2 the build writes over the pair's outputs"
+file = "scripts/identity.py"
+old = "tag + (\"__\" + wrap.stem if wrap else \"\") + \"-build\", wrap,"
+new = "tag + (\"__\" + wrap.stem if wrap else \"\"), wrap,"
+
+[[mutant]]
+name = "b3 a build may be accepted"
+file = "scripts/identity.py"
+old = "    if a.build and a.accept:\n        raise SystemExit"
+new = "    if False:\n        raise SystemExit"
+
+[[mutant]]
+name = "b4 the build's checks read the pair's outputs"
+file = "scripts/identity.py"
+old = "            worst = max(worst, run_checks(a.checks, tag, records, folder, check_spawn))"
+new = "            worst = max(worst, run_checks(a.checks, \"tree\", records, folder, check_spawn))"

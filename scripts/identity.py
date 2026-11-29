@@ -15,6 +15,7 @@ with the last known pair (2026-11-24: 117 such commands in eight days). This scr
     python scripts/identity.py --needed           # can the files changed since HEAD change an output at all?
     python scripts/identity.py --needed 4a7132d   # ... since a commit; file by file, with the reason; runs nothing
     python scripts/identity.py route --checks unit.toml   # build, then run a unit's checks on it (scripts/checks.py)
+    python scripts/identity.py route --build --checks unit.toml   # the same without lint: ~2.5 min sooner, no record
 
 What it prints for each arm: the output's sha256 (first 16), a hash of what the tool printed (`said`: its lines with
 times and full paths taken out, since a unit can change the report and leave the save alone), the tool's exit code,
@@ -415,6 +416,43 @@ def error_lines(log: Path | None) -> list[str]:
 
 
 # ----------------------------------------------------------------------------- the command
+def run_checks(file: str, tag: str, records: Path, folder: Path, check_spawn) -> int:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import checks as C                                 # scripts/checks.py, beside this file
+    print(f"checks: {file}", flush=True)
+    return C.main([file, "--tag", tag, "--records", str(records), "--dir", str(folder)], spawn=check_spawn)
+
+
+def build(a, arms: list[Arm], root: Path, folder: Path, records: Path, tag: str, wrap: Path | None, spawn,
+          check_spawn) -> int:
+    """--build: every arm with --no-lint into out/<tag>/, then the checks. No comparison and no record: a build's log
+    has no lint lines, so its "said" is not the pair's, and its outputs are kept apart from the pair's (out/tree/)
+    so a remembered pair result never points at a build's log. The save itself is the same bytes (measured
+    2026-11-29 on the route: 8178724ad1545054 with lint and without; 532 s against 377 s)."""
+    import dataclasses
+    built = [dataclasses.replace(arm, args=(*arm.args, "--no-lint")) for arm in arms]
+    print(f"building {len(built)} arm(s) without lint, into {folder / 'out' / tag}: "
+          f"{', '.join(arm.name for arm in built)} ...", flush=True)
+    worst = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=a.jobs or len(built)) as pool:
+        results = list(pool.map(lambda arm: run_arm(arm, root, folder, tag, wrap, spawn), built))
+    for res in results:
+        if res.error:
+            worst = 2
+            print(f"{res.arm:10s} NOT BUILT: {res.error}")
+        else:
+            print(f"{res.arm:10s} {res.sha:16s}  exit {res.exit}  {res.wall:.0f} s  "
+                  f"{folder / 'out' / tag / (res.arm + '.ck3')}")
+            for ln in dict.fromkeys(error_lines(res.log)):
+                print(f"    exit {res.exit}: {ln[:230]}")
+    if a.checks:
+        if worst == 2:
+            print("checks not run: an arm was not built")
+        else:
+            worst = max(worst, run_checks(a.checks, tag, records, folder, check_spawn))
+    return worst
+
+
 def main(argv: list[str] | None = None, spawn=subprocess.run, read=None, check_spawn=subprocess.run) -> int:
     """``spawn`` starts an arm's process, ``check_spawn`` a check's (--checks), and ``read`` returns a save's
     gamestate: all three are given by tests."""
@@ -431,6 +469,9 @@ def main(argv: list[str] | None = None, spawn=subprocess.run, read=None, check_s
     ap.add_argument("--needed", nargs="?", const="HEAD", metavar="BASE",
                     help="say whether the files changed since BASE (default HEAD, with the uncommitted ones) can "
                          "change an update's output at all, file by file; run nothing")
+    ap.add_argument("--build", action="store_true",
+                    help="build the outputs for checks only: each arm with --no-lint (the same save, about 29%% "
+                         "sooner on the route), into out/<tag>-build/, with no comparison and no record")
     ap.add_argument("--checks", metavar="FILE",
                     help="then run the read-only checks in FILE on the outputs just built (scripts/checks.py)")
     ap.add_argument("--records", help="the folder of arms.toml and known.json (kept in git)")
@@ -467,6 +508,8 @@ def main(argv: list[str] | None = None, spawn=subprocess.run, read=None, check_s
                          "own path")
     if a.accept and (a.at or a.tree or wrap):
         raise SystemExit("--accept records the working tree's own result: not with --at, --tree or --wrap")
+    if a.build and a.accept:
+        raise SystemExit("--build makes outputs for checks, without lint: it is never the accepted pair")
 
     if a.at:
         commit, root = export(a.at, folder)
@@ -482,6 +525,9 @@ def main(argv: list[str] | None = None, spawn=subprocess.run, read=None, check_s
         commit = git("rev-parse", "--short=8", "HEAD") + ("+uncommitted" if dirty else "")
     tree = tree_sha(root)
     print(f"tree: {root} ({commit}); package source {tree[:12]}" + (f"; wrapped by {wrap.name}" if wrap else ""))
+    if a.build:
+        return build(a, arms, root, folder, records, tag + ("__" + wrap.stem if wrap else "") + "-build", wrap,
+                     spawn, check_spawn)
 
     runs = read_json(folder / "runs.json", {})
     fresh: dict = {}
@@ -545,12 +591,8 @@ def main(argv: list[str] | None = None, spawn=subprocess.run, read=None, check_s
         if worst == 2:
             print("checks not run: an arm did not run")
         else:
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
-            import checks as C                             # scripts/checks.py, beside this file
-            print(f"checks: {a.checks}", flush=True)
-            got = C.main([a.checks, "--tag", tag + ("__" + wrap.stem if wrap else ""), "--records", str(records),
-                          "--dir", str(folder)], spawn=check_spawn)
-            worst = max(worst, got)
+            worst = max(worst, run_checks(a.checks, tag + ("__" + wrap.stem if wrap else ""), records, folder,
+                                          check_spawn))
     if a.accept:
         if worst == 2:
             print("nothing accepted: an arm did not run")
