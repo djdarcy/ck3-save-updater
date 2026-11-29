@@ -673,6 +673,7 @@ def r50_new_duchies(save: CK3Save, ctx, rule):
                               "carved_counties": sorted(carved_lines),     # E33 kind (b)
                               "removed_counties": split_lines,             # E39
                               "claim_conflicts": rep["claim_conflicts"],   # the claim ledger (observe only)
+                              "contracts_dropped": rep["contracts_dropped"],  # E56: vassal holds no title
                               "inserted": rep["inserted"]})
 
 

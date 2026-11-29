@@ -1,7 +1,31 @@
 # E56 (the director's reattach design, addendum D (1), (2)): a carried contract whose vassal holds no title after
 # every plan is not written; titles_kept decides it.
 
-select = ["tests/test_settle_capital_baron.py"]
+select = ["tests/test_settle_capital_baron.py", "tests/test_titleless_contracts.py"]
+
+[[mutant]]
+name = "c1 (5): a contract another step handles is removed again"
+file = "ck3_save_migrator/transplant.py"
+old = "                if i in taken:\n                    continue\n                body = self.save[e.open:e.close]"
+new = "                body = self.save[e.open:e.close]"
+
+[[mutant]]
+name = "c2 (5): the update's domain edits ignored"
+file = "ck3_save_migrator/transplant.py"
+old = "            ids = [t for t in (m.group(1).split() if m else []) if op is None or int(t) not in op[\"dom_drop\"]]\n            return ids + ([str(t).encode() for t in op[\"dom_add\"]] if op is not None else [])"
+new = "            return [t for t in (m.group(1).split() if m else [])]"
+
+[[mutant]]
+name = "c3 (5): the liege's list keeps it"
+file = "ck3_save_migrator/transplant.py"
+old = "                    ops[liege][\"vc_drop\"].add(i)\n                    if not has_court"
+new = "                    if not has_court"
+
+[[mutant]]
+name = "c4 (5): a vassal with no court goes to a landless liege"
+file = "ck3_save_migrator/transplant.py"
+old = "                    if not has_court and domain_after(liege):"
+new = "                    if not has_court:"
 
 [[mutant]]
 name = "k1 a title a plan took still counts"

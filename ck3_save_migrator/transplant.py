@@ -2873,6 +2873,7 @@ class Transplant:
             rep.duchy_holders.append(f"{self.title_keys().get(d, '')} -> {info['holder']} (from "
                                      f"{self.save_title_key(info['old'])}){limit}")
         chars = self._save_chars()
+        self._titleless_campaign_contracts(ep, chars, ops)
         for c, op in ops.items():
             ent = chars.get(c)
             if ent is None:
@@ -2891,6 +2892,51 @@ class Transplant:
                 new = _set_employer(new, op["employer"])
             if new != text:
                 ep.add(gs.Edit(ent.start, ent.end, new, "transplant", "1c character"))
+
+    def _titleless_campaign_contracts(self, ep: gs.EditPass, chars: dict, ops: dict) -> None:
+        """E56 (the director's reattach design, addendum D (5)): a contract the campaign's own save already carries
+        whose vassal holds no title, after this update's domain edits, is removed and named, as the claim seams are
+        written: the 1.20 path's 18 (v17, an older version of this tool's output; the 1.8.1 original has none). The
+        liege's list drops it. A vassal with no court goes to his liege's when the liege holds land; otherwise he is
+        named as at no court. Contracts another step already moves or removes are left to that step."""
+        rep = self.report
+        taken = {cid for cid, _s, _o, _n in self.contract_moves()} | {i for op in ops.values() for i in op["vc_drop"]}
+
+        def domain_after(c: int) -> list[bytes]:
+            ent = chars.get(c)
+            m = re.search(rb"\n\t\tdomain=\{([^}]*)\}", self.save[ent.start:ent.end]) if ent is not None else None
+            op = ops.get(c)
+            ids = [t for t in (m.group(1).split() if m else []) if op is None or int(t) not in op["dom_drop"]]
+            return ids + ([str(t).encode() for t in op["dom_add"]] if op is not None else [])
+
+        for path in ("vassal_contracts/active", "vassal_contracts/database"):
+            try:
+                ents = T.entries(self.save, path)
+            except T.TranslationError:
+                continue
+            for i, e in ents:
+                if i in taken:
+                    continue
+                body = self.save[e.open:e.close]
+                v = re.search(rb"\n\t+vassal=(\d+)", body)
+                lg = re.search(rb"\n\t+liege=(\d+)", body)
+                if not v or int(v.group(1)) not in chars or domain_after(int(v.group(1))):
+                    continue
+                vid, liege = int(v.group(1)), int(lg.group(1)) if lg else None
+                a, b = gs.removal_span(self.save, e.start, e.end)
+                ep.add(gs.Edit(a, b, b"", "transplant", "E56 titleless vassal's contract removed"))
+                went = chars.get(vid)
+                has_court = re.search(rb"\n\t+employer=\d+", self.save[went.start:went.end]) is not None
+                court = None
+                if liege is not None:
+                    ops[liege]["vc_drop"].add(i)
+                    if not has_court and domain_after(liege):
+                        ops[vid]["employer"] = court = liege
+                rep.contracts_dropped.append({
+                    "contract": i, "vassal": vid, "liege": liege,
+                    "why": "the campaign's own contract; the vassal holds no title" + (
+                        f"; to {court}'s court" if court is not None else
+                        "" if has_court else "; at no court: his liege holds no land either")})
 
     def _write_swaps(self, ep: gs.EditPass, stitles: dict, ops: dict, rows, label: str, step: str) -> None:
         """The settlement's swap, on the save side, for holdings_plan's swaps and the arena consumer's alike: the
