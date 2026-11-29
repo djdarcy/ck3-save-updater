@@ -6,7 +6,8 @@ none of them), so "the re-save kept it" proves nothing. This lint reads the gate
 breach, with the fresh 1.21 reference as its control: the reference must come out (nearly) clean.
 
 Checks, per holding: the regular districts against the slot limit from province size; each district's enable
-condition and its unlocked_by prerequisite; villages and urban housing together (common/holdings/00_holdings.txt: "you
+condition (its unlocked_by prerequisite is counted as not known: the game keeps such a district at load, E42);
+villages and urban housing together (common/holdings/00_holdings.txt: "you
 do not want to build both"); each building's legality in its district at its primary's level (host_rules.building_legal:
 line, level, is_enabled, the county's trade-good potential); the building count against the primary's slots. Verdicts
 host_rules cannot evaluate are counted as "unknown", never as breaches.
@@ -102,13 +103,31 @@ def province_facts(g: bytes, game_dir, capitals: str = "save") -> dict[str, Fact
         holding[pid] = t.group(1).decode() if t else None
         s = re.search(rb"\bprovince_size_level=(\d+)", body)
         size[pid] = int(s.group(1)) if s else 0
+    water = water_facts(game_dir)
     out = {}
     for pid, ht in holding.items():
         if ht:
             county = prov_county.get(pid)
             cg = potential.get(county, frozenset()) if county else None     # a county off the list has none
-            out[pid] = Facts(Place(pid in capital_prov, ht, cg), size[pid])
+            out[pid] = Facts(Place(pid in capital_prov, ht, cg, coastal=water(pid, "coastal"),
+                                   riverside=water(pid, "riverside")), size[pid])
     return out
+
+
+def water_facts(game_dir):
+    """(province id, "coastal" | "riverside") -> True, False or None, from the map (mapdata.water_neighbours). None
+    when the game's map is not known, for a province the map does not have, and for coastal beside a lake alone."""
+    from .mapdata import water_neighbours
+    w = water_neighbours(Path(game_dir))
+
+    def answer(pid: str, what: str) -> bool | None:
+        if w is None or not pid.isdigit() or int(pid) not in w["land"]:
+            return None
+        p = int(pid)
+        if p in w[what]:
+            return True
+        return None if what == "coastal" and p in w["lake"] else False
+    return answer
 
 
 def government_flags(game_dir) -> dict[str, frozenset]:
@@ -287,9 +306,12 @@ def lint(g: bytes, host: HostRules, facts: dict[str, Facts]) -> LintResult:
                 elif v.ok is None:
                     res.unknown[f"building {re.sub(r'_[0-9]+$', '', k)}: not evaluated"] += 1
         for dt in types:
+            # unlocked_by gates building a district, not keeping one: the game kept a port without urban housing and a
+            # manor without villages at load, active within the slots (E42, 2026-11-27). Whether such a district gives
+            # all its effects was not read, so it is counted as not known, never as a breach
             need = host.districts[dt].unlocked_by if dt in host.districts else None
             if need and need not in types:
-                res.breaches.append((pid, "district without its prerequisite", f"{dt} needs {need}"))
+                res.unknown[f"{dt} without {need}: kept at load (E42); its effects not read"] += 1
         if "villages_district" in types and "urban_housing_district" in types:
             res.breaches.append((pid, "villages and urban housing together", "00_holdings.txt: do not build both"))
     return res

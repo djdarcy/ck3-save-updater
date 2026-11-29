@@ -9,7 +9,8 @@ One synthetic game and save pair, one province per lesson:
   2 a barony castle: ramparts_01 -> walls is enabled only in a county capital, so refused
   3 a capital castle whose county has no grain potential: cereal_fields_02 -> the good gate refuses it
   4 a capital castle with an open family (guild_halls) -> named, not written
-  5 a capital castle with outposts_01 only -> manor houses need villages, so dropped
+  5 a capital castle with outposts_01 only -> manor houses without villages, kept (the game keeps it at load: E42;
+    until 2026-11-29 the carry dropped it)
   6 a capital castle that already has a district -> never touched
 """
 import re
@@ -122,19 +123,42 @@ def test_a_district_disabled_here_or_a_county_without_the_good_writes_nothing(ho
 def test_what_is_not_carried_is_named_with_its_reason(host):
     r = C.carry_districts(SAVE, host, WITNESS, FACTS, TABLE)
     assert by_province(r.open)["4"] == [("4", "guild_halls_02", "open: djdarcy's answer pending")]
-    assert by_province(r.dropped)["5"] == [("5", "outposts_01", "manor_houses_district needs villages_district")]
+    assert "5" not in by_province(r.dropped)
 
 
-def test_a_dependent_district_goes_when_its_prerequisite_loses_every_building(host):
-    # the case the lint caught on v18 (14:3x): villages passes the first check, then its pastures are refused (no wool
-    # in this county), so the manor district would stand without villages
+def test_a_district_stays_without_its_prerequisite_as_the_game_keeps_it(host):
+    """E42 (djdarcy's load, 2026-11-27): the game kept a port without urban housing and a manor without villages.
+    unlocked_by gates building a district, not keeping one, so the carry keeps the manor alone (province 5) and when
+    its prerequisite loses every building (7: the case the lint caught on v18, its pastures refused for want of
+    wool)."""
     save = SAVE.replace(b"provinces={\n", b"provinces={\n" + p121(7).encode())
     witness = WITNESS.replace(b"provinces={\n", b"provinces={\n" + p120(7, ["castle_01", "pastures_01",
                                                                            "outposts_01"]).encode())
     facts = dict(FACTS, **{"7": Facts(H.Place(True, "castle_holding", frozenset()), 3)})
     r = C.carry_districts(save, host, witness, facts, TABLE)
-    assert "7" not in by_province(r.written)
-    assert ("7", "outposts_01", "manor_houses_district needs villages_district") in r.dropped
+    written = by_province(r.written)
+    assert written["5"] == [("5", "manor_houses_district", ["manor_tower_1"], "pb_manor_houses_01")]
+    assert written["7"] == [("7", "manor_houses_district", ["manor_tower_1"], "pb_manor_houses_01")]
+    assert [x[1] for x in by_province(r.refused)["7"]] == ["pastures_01"]
+    assert not any("needs" in w for _, _, w in r.dropped)
+
+
+def test_a_refused_successor_falls_through_to_the_next(host):
+    """S2 step 1 (2026-11-29): a family's first successor refused here (no grain in province 3's county) gives way to
+    its next (the manor's tower), where before the family ended at the refusal. When every successor is refused, each
+    one's reason is named."""
+    table = dict(TABLE, cereal_fields={"successors": [
+        {"building": "farming_fields", "district": "villages_district", "source": "test"},
+        {"building": "manor_tower", "district": "manor_houses_district", "source": "test"}]})
+    r = C.carry_districts(SAVE, host, WITNESS, FACTS, table)
+    assert by_province(r.written)["3"] == [("3", "manor_houses_district", ["manor_tower_2"], "pb_manor_houses_02")]
+    both_fail = dict(TABLE, ramparts={"successors": [
+        {"building": "ramparts", "district": "walls_district", "source": "test"},
+        {"building": "farming_fields", "district": "villages_district", "source": "test"}]})
+    facts = dict(FACTS, **{"2": Facts(H.Place(False, "castle_holding", frozenset()), 3)})
+    r = C.carry_districts(SAVE, host, WITNESS, facts, both_fail)
+    [(_, old, why)] = by_province(r.refused)["2"]
+    assert old == "ramparts_01" and "walls_district not enabled" in why and "farming_fields_1" in why
 
 
 def test_phase_one_inserts_the_districts_line_into_a_1_20_holding(host):
@@ -161,7 +185,8 @@ def test_a_copied_province_gets_the_references_own_districts_and_no_other(host):
     # the K7 route: the transplant copied provinces 1 and 5 from the reference and stripped their districts
     r = C.carry_reference_districts(WITNESS, REF, host, FACTS, ["1", "5", "6"])
     assert by_province(r.written)["1"] == [("1", "villages_district", ["farming_fields_2"], "pb_villages_02")]
-    assert ("5", "manor_houses_district", "manor_houses_district needs villages_district") in r.dropped   # 503: absent
+    # 503 is absent from the reference: the manor stays without villages, as the game keeps it (E42)
+    assert by_province(r.written)["5"] == [("5", "manor_houses_district", [], "pb_manor_houses_01")]
     assert "2" not in by_province(r.written)                                     # not copied: untouched
     g = r.gamestate
     prov = next(e for e in gs.iter_entries(g, *gs.locate(g, "provinces").body) if e.key == b"1")

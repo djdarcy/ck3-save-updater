@@ -153,6 +153,23 @@ def test_a_buildings_tier_needs_the_districts_level_and_its_county_the_good(gate
     assert gates.building_legal("ramparts_1", "walls_district", "pb_walls_01", CAPITAL).ok is None
 
 
+def test_the_port_trigger_is_answered_from_the_maps_water():
+    """S2 step 1 (2026-11-29): 1.21's port_district_trigger (district_triggers.txt:63) asks is_coastal or
+    is_riverside_province, and a county capital. The map answers both (mapdata.water_neighbours); a province whose
+    water is not known (coastal None: a lake alone, or a map the tool cannot read) leaves the gate not evaluated."""
+    h = H.HostRules(holdings={}, districts={}, triggers={"port_district_trigger": (
+        "custom_tooltip = { text = port_district_water_trigger OR = { is_coastal = yes is_riverside_province = yes } }"
+        " is_county_capital = yes")})
+    port = lambda **kw: h.condition("port_district_trigger = yes", H.Place(**{"holding": "castle_holding", **kw}))  # noqa: E731
+    assert port(county_capital=True, coastal=True, riverside=False) is True
+    assert port(county_capital=True, coastal=False, riverside=True) is True
+    assert port(county_capital=True, coastal=False, riverside=False) is False
+    assert port(county_capital=False, coastal=True, riverside=False) is False       # a capital still required
+    assert port(county_capital=True, coastal=None, riverside=False) is None         # beside a lake alone
+    assert port(county_capital=True) is None                                        # the map not known
+    assert h.condition("is_coastal = no", H.Place(False, "castle_holding", coastal=False)) is True
+
+
 def test_slots_come_from_province_size_and_the_primarys_tier(gates):
     assert [gates.regular_slot_limit(s) for s in range(0, 7)] == [1, 2, 2, 3, 3, 4, 4]
     assert [gates.building_slots(f"pb_villages_0{i}") for i in (1, 2, 3)] == [2, 3, 4]

@@ -71,6 +71,10 @@ class Place:
     duchy_capital: bool | None = None           # can_have_duchy_capital_building_trigger, answered from save facts:
     #                                             the barony's duchy_capital_barony flag and the county holder holding
     #                                             the province's de jure duchy (the stage-two review, round 1)
+    # the map's water (mapdata.water_neighbours; S2 step 1, 2026-11-29): is_coastal, is_riverside_province. A province
+    # beside a lake alone has coastal None, since whether the game counts a lake is not known
+    coastal: bool | None = None
+    riverside: bool | None = None
 
 
 @dataclass
@@ -110,7 +114,8 @@ class HostRules:
         not evaluate). Handles is_county_capital, holding_is_city, has_holding_type, AND/OR/NOT, custom_tooltip,
         trigger_if / trigger_else_if / trigger_else, always, scripted triggers (with parameters, and negated by
         ``= no``), government_has_flag, has_building_or_higher, culture's has_innovation, the county's trade-good
-        potential, and can_have_duchy_capital_building_trigger from save facts. Anything else is None."""
+        potential, can_have_duchy_capital_building_trigger from save facts, and is_coastal / is_riverside_province from
+        the map. Anything else is None."""
         return _eval(_parse(text), place, self, depth)
 
     def _gate(self, building: str, table: dict, label: str, place: Place) -> Verdict | None:
@@ -346,6 +351,9 @@ def _eval(items: list, place: Place, rules, depth: int, scope: str = "province")
             out.append(_eval(val, place, rules, depth, "holder"))
         elif key == "is_county_capital":
             out.append(place.county_capital == (val == "yes"))
+        elif key in ("is_coastal", "is_riverside_province") and val in ("yes", "no"):
+            have = place.coastal if key == "is_coastal" else place.riverside
+            out.append(None if have is None else have == (val == "yes"))
         elif key == "holding_is_city":
             out.append((place.holding == "city_holding") == (val == "yes"))
         elif key == "has_holding_type":

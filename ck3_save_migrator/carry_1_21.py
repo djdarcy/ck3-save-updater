@@ -476,15 +476,19 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
     regular districts the game's conversion left empty (``g``), legal by the game's own gates.
 
     The design of record: the collabN-local 1 final assessment, 2026-11-19 13:49. Per holding:
-    - each old building -> the first of its family's successors (``table``) whose district is enabled here, at the old
-      tier capped at the successor line's top; a family with no successor is named (``open``), never guessed;
+    - each old building -> the first of its family's successors (``table``) whose district is enabled here and that is
+      legal here at the level it needs, at the old tier capped at the successor line's top; a successor refused, or
+      behind a trigger not evaluated, falls through to the next (S2 step 1, 2026-11-29; before, a refusal ended the
+      family there); a family with no successor is named (``open``), never guessed;
     - ``tier_policy``: "raise" sets each district's primary to the level its buildings need (keeps the player's tiers;
       djdarcy's recommended answer, pending, HOLD 13:49), "cap" keeps primaries at tier 1 and caps the buildings there;
     - each building checked by host.building_legal at that primary: refused when illegal, and refused when a trigger
       cannot be evaluated (the game keeps illegal states silently, so nothing is written blind);
-    - districts kept by: a prerequisite present (unlocked_by), never villages and urban housing together, then the sum of
-      old tiers, then the count, then the table's order; at most the size's slot limit; buildings at most the
-      primary's slots, lowest tiers dropped first. Every building not written is named with its reason.
+    - districts kept by: never villages and urban housing together, then the sum of old tiers, then the count, then
+      the table's order; at most the size's slot limit; buildings at most the primary's slots, lowest tiers dropped
+      first. Every building not written is named with its reason. A district is kept without its prerequisite
+      (unlocked_by): that gates building one, and the game keeps one at load (E42, 2026-11-27; until 2026-11-29 the
+      carry dropped it).
     ``facts``: province id -> district_lint.Facts (county capital, holding type, county goods, size level)."""
     from .district_lint import EMPTY
     res = DistrictsResult(g)
@@ -515,22 +519,30 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
             if row is None or not row["successors"]:
                 res.open.append((pid, old, (row or {}).get("open", "not in the successor table")))
                 continue
+            why = []
             for s in row["successors"]:
-                if host.district_enabled(s["district"], f.place).ok is not True:
+                d = s["district"]
+                if host.district_enabled(d, f.place).ok is not True:
+                    why.append(f"{d} not enabled here")
                     continue
                 chain = _chain(host, s["building"])
                 if not chain:
+                    why.append(f"{s['building']} is not a building line of this game")
                     continue
                 want = min(_lvl(old), _lvl(chain[-1])) if tier_policy == "raise" else 1
-                plan.setdefault(s["district"], []).append((old, next(k for k in chain if _lvl(k) >= want)))
+                k = next(k for k in chain if _lvl(k) >= want)
+                # legal at the level it needs (a higher primary chosen later for its neighbours only adds levels)
+                line = _chain(host, re.sub(r"_\d+$", "", host.districts[d].primary))
+                need = host.level_req.get(k, 1) if tier_policy == "raise" else 1
+                v = host.building_legal(k, d, next((x for x in line if host.level(x) >= need), line[-1]), f.place)
+                if v.ok is not True:
+                    why.append(f"{k}: {v.why}")
+                    continue
+                plan.setdefault(d, []).append((old, k))
                 break
             else:
-                res.refused.append((pid, old, "no successor's district is enabled here"))
-        # prerequisites, and never villages with urban housing
-        for d in list(plan):
-            need = host.districts[d].unlocked_by
-            if need and need not in plan:
-                res.dropped.extend((pid, o, f"{d} needs {need}") for o, _ in plan.pop(d))
+                res.refused.append((pid, old, "; ".join(why) or "no successor"))
+        # never villages with urban housing
         if "villages_district" in plan and "urban_housing_district" in plan:
             lose = min(("villages_district", "urban_housing_district"),
                        key=lambda d: (sum(_lvl(o) for o, _ in plan[d]), len(plan[d])))
@@ -555,17 +567,10 @@ def carry_districts(g: bytes, host: HostRules, witness: bytes, facts: dict, tabl
                     kept_pairs.append((o, k))
             if keep:
                 decided.append((d, primary, keep, kept_pairs))
-        # the slot limit, then prerequisites again: a dependent district whose prerequisite was refused or cut is
-        # dropped too (the lint caught one: a manor district whose villages district had lost its buildings)
+        # the slot limit (a dependent district stays when its prerequisite is cut: E42, the game keeps it)
         for d, _, _, kp in decided[limit:]:
             res.dropped.extend((pid, o, f"over the {limit} district slots of this province") for o, _ in kp)
         decided = decided[:limit]
-        kept_types = {d for d, *_ in decided}
-        for item in list(decided):
-            need = host.districts[item[0]].unlocked_by
-            if need and need not in kept_types:
-                decided.remove(item)
-                res.dropped.extend((pid, o, f"{item[0]} needs {need}") for o, _ in item[3])
         new_ids = []
         for d, primary, keep, _ in decided:
             ids = []
@@ -637,13 +642,9 @@ def carry_reference_districts(g: bytes, ref: bytes, host: HostRules, facts: dict
                 v = host.building_legal(k, dtype, primary, f.place)
                 (extra.append(k) if v.ok is True else res.refused.append((pid, k, v.why)))
             cands.append((dtype, primary, extra))
-        kept = cands[:2]                                 # the conversion's two slots, in the reference's order
-        types = {c[0] for c in kept}
-        for c in list(kept):                             # a dependent district only with its prerequisite
-            need = host.districts[c[0]].unlocked_by if c[0] in host.districts else None
-            if need and need not in types:
-                kept.remove(c)
-                res.dropped.append((pid, c[0], f"{c[0]} needs {need}"))
+        # the conversion's two slots, in the reference's order; a dependent district stays without its prerequisite,
+        # as the game keeps it (E42; until 2026-11-29 it was dropped)
+        kept = cands[:2]
         new_ids = []
         for dtype, primary, extra in kept:
             ids = []

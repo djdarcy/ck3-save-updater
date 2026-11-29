@@ -4,6 +4,19 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.179] - 2026-11-29
+
+### Changed
+- The 1.21 update checks more of the game's own rules when it carries your old buildings into the new districts, so that each replacement chosen for an old building can take effect.
+- The update reads from the game's map which provinces touch the sea or a major river. A port is allowed in a coastal or riverside county capital, as the game allows it. Before, the update could not tell and refused every port.
+- The update reads the ruler's government and the culture's innovations, so a tribal building or one that needs an innovation is carried where the game allows it. Before, they were all skipped.
+- When an old building's first replacement is not allowed in a holding, the update tries the next replacement in its table.
+- A district is kept even when the district the game asks for before building it is missing, such as a manor without villages. The game keeps such districts when it loads a save. The district check no longer reports them as errors.
+- With today's table of replacements, the founding campaign keeps 1,993 old buildings, up from 1,915. Most old buildings still wait for their replacement to be chosen. Once a replacement is chosen for each, these checks are what let them through: measured with the proposed replacements, 7,053 buildings instead of 3,496.
+
+### Note
+- With the proposed replacements, 551 holdings on the founding campaign would carry more districts than their province has slots. The districts past the slot count are named in the report. The next step will let the update raise a settlement's size so they fit.
+
 ## [0.6.178] - 2026-11-29
 
 ### Fixed
@@ -1939,7 +1952,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.178...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.179...HEAD
+[0.6.179]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.178...v0.6.179
 [0.6.178]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.177...v0.6.178
 [0.6.177]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.176...v0.6.177
 [0.6.176]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.175...v0.6.176

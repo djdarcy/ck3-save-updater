@@ -55,6 +55,10 @@ COVERS = {
         "the built wheel carries the shipped pack and loads its 30 rules from an empty directory (no source tree)",
         ("ck3_save_migrator/patches/pack.py", "pyproject.toml")),   # what ships and how it loads; a pack's own
     #                                                                 patch is incidental to it (the pack's tests cover it)
+    "tests/test_map_water.py": (
+        "the shipped water table (game_data/map/vanilla_1.21.0) is what the installed 1.21 map gives (needs the game, "
+        "numpy and Pillow)",
+        ("ck3_save_migrator/mapdata.py", "ck3_save_migrator/game_data/map/", "scripts/map_water_table.py")),
     "tests/test_settlement_ck3.py": (
         "the settlement adapter builds the 55 fixture arenas by land from the 1.8.1 original and the 1.20 input",
         ("ck3_save_migrator/settlement_ck3.py", "ck3_save_migrator/settlement.py",

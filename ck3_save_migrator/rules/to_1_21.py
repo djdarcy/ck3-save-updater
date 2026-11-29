@@ -50,25 +50,29 @@ def carry_districts_rule(save: CK3Save, ctx, rule, witness: bytes | None):
     import collections
     import re
     from ..carry_1_21 import carry_districts, load_successors
-    from ..district_lint import Facts, province_facts
+    from ..district_lint import Facts, province_facts, stage_two_facts
     from ..host_rules import load
     if _no_districts(ctx):
         return rule.result(extra={"skipped": f"no 1.21 game data at {ctx.game_dir}"})
     host = load(str(ctx.game_dir))
-    g = save.gamestate
+    g, game = save.gamestate, str(ctx.game_dir)
     before = witness is None
+    # the holder's government, the culture's innovations and the province's buildings (stage_two_facts, as R45/R48
+    # have them): without them every tribal row was skipped and every row behind an innovation refused (S2 step 1,
+    # 2026-11-29; the 2026-11-25 successor proposal's decision 2b)
     if before:
         # a 1.20 save has no province sizes yet; the conversion sets every province to size 1, two regular slots (R40
         # raises sizes after the load, in phase two)
         # and its county capitals are 1.21's (the map moved some: province 3204 lost its capital, and its walls with
         # it); the districts do not exist yet, so they are inserted
-        facts = {k: Facts(v.place, 1) for k, v in province_facts(g, str(ctx.game_dir), capitals="game").items()}
+        facts = stage_two_facts(g, game, {k: Facts(v.place, 1)
+                                          for k, v in province_facts(g, game, capitals="game").items()})
         r = carry_districts(g, host, g, facts, load_successors(), tier_policy="raise", insert=True)
     else:
         # the converted save has its sizes and capitals, and the districts the conversion left empty. "raise": the
         # district's primary goes to the level its buildings need (the recommended answer; djdarcy's choice between
         # raise and cap is pending, HOLD 2026-11-19 13:49)
-        r = carry_districts(g, host, witness, province_facts(g, str(ctx.game_dir)), load_successors(),
+        r = carry_districts(g, host, witness, stage_two_facts(g, game, province_facts(g, game)), load_successors(),
                             tier_policy="raise")
     if r.written:
         save.set_gamestate(r.gamestate)
