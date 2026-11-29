@@ -226,8 +226,8 @@ def carved_won(a, al, row_holder: int) -> bool:
         first = next((i for i, (x, y) in enumerate(zip(top, others[0])) if x != y), None)
         # condition (1) protects a sitting holder: with nobody in the county (``row_holder`` None), a win on the
         # capital's land is the designed tie-break (djdarcy, the settlement DWP addendum A; the director 2026-11-28:
-        # c_andechs to 33580113)
-        if first is None or (first == len(top) - 1 and row_holder is not None):
+        # c_andechs to 33580113). The tie steps after it (held land, territory; djdarcy 2026-11-28) are weaker still
+        if first is None or (first >= SR.CAPITAL_RUNG and row_holder is not None):
             return False
     return not SR.holdings_kept(a, al)
 

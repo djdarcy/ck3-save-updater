@@ -175,6 +175,21 @@ def arenas(before: bytes, old_lt: Path, new_lt: Path, earliest: bytes | None = N
     def holder(k):
         return ti.get(k, (None, None))[1] if k else None
 
+    counties_under = defaultdict(list)              # the new map's duchy -> its counties
+    for k, p in new_parent.items():
+        if k.startswith("c_") and p:
+            counties_under[p].append(k)
+
+    def controls(pid, h):
+        """Whether ``pid`` holds or is above ``h`` (``h`` himself, or his liege, and so on)."""
+        seen = set()
+        while h is not None and h not in seen:
+            if h == pid:
+                return True
+            seen.add(h)
+            h = lieges.get(h)
+        return False
+
     out = []
     for c, bs in sorted(new_bars.items()):
         unchanged = old_land.get(c) == new_land[c]
@@ -200,6 +215,9 @@ def arenas(before: bytes, old_lt: Path, new_lt: Path, earliest: bytes | None = N
         above = holder(new_parent.get(c))
         cap_came = came.get(cap)
         duchy = new_parent.get(c)
+        # territory (djdarcy 2026-11-28, the rule's last tie step): the other counties under this county's duchy on
+        # the new map, held in the save before, whose holder each person is or stands above
+        held_near = [h for k in counties_under.get(duchy, []) if k != c and (h := holder(k)) is not None]
         people = {}
         for pid in sorted(pids):
             dom = doms.get(pid, [])
@@ -210,6 +228,7 @@ def arenas(before: bytes, old_lt: Path, new_lt: Path, earliest: bytes | None = N
             side = PLAYER if pid == player else (HOUSE if player is not None and houses.get(pid) is not None
                                                  and houses.get(pid) == houses.get(player) else NONE)
             people[pid] = Person(pid, tier, lieges.get(pid), side, pid == above, bool(dom) and dom[0] == c,
-                                 pid in earlier, tier >= COUNTY + 2 and pid not in unders, tuple(near))
+                                 pid in earlier, tier >= COUNTY + 2 and pid not in unders, tuple(near),
+                                 territory=sum(1 for h in held_near if controls(pid, h)))
         out.append(Arena(c, COUNTY, tuple(parts), people))
     return out

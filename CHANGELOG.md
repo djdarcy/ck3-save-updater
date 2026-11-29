@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.166] - 2026-11-28
+
+### Changed
+- When two lords have an equal claim to a redrawn county on every count the update weighs, it now looks at two more things, in this order. First, held land: who has more of his part of the county actually held by someone, so the fewest people are disturbed. Then territory: who held more of the other counties under the county's new duchy. Only a tie on both still leaves the county as it is, and the report says so. A win decided this late does not take a county from someone who already sits in it. On the founding campaign this settles Stablo for the lord who held it, so the updated saves are unchanged.
+
 ## [0.6.165] - 2026-11-28
 
 ### Fixed
@@ -1872,7 +1877,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.165...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.166...HEAD
+[0.6.166]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.165...v0.6.166
 [0.6.165]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.164...v0.6.165
 [0.6.164]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.163...v0.6.164
 [0.6.163]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.162...v0.6.163

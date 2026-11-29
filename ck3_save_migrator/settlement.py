@@ -14,7 +14,11 @@ Three stages, in order:
 2. **The rungs**, each a contest resolved alone; only a tie passes to the next: more of the arena's land, counted by
    whose control it was under (vassals' holdings included; the player's side, his character then his house, wins a
    tie on this rung only); who holds the title above the arena on the new map; whose side held the required part's
-   land. A tie through every rung is a named refusal.
+   land. Then two tie steps (djdarcy, 2026-11-28: "If they can't then we should do the "held land" exactly for the
+   reason of affecting the fewest existing people. If that still doesn't settle it then we can use the "territory"
+   evaluation"): held land, the parts under his control that have a holder (a person sits there); territory, the
+   prior titles of the arena's tier he controlled under the title above the arena on the new map. A tie through
+   every rung is a named refusal.
 3. **The holder of the required part, when he is not the winner**, kept whole by the first that applies: (a) a swap
    inside the arena with a part the winner already holds there, the closest match; (b) the arena under the winner,
    where the winner outranks the arena's tier and the holder had a liege before; (c) raised to hold the arena
@@ -31,6 +35,10 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 PLAYER, HOUSE, NONE = 2, 1, 0                    # how close a person is to the player's side (character, house)
+# The index of the required part's rung. It and the tie steps after it (held land, territory) are weak reasons: a
+# win on one of them alone does not take a title from someone who already sits in it (the director's ruling for
+# carved titles, 2026-11-27; the game adapter's consumers apply it)
+CAPITAL_RUNG = 3
 
 
 @dataclass(frozen=True)
@@ -54,6 +62,7 @@ class Person:
     in_earlier: bool = True                      # he is in the player's earlier save (False: a newcomer)
     from_above: bool = False                     # he holds his part from above (the realm's own higher lord)
     nearby: tuple[str, ...] = ()                 # parts he holds near the arena, outside it, none required
+    territory: int = 0                           # prior titles of the arena's tier he controlled under its new parent
 
 
 @dataclass(frozen=True)
@@ -82,7 +91,7 @@ class Allocation:
 # The dial (addendum G: one line, strict, assumed, heuristic, forced). A mode sets the rungs' order and each rung's
 # handicap. Only the default is built; asking for another says so instead of guessing.
 MODES = {
-    "assumed": {"rungs": ("land", "player's side", "title above", "required part's land"),
+    "assumed": {"rungs": ("land", "player's side", "title above", "required part's land", "held land", "territory"),
                 "handicap": {"player's side": "wins a tie on the land rung only"}},
     "strict": None,
     "heuristic": None,
@@ -126,9 +135,15 @@ def settle(arena: Arena, distance: Callable[[Part, Part], float] = _distance_def
         return out
 
     # 2. the rungs
+    held: dict[int, int] = {}                    # held land: his controlled parts a person sits on
+    for p in arena.parts:
+        if p.under in stake and p.holder is not None and not people.get(p.holder, Person(p.holder, 0)).from_above:
+            held[p.under] = held.get(p.under, 0) + 1
+
     def rungs(pid: int) -> tuple:
         who = people.get(pid, Person(pid, 0))
-        return (stake[pid], who.side, who.holds_above, req is not None and req.under == pid)
+        return (stake[pid], who.side, who.holds_above, req is not None and req.under == pid, held.get(pid, 0),
+                who.territory)
     out.rungs = {pid: rungs(pid) for pid in stake}
     order = sorted(stake, key=lambda pid: (rungs(pid), -pid), reverse=True)
     if len(order) > 1 and rungs(order[0]) == rungs(order[1]):
@@ -211,7 +226,9 @@ def _nearest_above(pid: int, tier: int, people: dict) -> int | None:
 
 
 def _why(top: tuple, second: tuple | None) -> str:
-    names = ("more of the land", "the player's side", "holds the title above", "the required part's land")
+    names = ("more of the land", "the player's side", "holds the title above", "the required part's land",
+             "held land (more of his parts have a person on them)", "territory (more of the old titles under the "
+             "new title above)")
     if second is None:
         return "the only participant"
     for name, a, b in zip(names, top, second):

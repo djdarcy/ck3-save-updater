@@ -68,6 +68,36 @@ def test_the_worked_cases():
     assert out.holder == 53601 and out.step == "c barred" and out.exchanges == [(16849651, "b_vienne", "b_valence")]
 
 
+def test_a_tie_on_the_four_rungs_goes_by_held_land_then_by_territory_then_is_refused():
+    # djdarcy, 2026-11-28: the rungs first; then held land ("affecting the fewest existing people"); then territory.
+    # Stablo's shape on the route: one part each; 33596804's has a person on it (b_saint_hubert, 50497), 50349595's
+    # is empty (b_la_roche); the required part is new land
+    def stablo(territory_j=0, territory_p=1, saint_hubert=50497):
+        people = {33596804: S.Person(33596804, 3, territory=territory_j),
+                  50349595: S.Person(50349595, 2, territory=territory_p)}
+        if saint_hubert is not None:
+            people[saint_hubert] = S.Person(saint_hubert, 1, liege=33596804)
+        parts = (S.Part("b_stavelot", None, None, True), S.Part("b_la_roche", None, 50349595),
+                 S.Part("b_saint_hubert", saint_hubert, 33596804))
+        return S.Arena("c_stavelot", 2, parts, people)
+
+    out = S.settle(stablo())
+    assert (out.step, out.holder) == ("won", 33596804)            # held land, though territory favours 50349595
+    assert "held land" in out.reasons[0]
+    out = S.settle(stablo(saint_hubert=None))                      # nobody sits on either part: territory decides
+    assert (out.step, out.holder) == ("won", 50349595) and "territory" in out.reasons[0]
+    out = S.settle(stablo(saint_hubert=None, territory_j=1))       # a tie through every step: refused, as before
+    assert out.step == "refusal" and out.holder is None
+    # a part held from above is not "held land" (its holder is the realm's own higher lord): 33596804 keeps one
+    # empty part beside it, so land still ties 1 to 1, held land 0 to 0, and territory decides
+    a = stablo()
+    people = dict(a.people)
+    people[50497] = S.Person(50497, 4, from_above=True)
+    parts = a.parts + (S.Part("b_bastogne", None, 33596804),)
+    out = S.settle(S.Arena(a.id, a.tier, parts, people))
+    assert (out.step, out.holder) == ("won", 50349595) and "territory" in out.reasons[0]
+
+
 def test_only_the_default_mode_is_built():
     a = arena_of(rows()[0])
     with pytest.raises(NotImplementedError):

@@ -1,0 +1,34 @@
+# The settlement rule's two tie steps after the four rungs (djdarcy 2026-11-28: held land, then territory), the
+# adapter's territory, and carved_won's protection of a sitting holder against a win on them.
+
+select = ["tests/test_settlement.py", "tests/test_settle_capital_baron.py"]
+
+[[mutant]]
+name = "t1 no held-land step"
+file = "ck3_save_migrator/settlement.py"
+old = "        return (stake[pid], who.side, who.holds_above, req is not None and req.under == pid, held.get(pid, 0),\n                who.territory)"
+new = "        return (stake[pid], who.side, who.holds_above, req is not None and req.under == pid, 0,\n                who.territory)"
+
+[[mutant]]
+name = "t2 no territory step"
+file = "ck3_save_migrator/settlement.py"
+old = "        return (stake[pid], who.side, who.holds_above, req is not None and req.under == pid, held.get(pid, 0),\n                who.territory)"
+new = "        return (stake[pid], who.side, who.holds_above, req is not None and req.under == pid, held.get(pid, 0),\n                0)"
+
+[[mutant]]
+name = "t3 territory before held land"
+file = "ck3_save_migrator/settlement.py"
+old = "        return (stake[pid], who.side, who.holds_above, req is not None and req.under == pid, held.get(pid, 0),\n                who.territory)"
+new = "        return (stake[pid], who.side, who.holds_above, req is not None and req.under == pid, who.territory,\n                held.get(pid, 0))"
+
+[[mutant]]
+name = "t4 a part held from above counts as held land"
+file = "ck3_save_migrator/settlement.py"
+old = "        if p.under in stake and p.holder is not None and not people.get(p.holder, Person(p.holder, 0)).from_above:"
+new = "        if p.under in stake and p.holder is not None:"
+
+[[mutant]]
+name = "t5 carved_won: only the last rung is weak"
+file = "ck3_save_migrator/rules/to_1_21.py"
+old = "        if first is None or (first >= SR.CAPITAL_RUNG and row_holder is not None):"
+new = "        if first is None or (first == len(top) - 1 and row_holder is not None):"

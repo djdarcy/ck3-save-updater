@@ -218,6 +218,13 @@ def test_a_carved_county_won_on_the_capital_alone_or_at_a_holders_cost_stays():
     assert not carved_won(a, al, 21)
     # the rule already gives it to the row's holder
     assert not carved_won(a, al, 20)
+    # the tie steps after the capital's land (held land, territory; djdarcy 2026-11-28) are weaker still: a win on
+    # one of them does not take the county from someone who sits there, but settles it where nobody does
+    a, al = _carved([("b_cap", None, None, True), ("b_o", 22, 20), ("b_p", None, 21)], 20,
+                    {20: (1, 0, False, False, 1, 0), 21: (1, 0, False, False, 0, 1)}, {"b_cap": 20, "b_o": 22,
+                                                                                         "b_p": None})
+    assert not carved_won(a, al, 21)
+    assert carved_won(a, al, None)
 
 
 def test_a_county_no_campaign_person_holds_a_barony_of_is_created_for_the_rules_winner(monkeypatch):
