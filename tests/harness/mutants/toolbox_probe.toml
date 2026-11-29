@@ -1,0 +1,50 @@
+# toolbox.probe (2026-11-29): the probe writer; its refusals guard files, so the stub write_save raises.
+select = ["tests/test_toolbox_probe.py"]
+
+[[mutant]]
+name = "p1 an existing probe is overwritten without --force"
+file = "ck3_save_migrator/toolbox/probe.py"
+old = "    if out.exists() and not a.force:"
+new = "    if False:"
+
+[[mutant]]
+name = "p2 the probe may be written over its input"
+file = "ck3_save_migrator/toolbox/probe.py"
+old = "    if Path(a.save).resolve() == out.resolve():"
+new = "    if False:"
+
+[[mutant]]
+name = "p3 a holding with districts is replaced"
+file = "ck3_save_migrator/toolbox/probe.py"
+old = "        if re.search(rb\"\\bdistricts=\\{\", hb):"
+new = "        if False:"
+
+[[mutant]]
+name = "p4 ids by the whole id, not the low 24 bits"
+file = "ck3_save_migrator/toolbox/probe.py"
+old = "    from ..carry_1_21 import _next_index as nxt          # the carry's rule: 1 + the highest low-24 index\n    return nxt(g, path)"
+new = "    import translate_stub  # noqa\n    return 0"
+
+[[mutant]]
+name = "p5 the primary is stocked too"
+file = "ck3_save_migrator/toolbox/probe.py"
+old = "                needs = met.get(k) if k in d.buildings else None"
+new = "                needs = met.get(k) or met.get(d.buildings[0] if d.buildings else '')"
+
+[[mutant]]
+name = "p6 the size's level is not value // 100"
+file = "ck3_save_migrator/toolbox/probe.py"
+old = "{ind}province_size_level={size // 100}\\n\"))"
+new = "{ind}province_size_level={size // 100 + 1}\\n\"))"
+
+[[mutant]]
+name = "p7 --force is not passed to write_save"
+file = "ck3_save_migrator/toolbox/probe.py"
+old = "    res = write_save(save, out, force=a.force)"
+new = "    res = write_save(save, out)"
+
+[[mutant]]
+name = "p8 --met names a building no district writes, silently"
+file = "ck3_save_migrator/toolbox/probe.py"
+old = "        if missing:\n            raise ProbeError(f\"--met names"
+new = "        if False:\n            raise ProbeError(f\"--met names"

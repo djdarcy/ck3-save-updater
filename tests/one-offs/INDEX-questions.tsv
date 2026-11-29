@@ -274,7 +274,7 @@ tests/one-offs/thinking/fields_lint_measure.py	What does lint's carried-fields c
 tests/one-offs/thinking/file_reference_sweep.py	Which file references (icons, textures, models) in a save are missing from what the game and mods ship?	read the game's own definition files		
 tests/one-offs/thinking/find_character.py	Which living characters have a given first name, and what tells them apart?	save edits and whether the game keeps them		
 tests/one-offs/thinking/fp3_discovered_measure.py	Does a fresh game start any culture with prefixed (fp3_) innovations discovered?	cultures and innovations		
-tests/one-offs/thinking/galway_all_districts.py	Make/Do: probe saves giving Galway its lost buildings' 1.21 districts past the stock slot limit, in another order, or with a raised settlement size; --read prints what a save kept.	make a diagnostic copy of a save		yes
+tests/one-offs/thinking/galway_all_districts.py	Make/Do: probe saves giving Galway its lost buildings' 1.21 districts past the stock slot limit, in another order, or with a raised settlement size; --read prints what a save kept.	make a diagnostic copy of a save	probe	yes
 tests/one-offs/thinking/gamediff_by_key_1_21.py	What changed between game versions, counted by key across whole folder trees?	read the game's own definition files		
 tests/one-offs/thinking/gene_table_poc.py	Does the layout built from names-only gene tables equal the layout from the real build folders?	faces and DNA		
 tests/one-offs/thinking/guards_real_placements.py	What did the guards do on the founding save (the R17 report rows for named cases)?	read an update report		
@@ -480,3 +480,4 @@ tests/one-offs/thinking/e53_unheld_capitals_carried.py	Are the unheld flagged ca
 tests/one-offs/thinking/e56_lint_check_known_answer.py	Does lint's check that a vassal contract's vassal holds a title give the predicted counts?	two readers or implementations agree
 tests/one-offs/thinking/lint_check_times.py	Which of lint's checks hold its time on a real output?	timing and speed
 tests/one-offs/thinking/console_open_probe.py	Can a screenshot tell whether the game's debug console is open?	drive the game
+tests/one-offs/thinking/probe_tool_known_answer.py	Does the probe tool write the same saves as galway_all_districts.py did?	two readers or implementations agree

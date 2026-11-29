@@ -12,4 +12,5 @@ argparse, and writes nothing unless given a path to write to.
     databases how many entries each database holds in each save, and which fields its entries carry
     arenas    where an update's output disagrees with the settlement rule, county by county, by the rule's step
     logs      what the game's logs say, folded into families, compared between runs, or read as a listing
+    probe     a copy of a save with one province changed for a game probe (districts, a size, met needs); --read
 """
