@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.177] - 2026-11-29
+
+### Fixed
+- When the new map moves a barony into a neighbouring county, the update now files it under that county and leaves it with the lord who held it. Before, the barony stayed filed under its old county, and the game took it from its lord at the first load and gave it to the county's count. On the founding campaign nine baronies keep their lords, among them Aqmescit (Karacik). If a future game version will not let a lord keep such a barony, it goes to his family instead (his spouse, a child who is not his heir, his heir, a brother or sister, a parent), or to the county's count when nobody qualifies.
+
 ## [0.6.176] - 2026-11-29
 
 ### Changed
@@ -1929,7 +1934,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.176...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.177...HEAD
+[0.6.177]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.176...v0.6.177
 [0.6.176]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.175...v0.6.176
 [0.6.175]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.174...v0.6.175
 [0.6.174]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.173...v0.6.174

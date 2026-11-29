@@ -11,14 +11,14 @@ new = "        if count is None or count == h:"
 [[mutant]]
 name = "g2 an old barony goes up the ladder"
 file = "ck3_save_migrator/foreign_baronies.py"
-old = "        elif before_keys is not None and key not in before_keys and h not in before_chars:"
-new = "        elif before_keys is not None and h not in before_chars:"
+old = "        elif b in reparent or (before_keys is not None and key not in before_keys and h not in before_chars):"
+new = "        elif b in reparent or (before_keys is not None and h not in before_chars):"
 
 [[mutant]]
 name = "g3 a campaign holder goes up the ladder"
 file = "ck3_save_migrator/foreign_baronies.py"
-old = "        elif before_keys is not None and key not in before_keys and h not in before_chars:"
-new = "        elif before_keys is not None and key not in before_keys:"
+old = "        elif b in reparent or (before_keys is not None and key not in before_keys and h not in before_chars):"
+new = "        elif b in reparent or (before_keys is not None and key not in before_keys):"
 
 [[mutant]]
 name = "g4 the outside ruler keeps it in his domain"
@@ -31,6 +31,18 @@ name = "g5 the new holder stays at the old court"
 file = "ck3_save_migrator/foreign_baronies.py"
 old = "            new = re.sub(rb\"\\n\\t+employer=\\d+\", b\"\", new, count=1)\n"
 new = ""
+
+[[mutant]]
+name = "m1 a mixed barony is not filed under the map's county"
+file = "ck3_save_migrator/foreign_baronies.py"
+old = "        if mc and mc.startswith(\"c_\") and mc in by_key and (county not in titles or titles[county][0] != mc):"
+new = "        if False:"
+
+[[mutant]]
+name = "m2 its lieges are left on the old county"
+file = "ck3_save_migrator/foreign_baronies.py"
+old = "            ep.add(gs.Edit(e.start + m.start(1), e.start + m.end(1), str(county).encode(), \"R56\", \"mixed barony\"))"
+new = "            pass"
 
 [[mutant]]
 name = "g6 a holder above the count is taken"

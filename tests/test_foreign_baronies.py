@@ -78,6 +78,37 @@ def test_only_a_new_barony_with_a_carried_holder_goes_up_the_ladder():
     assert {"b_oldcarried", "b_newcamp"} <= {x["barony"] for x in r.kept}
 
 
+def test_a_mixed_barony_is_filed_under_the_maps_county_and_goes_up_the_ladder():
+    # addendum R (djdarcy 2026-11-29): b_kept is recorded under c_one, but the map puts it in c_six (6's own county);
+    # 6 holds c_six, so filed there he is its count: re-parent only. b_under (7, under count 1) the map puts in c_far
+    # (2's county): 7 is not under 2, holds nothing else -> lone, bound to 2. b_lone's map county is c_one: unchanged
+    mp = {"b_kept": "c_six", "b_under": "c_far", "b_lone": "c_one", "b_new": "c_one"}
+    with_lists = SAVE.replace(b"\tholder=6\n", b"\tholder=6\n\tde_jure_vassals={ 20 }\n", 1)
+    r = settle(with_lists, BEFORE_KEYS, BEFORE_CHARS, mp)
+    assert {x["barony"]: x["county"] for x in r.reparented} == {"b_kept": "c_six", "b_under": "c_far"}
+    assert "b_kept" not in [x["barony"] for x in r.kept]                    # filed under its own county now
+    assert ("b_under", 2) in {(x["barony"], x["count"]) for x in r.lone}
+    g = r.gamestate
+    for key, county in (("b_kept", b"20"), ("b_under", b"19")):
+        e = next(e for _i, e in T.entries(g, "landed_titles/landed_titles")
+                 if re.search(rb"[\n\t]key=" + key.encode() + rb"\n", g[e.start:e.end]))
+        assert b"\tde_facto_liege=" + county in g[e.start:e.end]
+
+
+def test_a_refiled_barony_stays_with_its_holder_unless_the_target_game_takes_it():
+    # addendum S (djdarcy 2026-11-29): "If he can keep it, then he should"; else the ladder. b_kept (6, who holds c_six)
+    # is filed under c_far (2's county): kept by 6 when the target lets him, else up the ladder (6 has no family here,
+    # so to the county's count, 2)
+    mp = {"b_kept": "c_far"}
+    keep = settle(SAVE, BEFORE_KEYS, BEFORE_CHARS, mp, mixed_ladder=False)
+    assert {"barony": "b_kept", "holder": 6, "county": "c_far", "count": 2, "mixed": True} in keep.kept
+    assert holder(keep.gamestate, "b_kept") == 6
+    take = settle(SAVE, BEFORE_KEYS, BEFORE_CHARS, mp, mixed_ladder=True)
+    row = next(r for r in take.ladder if r["baronies"] == ["b_kept"])
+    assert (row["to"], row["step"], row["mixed"]) == (2, "the county's count", True)
+    assert holder(take.gamestate, "b_kept") == 2
+
+
 def test_a_holder_who_stands_above_the_count_is_left_out():
     above = SAVE.replace(b"\tactive={\n", b"\tactive={\n" + contract(102, 1, 2).encode())   # the count serves 2
     r = settle(above, BEFORE_KEYS, BEFORE_CHARS)

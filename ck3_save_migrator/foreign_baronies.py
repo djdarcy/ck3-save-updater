@@ -38,6 +38,7 @@ class Settled:
     lone: list = field(default_factory=list)          # {"barony", "baron", "count"}: the lock-step binds them
     kept: list = field(default_factory=list)          # {"barony", "holder", "county", "count"}: as held, named
     new_holders: set = field(default_factory=set)     # characters the lock-step must give a contract
+    reparented: list = field(default_factory=list)    # {"barony", "county"}: mixed baronies filed under the map's county
 
 
 def _titles(g: bytes) -> dict[int, tuple[str, int | None, int | None, gs.Block]]:
@@ -75,7 +76,42 @@ def _chain(h: int | None, lieges: dict[int, int]) -> list[int]:
     return out
 
 
-def settle(g: bytes, before_keys: set[str] | None, before_chars: set[int] | None) -> Settled:
+def _edit_lieges(g: bytes, ep: gs.EditPass, titles: dict, b: int, county: int) -> None:
+    """File barony ``b`` under ``county``: its de jure and de facto lieges, and the two counties' de jure lists."""
+    e = titles[b][3]
+    body = g[e.start:e.end]
+    old = re.search(rb"\n\tde_jure_liege=(\d+)", body)
+    for f in (rb"de_jure_liege", rb"de_facto_liege"):
+        m = re.search(rb"\n\t" + f + rb"=(\d+)", body)
+        if m:
+            ep.add(gs.Edit(e.start + m.start(1), e.start + m.end(1), str(county).encode(), "R56", "mixed barony"))
+    for c, add in ((int(old.group(1)) if old else None, False), (county, True)):
+        if c is None or c not in titles or c == (int(old.group(1)) if old else None) and add:
+            continue
+        ce = titles[c][3]
+        cb = g[ce.start:ce.end]
+        m = re.search(rb"\n\tde_jure_vassals=\{([^}]*)\}", cb)
+        if not m:
+            continue
+        ids = [x for x in m.group(1).split() if int(x) != b] + ([str(b).encode()] if add else [])
+        ep.add(gs.Edit(ce.start + m.start(1), ce.start + m.end(1), b" " + b" ".join(ids) + b" ", "R56",
+                       "mixed barony's county list"))
+
+
+# Addendum S (djdarcy, 2026-11-29): a mixed barony is always filed under the map's county ("I don't want to break the
+# map"); "If he can keep it, then he should"; where the target game will not let him, the family ladder; where it finds
+# nobody, the county's count. Whether the target game lets the holder keep a barony filed under its map county is
+# measured per target version, here and nowhere else:
+HOLDER_KEEPS_FILED_BARONY = {
+    # 1.21: at the 0.6.167 proof load the game moved a barony only when its recorded county was wrong (route 10 kept,
+    # 8 taken; 1.20 path 8 and 9; 35 cases, no exception). Confirmed by the load of the refiled saves (2026-11-29,
+    # MIGRATE_TEST__mixed_B_keep_route: 0 of 6,739 held baronies changed holder, the nine mixed ones all kept).
+    "1.21": True,
+}
+
+
+def settle(g: bytes, before_keys: set[str] | None, before_chars: set[int] | None,
+           map_parent: dict[str, str] | None = None, mixed_ladder: bool | None = None) -> Settled:
     """Find and settle every such barony in ``g`` (an update's output). ``before_keys``: the title keys of the save
     the update read; ``before_chars``: its living and dead character ids (a holder outside them was carried). Both
     None (no such save recorded): nothing is new, so the ladder takes nothing; the lone barons and the kept are
@@ -100,9 +136,21 @@ def settle(g: bytes, before_keys: set[str] | None, before_chars: set[int] | None
         return [int(t) for t in (m.group(1).split() if m else [])]
 
     ladder: dict[tuple[int, int], list[int]] = defaultdict(list)
+    by_key = {k: i for i, (k, *_r) in titles.items()}
+    # addendum R (djdarcy 2026-11-29, "the family ladder is the best default case"): a held barony recorded under a
+    # county the target map does not give it ("mixed") is re-parented to the map's county, and its holder answers to
+    # that county's count; the game would otherwise give it to that count at load (route: 8 of 6,739 at 0.6.167)
+    target: dict[int, int] = {}                             # barony -> the county it is settled under
+    reparent: dict[int, int] = {}                           # mixed barony -> the map's county
     for b, (key, h, county, _e) in titles.items():
-        if not key.startswith("b_") or h is None or county not in titles or not titles[county][0].startswith("c_"):
+        if not key.startswith("b_") or h is None:
             continue
+        mc = (map_parent or {}).get(key)
+        if mc and mc.startswith("c_") and mc in by_key and (county not in titles or titles[county][0] != mc):
+            reparent[b] = county = by_key[mc]
+        if county not in titles or not titles[county][0].startswith("c_"):
+            continue
+        target[b] = county
         count = titles[county][1]
         if count is None or count == h or count in _chain(h, lieges):
             continue
@@ -111,11 +159,20 @@ def settle(g: bytes, before_keys: set[str] | None, before_chars: set[int] | None
         other = [t for t in domain(h) if t != b]
         if not other:
             out.lone.append({"barony": key, "baron": h, "count": count})
-        elif before_keys is not None and key not in before_keys and h not in before_chars:
+        elif (b in reparent and bool(mixed_ladder)) or (
+                before_keys is not None and key not in before_keys and h not in before_chars):
             ladder[(h, count)].append(b)
+        elif b in reparent:
+            out.kept.append({"barony": key, "holder": h, "county": titles[county][0], "count": count,
+                             "mixed": True})
         else:
             out.kept.append({"barony": key, "holder": h, "county": titles[county][0], "count": count})
+    ep = gs.EditPass()
+    for b, county in sorted(reparent.items()):
+        _edit_lieges(g, ep, titles, b, county)
+        out.reparented.append({"barony": titles[b][0], "county": titles[county][0]})
     if not ladder:
+        out.gamestate = ep.apply(g) if reparent else g
         return out
 
     parents: dict[int, list[int]] = defaultdict(list)
@@ -174,10 +231,10 @@ def settle(g: bytes, before_keys: set[str] | None, before_chars: set[int] | None
             taken.add(pick)
             courtless.add(pick)
             out.new_holders.add(pick)
-        out.ladder.append({"baronies": [titles[b][0] for b in bs], "county": titles[titles[bs[0]][2]][0],
+        out.ladder.append({"baronies": [titles[b][0] for b in bs], "county": titles[target[bs[0]]][0],
                            "count": count, "from": h, "to": new, "step": step,
+                           "mixed": any(b in reparent for b in bs),
                            "passed": [[k, s, why] for k, s, why in passed]})
-    ep = gs.EditPass()
     for b, new in holder_edit.items():
         e = titles[b][3]
         m = re.search(rb"\n\tholder=(\d+)", g[e.start:e.end])

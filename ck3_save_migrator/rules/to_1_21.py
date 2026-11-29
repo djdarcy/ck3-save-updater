@@ -737,10 +737,14 @@ def r56_one_capital_flag(save: CK3Save, ctx, rule):
     if before is not None:
         bkeys = {k.decode() for k in T.keyed(before, "landed_titles/landed_titles")}
         bchars = {i for kind in ("living", "dead_unprunable") for i, _e in T.entries(before, kind)}
-    fb = settle_foreign(save.gamestate, bkeys, bchars)
-    if fb.ladder:
+    from .. import deadtitles as D
+    map_parent = D.title_tree(new_lt)[0]                # the target map: each barony's county (addendum R)
+    from ..foreign_baronies import HOLDER_KEEPS_FILED_BARONY
+    fb = settle_foreign(save.gamestate, bkeys, bchars, map_parent,
+                        mixed_ladder=not HOLDER_KEEPS_FILED_BARONY.get("1.21", False))
+    if fb.ladder or fb.reparented:
         save.set_gamestate(fb.gamestate)
-        edits += sum(len(r["baronies"]) for r in fb.ladder)
+        edits += sum(len(r["baronies"]) for r in fb.ladder) + len(fb.reparented)
     bound = {}
     if fb.new_holders or fb.lone:
         # the one contract writer: a new holder gets a contract to his county's count ("title only"); a lone baron's
@@ -767,6 +771,7 @@ def r56_one_capital_flag(save: CK3Save, ctx, rule):
         "capital_unheld": unheld,
         "family_ladder": fb.ladder,                 # addenda K and L: a new barony kept in its outside ruler's family
         "lone_barons": fb.lone,                     # addendum K: he stays, as the county's count's vassal
+        "mixed_baronies_reparented": fb.reparented,  # addendum R: filed under the map's county
         "baronies_across_counties": fb.kept,
         "baronies_across_counties_note": (
             "a barony held across counties, as in your save; the game keeps it") if fb.kept else None,
