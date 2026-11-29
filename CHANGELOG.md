@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.180] - 2026-11-29
+
+### Changed
+- Development only: the version test no longer fails between a version bump and its commit, and still fails on a committed tree whose version string is out of step. A page for choosing what each removed 1.20 building becomes in 1.21 is built by a new script; it shows each old building beside its candidates by picture, numbers and name.
+
 ## [0.6.179] - 2026-11-29
 
 ### Changed
@@ -1952,7 +1957,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.179...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.180...HEAD
+[0.6.180]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.179...v0.6.180
 [0.6.179]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.178...v0.6.179
 [0.6.178]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.177...v0.6.178
 [0.6.177]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.176...v0.6.177

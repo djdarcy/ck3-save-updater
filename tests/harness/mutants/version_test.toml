@@ -1,0 +1,20 @@
+# tests/test_version.py: strict on a committed tree, a pending bump let through (djdarcy, 2026-11-29).
+select = ["tests/test_version.py"]
+
+[[mutant]]
+name = "v1 any mismatch passes"
+file = "tests/test_version.py"
+old = "    return bool(uncommitted()) and parts > stamped"
+new = "    return True"
+
+[[mutant]]
+name = "v2 a string ahead of its components passes when uncommitted"
+file = "tests/test_version.py"
+old = "    return bool(uncommitted()) and parts > stamped"
+new = "    return bool(uncommitted())"
+
+[[mutant]]
+name = "v3 a pending bump fails again (the old test)"
+file = "tests/test_version.py"
+old = "    return bool(uncommitted()) and parts > stamped"
+new = "    return False"
