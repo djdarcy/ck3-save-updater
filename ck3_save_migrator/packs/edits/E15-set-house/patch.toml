@@ -1,0 +1,22 @@
+format = 2
+id = "E15"
+name = "set-house"
+title = "a character joins another house (a parent's, a relative's, or one you name)"
+kind = "edit"
+script = "ck3_save_migrator.builtin_edits:set_house"
+help = "Puts one character in another house, as if they had been born into it: a marriage that should have been matrilineal, for example. The source says which house: mother or father (that parent's house), \"mother's mother\", \"mother's father\", \"father's mother\" or \"father's father\", \"of <character>\" for the house of anyone you name (a spouse, a sibling), or \"house <name or id>\". Put a source of more than one word in quotes. Only the named character moves. Their children are listed with their houses, and --with-children moves the living children who share the house being left. The game's own changes of house take the children along. If the two houses belong to different dynasties, the plan says so: the character then belongs to the other dynasty, which matters most for your heir, since the game continues only with an heir of your dynasty. The character keeps their culture and faith: where the save had left those to the head of the old house, the edit writes them down, and says so. The head of a house cannot be moved. The marriage itself, titles and claims are not changed. Try --dry-run first."
+
+# Design: 2026-11-30__19-19-28__dev-workflow-process__the-set-house-edit.md (addendum A: the culture write).
+# The source is one text value holding the whole phrase ("mother", "of Aibinn", "house Kildare"), as E14's scope is.
+
+[params.who]
+type = "character"
+help = "the character who changes house: an id, or a first name and what narrows it"
+
+[params.source]
+type = "text"
+help = "mother, father, \"mother's mother\" (and the other three grandparents), \"of <character>\", or \"house <name or id>\""
+
+[params.with_children]
+type = "flag"
+help = "also move the living children who share the house being left"

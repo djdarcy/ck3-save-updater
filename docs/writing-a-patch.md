@@ -377,10 +377,11 @@ ck3update edit My_Campaign.ck3 set-gold --who 78307 --amount 5000
 What is new compared with a fix:
 
 - **`kind = "edit"`** makes it an edit. It needs `format = 2` in the patch file.
-- **`[params.<name>]`** declares a value the player gives, in order or as `--<name> <value>`. Every value is required. Its `type` is `character`, `number` or `text`.
+- **`[params.<name>]`** declares a value the player gives, in order or as `--<name> <value>`. Every value is required, except a `flag`. Its `type` is `character`, `number`, `text` or `flag`.
   - A `character` is found for you, by id or by name, and refused when several match. Your edit receives the character's id.
   - A `number` is a whole number.
   - `text` is passed as written.
+  - A `flag` is an optional switch. The player turns it on with `--<name>` and no value, an underscore in the name typed as a dash. Your edit receives `true` when it is given and `false` when it is not. A value in order never fills it. A flag cannot share a name with one of `ck3update edit`'s own options, such as `--dry-run`, `--yes` or `--in-place`; the pack is refused if it tries. For example, `[params.with_children]` with `type = "flag"` is turned on with `--with-children`.
 - **`@@<name>@@`** puts a value into the edit, in a path, a key, a value or a payload.
 - **`help`** is the paragraph `ck3update help <name>` prints.
 - **`since`** can be left out.

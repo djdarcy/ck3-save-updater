@@ -49,6 +49,7 @@ ck3update edit --list
 | `give-artifact` | gives a character a copy of an artifact in the save |
 | `repair-artifacts` | restores worn artifacts to full, for you, your realm, a house or everyone |
 | `set-faith` | changes the faith or rite a character follows |
+| `set-house` | puts a character in another house: a parent's, a relative's, or one you name |
 | `set-eminent-holy-sites` | chooses which of a faith's holy sites are eminent |
 | `set-doctrines` | changes a faith's tenets and doctrines |
 | `ironman-off` | turns ironman off in a text save |
@@ -223,6 +224,29 @@ ck3update edit My_Campaign.ck3 set-faith "Gabran Aelfweard" "Shafi'i"
 `set-faith` changes the faith a character follows. Name a rite to choose it exactly, as the game shows it. Accents and punctuation do not matter, so `Shafi'i` and `shafii` are the same rite, and so are `Ásatrú` and `asatru`. A rite's number works too. Name a faith instead, such as `Sunni`, and the character gets that faith's main rite.
 
 Only the character's faith changes. Their titles, holy orders and faith heads stay as they are. The report says when the faith itself changes. Under a same-faith succession law, that can change who inherits from them. A dead character is changed only with `--dangerous`.
+
+### A character's house
+
+```
+ck3update edit My_Campaign.ck3 set-house Litava mother --dry-run
+```
+
+`set-house` puts one character in another house, as if they had been born into it. Use it when a marriage should have been matrilineal and was not. The second value says which house to take:
+
+- `mother` or `father`: that parent's house.
+- `"mother's mother"`, `"mother's father"`, `"father's mother"` or `"father's father"`: a grandparent's house.
+- `"of <character>"`: the house of anyone you name, such as a spouse or a sibling.
+- `"house <name or id>"`: a house you name. If two houses share the name, the tool lists them and asks for the id.
+
+Put a value of more than one word in quotes.
+
+The plan shows the house the character leaves and the one they join, with each house's dynasty. If the dynasty changes, the plan says so. That matters most for your heir: the game continues after your death only with an heir of your dynasty, and the plan says whether your heir is of it after the edit.
+
+The character keeps their culture and faith. A save often leaves those to the head of a character's house. A character who changed house that way would take the new head's culture when the game loads. Where that would happen, the edit writes the character's own culture down, and the plan says so. On a save from before 1.20, when characters had a faith rather than a rite, it does the same for faith.
+
+Only the named character moves. Their children are listed with their houses. Add `--with-children` to move the living children who share the house being left. The game's own changes of house take the children along.
+
+The head of a house cannot be moved, since the game would need another head. The marriage itself, titles and claims stay as they are. The two houses' own records are not changed: a save keeps no list of a house's members.
 
 ### A faith's eminent holy sites
 

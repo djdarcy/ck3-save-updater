@@ -307,7 +307,7 @@ def check_runnable(e: EditDef, version: str | None, seed: str | None, dangerous:
 
 def help_lines(e: EditDef) -> list[str]:
     """What ``ck3update help <edit>`` prints: the usage, each value with its type, and the edit's own paragraph."""
-    usage = " ".join(f"<{n}>" for n, _, _ in e.params)
+    usage = _usage(e)
     kind = "a view (ck3update edit shows it; nothing is written)" if e.role == "view" else \
         "an edit (ck3update edit runs it; update never does)"
     out = [f"{(e.id + ' ') if e.id else ''}{e.name}: {e.title}",
@@ -315,7 +315,10 @@ def help_lines(e: EditDef) -> list[str]:
            f"  kind      : {kind}",
            f"  usage     : ck3update edit <save> {e.name}{(' ' + usage) if usage else ''}"]
     for n, kind, text in e.params:
-        out.append(f"  value     : {n} ({kind})" + (f" -- {text}" if text else ""))
+        if kind == "flag":
+            out.append(f"  option    : {_switch(n)} (optional)" + (f" -- {text}" if text else ""))
+        else:
+            out.append(f"  value     : {n} ({kind})" + (f" -- {text}" if text else ""))
     if e.help:
         out += ["", "  " + e.help]
     return out
@@ -329,15 +332,33 @@ def find_edit(name: str) -> EditDef:
     return e
 
 
+def _switch(name: str) -> str:
+    """A flag as the player types it: ``with_children`` is ``--with-children``."""
+    return "--" + name.replace("_", "-")
+
+
+def _usage(e: EditDef) -> str:
+    """The values in their order, then each flag in brackets: ``<who> <source> [--with-children]``."""
+    return " ".join([f"<{n}>" for n, kind, _ in e.params if kind != "flag"]
+                    + [f"[{_switch(n)}]" for n, kind, _ in e.params if kind == "flag"])
+
+
 def parse_params(edit: EditDef, tokens: list[str]) -> dict:
     """Values for the edit's params from the command line: ``--<name> value`` pairs, then positional values filling
-    the params not named yet, in their declared order. Every param is required; an extra value is refused."""
-    names = [p[0] for p in edit.params]
-    out: dict = {}
+    the params not named yet, in their declared order. Every value is required; an extra value is refused. A
+    ``flag`` is the one optional kind: ``--<name>`` alone makes it true, it is false when absent, and a positional
+    value never fills it (the director's contract line, 2026-11-30)."""
+    names = [p[0] for p in edit.params if p[1] != "flag"]
+    flags = [p[0] for p in edit.params if p[1] == "flag"]
+    out: dict = {f: False for f in flags}
     rest: list[str] = []
     i = 0
     while i < len(tokens):
         t = tokens[i]
+        if t.startswith("--") and t[2:].replace("-", "_") in flags:
+            out[t[2:].replace("-", "_")] = True
+            i += 1
+            continue
         if t.startswith("--") and t[2:].replace("-", "_") in names:
             if i + 1 >= len(tokens):
                 raise EditError(f"{t} needs a value")
@@ -354,8 +375,7 @@ def parse_params(edit: EditDef, tokens: list[str]) -> dict:
                         f"not understood: {' '.join(rest)}")
     missing = [n for n in names if n not in out]
     if missing:
-        usage = " ".join(f"<{n}>" for n in names)
-        raise EditError(f"{edit.name} needs {', '.join(missing)}: ck3update edit <save> {edit.name} {usage}")
+        raise EditError(f"{edit.name} needs {', '.join(missing)}: ck3update edit <save> {edit.name} {_usage(edit)}")
     return out
 
 
@@ -375,6 +395,8 @@ def resolve_params(edit: EditDef, params: dict, ctx: EditContext) -> dict:
                 out[name] = int(params[name])
             except ValueError:
                 raise EditError(f"{edit.name}: {name} must be a whole number, not {params[name]!r}") from None
+        elif kind == "flag":
+            out[name] = bool(params.get(name, False))
     return out
 
 

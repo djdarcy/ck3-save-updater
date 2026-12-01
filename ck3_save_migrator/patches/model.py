@@ -24,7 +24,12 @@ import tomllib                          # the package's TOML reader; other modul
 
 FORMAT = 2                          # the newest format this version reads; FORMATS lists every one it reads
 FORMATS = (1, 2)                    # 2 (0.5.x, the save editor): kind = "edit" and [params] on a patch
-PARAM_TYPES = ("character", "number", "text")   # an edit's typed parameters, resolved by the engine
+PARAM_TYPES = ("character", "number", "text", "flag")   # an edit's typed parameters, resolved by the engine
+# A "flag" (the director's contract line, 2026-11-30) is an optional switch: given as --<name-with-dashes> with no
+# value, false when absent, never filled positionally; the edit receives a boolean. Its name may not be one of the
+# edit command's own options, which the command takes out of the values before the edit sees them.
+RESERVED_FLAGS = frozenset({"dry_run", "yes", "force", "in_place", "bak", "no_bak", "dangerous", "list", "output",
+                            "o", "v", "verbose", "quiet", "q", "help", "h"})
 OPS =("delete_key", "delete_value", "delete_entry", "rename_key", "set", "insert")
 TEMPLATE = re.compile(r"@@([A-Za-z_][A-Za-z0-9_]*)@@")
 _SCRIPT_MODULE = re.compile(r"^[A-Za-z_][\w.]*:[A-Za-z_]\w*$")
@@ -139,7 +144,8 @@ def _format(data: dict, where: str) -> int:
 
 
 def _params(d: dict, where: str) -> tuple:
-    """``[params.<name>] type = "character" | "number" | "text", help = "..."``: an edit's typed parameters."""
+    """``[params.<name>] type = "character" | "number" | "text" | "flag", help = "..."``: an edit's typed
+    parameters. A ``flag`` is an optional switch; one named like an option of the edit command is refused."""
     raw = _need(d, "params", dict, where)
     out = []
     for name, spec in raw.items():
@@ -150,6 +156,9 @@ def _params(d: dict, where: str) -> tuple:
         t = spec.get("type")
         if t not in PARAM_TYPES:
             raise PatchError(f"{where}: [params.{name}] type must be one of {', '.join(PARAM_TYPES)}, not {t!r}")
+        if t == "flag" and name.lower() in RESERVED_FLAGS:
+            raise PatchError(f"{where}: [params.{name}]: --{name.replace('_', '-')} is an option of `ck3update edit` "
+                             "itself, which takes it before the edit sees it; give the flag another name")
         h = spec.get("help", "")
         if not isinstance(h, str):
             raise PatchError(f"{where}: [params.{name}] help must be a string")

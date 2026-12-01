@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from . import gamestate as gs
 from . import translate as T
 from .characters import CharacterError, CharacterIndex, resolve_character
+from .names import norm
 
 SCOPES = ("all", "outside", "realm", "mine", "<character>", "house <character | id>", "dynasty <character | id>")
 _PLAYED = re.compile(rb"currently_played_characters=\{\s*(\d+)")      # the same reading as land.Land.player
@@ -110,6 +111,35 @@ def realm_members(g: bytes, ix: CharacterIndex) -> tuple[frozenset, int]:
     return frozenset(rulers | courtiers), len(rulers)
 
 
+def find_house(g: bytes, ix: CharacterIndex, text: str) -> int:
+    """A house by its id or its name, for an edit that names one: a number that is a house's id; else the name the
+    game shows, the name a player gave it (``localized_name``) or its key with or without the ``dynn_`` prefix.
+    Accents and case never matter. No house, or more than one of that name, is refused with the candidates."""
+    words = " ".join(str(text).split())
+    if not words:
+        raise ScopeError("name a house: its id, or its name")
+    table = houses(g, ix)
+    if words.isdigit():
+        if int(words) in table:
+            return int(words)
+        raise ScopeError(f"no house has the id {words}")
+    want = norm(words)
+    found = []
+    for hid, (_, shown) in table.items():
+        forms = ix._forms(ix.houses.get(str(hid), ""), prefixed=True) | ({norm(shown)} if shown else set())
+        if want in forms:
+            found.append(hid)
+    if len(found) == 1:
+        return found[0]
+    if not found:
+        raise ScopeError(f"no house answers to {words!r} (a house's id, or its name as the game shows it)")
+    lines = [f"  house {h} {table[h][1]}, of dynasty {table[h][0] if table[h][0] is not None else '?'}"
+             for h in sorted(found)[:10]]
+    if len(found) > 10:
+        lines.append(f"  ... and {len(found) - 10} more")
+    raise ScopeError(f"{words!r} names {len(found)} houses; give the id:\n" + "\n".join(lines))
+
+
 def _character(g: bytes, ix: CharacterIndex, text: str) -> int:
     try:
         return resolve_character(g, text, ix).id
@@ -146,10 +176,19 @@ def resolve(g: bytes, ix: CharacterIndex, text: str) -> Scope:
             if rest.isdigit() and int(rest) in table:
                 hid = int(rest)
             else:
-                cid = _character(g, ix, rest)
-                if cid not in house_of:
-                    raise ScopeError(f"{_who(ix, cid)} belongs to no house")
-                hid, via = house_of[cid], f", the house of {_who(ix, cid)}"
+                try:
+                    cid = _character(g, ix, rest)
+                except ScopeError as no_character:
+                    try:                                   # not a character: a house's own name ("house Kildare")
+                        cid, hid = None, find_house(g, ix, rest)
+                    except ScopeError as no_house:
+                        if "names" in str(no_house):       # several houses of that name: that is the useful answer
+                            raise ScopeError(f"{no_house}\n{_valid()}") from None
+                        raise no_character from None
+                if cid is not None:
+                    if cid not in house_of:
+                        raise ScopeError(f"{_who(ix, cid)} belongs to no house")
+                    hid, via = house_of[cid], f", the house of {_who(ix, cid)}"
             members = frozenset(c for c, h in house_of.items() if h == hid)
             name = table.get(hid, (None, ""))[1]
             return Scope("house", members, f"house {hid}{(' ' + name) if name else ''}{via} (its living members)")

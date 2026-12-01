@@ -763,3 +763,208 @@ def set_doctrines(ctx, params: dict):
     if problems:
         notes.append(f"forced: {'; '.join(problems)}")
     return changes, f"{where}: " + "; ".join(done) + "; " + "; ".join(n for n in notes if n)
+
+
+# --------------------------------------------------------------------------- set-house
+# How a save records a house (measured 2026-11-30 on a pair of game-written saves twelve days apart, between which a
+# cadet house was founded, and on a fresh 1.21 game): membership is the character's own ``dynasty_house=`` and nothing
+# else; a house records its head and its dynasty and never its members, a dynasty neither its houses nor its members.
+# But a character's ``culture=`` is written only where it differs from the house head's and is restored from the head
+# on load (cultures.py, E10), so a change of house alone would hand the character the new head's culture. The game
+# itself wrote the founder's culture (and, in the layout before ``rite=``, his faith) when he left his head's house;
+# this edit does the same. In the ``rite=`` layout every character carries a rite of their own, so faith needs
+# nothing. Design: 2026-11-30__19-19-28__dev-workflow-process__the-set-house-edit.md, addendum A.
+_HOUSE_LINE = re.compile(rb"(?m)^\tdynasty_house=(\d+)\r?$")
+_FAITH_LINE = re.compile(rb"(?m)^\tfaith=(\d+)\r?$")
+_ANY_RITE = re.compile(rb"(?m)^\trite=\d+\r?$")
+_HEAD_OF = re.compile(rb"(?m)^\t*head_of_house=(\d+)")
+_SUCCESSION = re.compile(rb"(?m)^\t\tsuccession=\{\s*(\d+)")
+_KIN = {"mother": ("mother",), "father": ("father",),
+        "mother's mother": ("mother", "mother"), "mother's father": ("mother", "father"),
+        "father's mother": ("father", "mother"), "father's father": ("father", "father")}
+_SOURCES = ('mother, father, "mother\'s mother", "mother\'s father", "father\'s mother", "father\'s father", '
+            '"of <character>" or "house <name or id>"')
+
+
+def _line_start(g: bytes, at: int) -> int:
+    return g.rfind(b"\n", 0, at) + 1
+
+
+def _dynasty_names(g: bytes, ix) -> dict[int, str]:
+    from . import translate as T
+    out = {}
+    for did, e in T.entries(g, "dynasties/dynasties"):
+        m = re.search(rb'(?m)^\t*(?:localized_name|name|key)="?([^"\r\n]*)"?', g[e.open:e.close])
+        out[int(did)] = ix.shown(m.group(1).decode("utf-8", "replace")) if m else ""
+    return out
+
+
+def set_house(ctx, params: dict):
+    """One character joins another house, as if born into it: their ``dynasty_house=`` changes, and their culture
+    (and faith, in a save from before ``rite=``) is written where they had left it to the head of the house they
+    leave, so they keep both. Nothing of the house or the dynasty is written: a save records neither's members. The
+    head of a house is refused. Children move only with ``with_children``."""
+    from . import holder_scope as H
+    from .characters import CharacterError, resolve_character
+    from .cultures import Cultures
+    g, ix = ctx.gamestate, ctx.characters
+    c = ix.character(int(params["who"]))
+    if c is None:
+        raise EditError(f"set-house: no living character has the id {params['who']}")
+    first = ix.shown(c.first_name)
+    she, her = ("she", "her") if c.female else ("he", "his")
+    source = " ".join(str(params["source"]).replace("’", "'").split())
+    low = source.lower()
+
+    def name_of(cid: int) -> str:
+        return f"{cid} {ix.shown(ix.first_names.get(cid, '')) or '?'}"
+
+    def house_of(cid: int) -> int | None:
+        e = _entry_of(ix, cid)
+        m = _HOUSE_LINE.search(g, e.open, e.close) if e else None
+        return int(m.group(1)) if m else None
+
+    # ---- the house to join
+    if low in _KIN:
+        person, said = c.id, f"{first}'s"
+        for hop in _KIN[low]:
+            father, mother = ix.parents.get(person, (None, None))
+            nxt = mother if hop == "mother" else father
+            if nxt is None:
+                raise EditError(f"set-house: this save records no {hop} of {name_of(person)}")
+            person = nxt
+        via = f"the house of {her} {low}, {name_of(person)}"
+    elif low.startswith("of ") and source[3:].strip():
+        who = source[3:].strip()
+        try:
+            person = resolve_character(g, who, ix).id
+        except CharacterError as exc:
+            if not (who.isdigit() and int(who) in ix.dead):
+                raise EditError(f"set-house: {exc}") from None
+            person = int(who)
+        via = f"the house of {name_of(person)}"
+    elif low.startswith("house ") and source[6:].strip():
+        person, via = None, ""
+        try:
+            new = H.find_house(g, ix, source[6:])
+        except H.ScopeError as exc:
+            raise EditError(f"set-house: {exc}") from None
+    else:
+        raise EditError(f"set-house: {source!r} is not a house to take; the source is one of {_SOURCES}")
+    if person is not None:
+        new = house_of(person)
+        if new is None:
+            raise EditError(f"set-house: {name_of(person)} belongs to no house")
+
+    table, dynasties = H.houses(g, ix), _dynasty_names(g, ix)
+
+    def house_text(hid: int) -> str:
+        d, n = table.get(hid, (None, ""))
+        return f"house {hid}{(' ' + n) if n else ''} (dynasty {d if d is not None else '?'}" \
+               f"{(' ' + dynasties[d]) if d in dynasties and dynasties[d] else ''})"
+
+    if new not in table:
+        raise EditError(f"set-house: house {new} is not in this save's houses")
+    old = house_of(c.id)
+    if old is None:
+        raise EditError(f"set-house: {c.id} {first} belongs to no house; giving a house to someone who has none is "
+                        "not built yet (this edit moves a member from one house to another)")
+    if old == new:
+        return [], f"{c.id} {first} is already of {house_text(new)}"
+
+    heads = {}
+    from . import translate as T
+    for hid, e in T.entries(g, "dynasties/dynasty_house"):
+        m = _HEAD_OF.search(g, e.open, e.close)
+        if m:
+            heads[int(hid)] = int(m.group(1))
+    if heads.get(old) == c.id:
+        raise EditError(f"set-house: {c.id} {first} is the head of {house_text(old)}; the game would have to name "
+                        "another head for it, and this edit does not choose one")
+
+    cu = Cultures(g)
+    old_layout = _ANY_RITE.search(g) is None      # before rite=: a character's faith= is left to the head too
+
+    def own(cid: int | None, pattern) -> bytes | None:
+        e = _entry_of(ix, cid) if cid is not None else None
+        m = pattern.search(g, e.open, e.close) if e else None
+        return m.group(1) if m else None
+
+    def move(cid: int) -> tuple[list, list[str]]:
+        """The changes that put one living character in the new house, and what was written to keep them as they
+        are: their culture (and faith in the old layout) where they had none of their own."""
+        e = ix.living[cid]
+        hm = _HOUSE_LINE.search(g, e.open, e.close)
+        changes = [Change(hm.start(1), hm.group(1), str(new).encode())]
+        nl = b"\r\n" if g[hm.end():hm.end() + 2] == b"\r\n" else b"\n"
+        kept, lines = [], b""
+        culture, how, _ = cu.of(cu.living[str(cid).encode()])
+        if how != "own":
+            if culture is None:
+                kept.append(f"culture not written: it does not resolve today ({how})")
+            elif cu.head_culture(str(new).encode()) != culture:
+                lines += b"\tculture=" + culture + nl
+                kept.append(f"culture {culture.decode()} written")
+        faith_line = _FAITH_LINE.search(g, e.open, e.close)
+        if old_layout and faith_line is None:
+            faith = own(heads.get(old), _FAITH_LINE)
+            if faith is None:
+                kept.append("faith not written: the head of the house left has none recorded")
+            elif own(heads.get(new), _FAITH_LINE) != faith:
+                lines += b"\tfaith=" + faith + nl
+                kept.append(f"faith {faith.decode()} written")
+        if lines:
+            # the game's order is culture, then faith or rite, then dynasty_house
+            rite = _ANY_RITE.search(g, e.open, e.close)
+            anchor = faith_line or rite
+            at = _line_start(g, anchor.start()) if anchor and b"culture=" in lines and b"faith=" not in lines \
+                else _line_start(g, hm.start())
+            changes.append(Change(at, b"", lines))
+        return changes, kept
+
+    changes, kept = move(c.id)
+    parts = [f"{c.id} {first}: {house_text(old)} -> {house_text(new)}" + (f", {via}" if via else "")]
+    d_old, d_new = table[old][0], table[new][0]
+    if d_old != d_new:
+        parts.append(f"this changes {her} dynasty from {d_old}{(' ' + dynasties.get(d_old, '')).rstrip()} to "
+                     f"{d_new}{(' ' + dynasties.get(d_new, '')).rstrip()}")
+    if kept:
+        parts.append("; ".join(kept) + f", so {she} keeps what {she} has today (without this {she} would take the "
+                     "new house head's)")
+    # ---- the player's heir
+    try:
+        player = H._player(g)
+    except H.ScopeError:
+        player = None
+    pe = ix.living.get(player) if player is not None else None
+    sm = _SUCCESSION.search(g, pe.open, pe.close) if pe else None
+    if sm and int(sm.group(1)) == c.id:
+        pd = table.get(house_of(player) or -1, (None, ""))[0]
+        parts.append(f"{she} is the player's heir: the game continues at succession only if the heir is of the "
+                     f"player's dynasty ({pd}); after this edit {she} "
+                     f"{'is' if d_new == pd else 'is NOT'} of it")
+    # ---- children
+    fam = _family(g, ix.living[c.id])
+    cm = _CHILDREN.search(g, fam[0], fam[1]) if fam else None
+    kids = [int(x) for x in cm.group(1).split()] if cm else []
+    moved, stay = [], []
+    for k in kids:
+        kh = house_of(k)
+        label = f"{name_of(k)} (house {kh if kh is not None else '-'}{'' if k in ix.living else ', dead'})"
+        if params.get("with_children") and k in ix.living and kh == old and heads.get(old) != k:
+            kc, kk = move(k)
+            changes += kc
+            moved.append(label + (f" [{'; '.join(kk)}]" if kk else ""))
+        else:
+            stay.append(label)
+    if moved:
+        parts.append(f"moved with {her}: " + ", ".join(moved))
+    if stay:
+        parts.append(f"{her} children not moved: " + ", ".join(stay)
+                     + ("" if params.get("with_children") else
+                        " (the game's own change of house takes the children along; --with-children moves those "
+                        f"of {her} old house)"))
+    elif not kids:
+        parts.append(f"{she} has no children recorded")
+    parts.append("the marriage record, titles and the two houses' own records are unchanged")
+    return changes, "; ".join(parts)

@@ -4,6 +4,13 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.189] - 2026-11-30
+
+### Added
+- A new edit, `set-house <character> <house>`, moves a character into another house: a parent's, a relative's, or one you name. The output says when that also changes their dynasty. Their culture is written so they keep the one they have today. With `--with-children`, their children of the old house move with them. Like every edit, it can be reverted.
+- An edit can now take an optional switch such as `--with-children`, for people who write their own edits.
+- The artifact scope `house <name>` accepts a house's own name, not only one of its members.
+
 ## [0.6.188] - 2026-11-30
 
 ### Fixed
@@ -2010,7 +2017,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.188...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.189...HEAD
+[0.6.189]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.188...v0.6.189
 [0.6.188]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.187...v0.6.188
 [0.6.187]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.186...v0.6.187
 [0.6.186]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.185...v0.6.186
