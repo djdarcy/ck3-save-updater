@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.188] - 2026-11-30
+
+### Fixed
+- `ck3update edit` now opens a save the game wrote uncompressed, as the documentation already said it did. It used to refuse such a save as "binary". The edited copy is written compressed, which the game reads as well, and the output says so.
+
 ## [0.6.187] - 2026-11-30
 
 ### Added
@@ -2005,7 +2010,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.187...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.188...HEAD
+[0.6.188]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.187...v0.6.188
 [0.6.187]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.186...v0.6.187
 [0.6.186]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.185...v0.6.186
 [0.6.185]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.184...v0.6.185

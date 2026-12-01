@@ -32,7 +32,7 @@ from typing import Callable
 
 from ._version import get_version
 from .config import atomic_write
-from .savefile import KIND_NAMES, KIND_UNIFIED_TEXT, CK3Save, parse_header, parse_save, write_save
+from .savefile import KIND_NAMES, SUPPORTED_KINDS, TEXT_KINDS, CK3Save, parse_header, parse_save, write_save
 
 
 class EditError(ValueError):
@@ -387,13 +387,17 @@ def output_path(save_path: Path, edit_name: str) -> Path:
 # The reader for each save header kind the editor can open: reader(data, path) -> a CK3Save whose gamestate is text.
 # A binary (melted) reader would register its kinds here; it waits on the legal answer about shipping a token table
 # (the ruling of 2026-11-08, item 7), so binary kinds are refused for now.
+# The text kinds are the shared reader's own lists, never a second list kept here: the table named kind 02 alone
+# from 0.5.7, so when the shared reader learned kind 00 (0.5.34, written as kind 02 since 0.6.37) the editor went on
+# refusing the game's own uncompressed saves, and called them binary (row E63, 2026-11-30).
 READERS: dict[int, Callable[[bytes, Path], CK3Save]] = {
-    KIND_UNIFIED_TEXT: lambda data, path: parse_save(data, source=path)}
+    kind: (lambda data, path: parse_save(data, source=path)) for kind in sorted(SUPPORTED_KINDS | TEXT_KINDS)}
 
 
 def open_context(save_path: Path) -> EditContext:
     """Read a save the editor can change, once, through the reader for its header kind, and hash the bytes read. A
-    kind with no reader (a binary save: ironman, or saved in binary mode) is refused with the sentence why."""
+    kind with no reader is refused with the sentence why: a binary save (ironman, or saved in binary mode), or
+    another kind the tool does not read, named as what it is."""
     save_path = Path(save_path)
     if not save_path.is_file():
         raise FileNotFoundError(f"save file not found: {save_path}")
@@ -401,9 +405,13 @@ def open_context(save_path: Path) -> EditContext:
     header = parse_header(data[:64])
     reader = READERS.get(header.kind)
     if reader is None:
-        raise EditError(f"{save_path.name} is a binary save (ironman, or saved in binary mode; header kind "
-                        f"{header.kind:02x}, {KIND_NAMES.get(header.kind, 'unknown')}); the editor reads text "
-                        "saves only")
+        name = KIND_NAMES.get(header.kind, "unknown")
+        if "Binary" in name:
+            raise EditError(f"{save_path.name} is a binary save (ironman, or saved in binary mode; header kind "
+                            f"{header.kind:02x}, {name}); the editor reads text saves only")
+        raise EditError(f"{save_path.name} is a kind of save the editor does not read (header kind "
+                        f"{header.kind:02x}, {name}); it reads the text saves the game writes for an ordinary "
+                        "campaign, compressed or not")
     return EditContext(reader(data, save_path), save_path, hashlib.sha256(data).hexdigest())
 
 

@@ -43,6 +43,7 @@ from .refmod import NAMED_FLAGS, make_bookmark, meta_date, pick_ruler, resolve_n
 from .rules import REGISTRY, RuleContext, missing_prerequisites, run_rules, select
 from .rules.religion_1_20 import custom_faith_names
 from .savefile import (
+    TEXT_KINDS,
     InPlaceError,
     OutputExistsError,
     SaveFormatError,
@@ -1136,6 +1137,8 @@ def cmd_edit(args) -> int:
     if len(p.changes) > len(shown):
         say(DEFAULT, f"  ... {len(p.changes) - len(shown):,} more with -v", "rules")
     say(MINIMAL, f"  output : {p.out}", "io")
+    if p.save.header.kind in TEXT_KINDS:   # the writer produces kind 02 only; said, since the kind differs from the input's
+        say(MINIMAL, "  note   : this save is uncompressed; the copy is written compressed (the game reads both)", "io")
     if args.dangerous:
         say(MINIMAL, "  --dangerous: " + (p.note or "this edit's pack does not leave this save out, so nothing was "
                                           "overridden") + "; the ledger marks the run", "rules")
