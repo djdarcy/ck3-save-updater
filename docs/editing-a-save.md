@@ -47,6 +47,7 @@ ck3update edit --list
 | `event-schedule` | queues an event for a character on a date |
 | `artifacts` | lists the artifacts a character holds (writes nothing) |
 | `give-artifact` | gives a character a copy of an artifact in the save |
+| `repair-artifacts` | restores worn artifacts to full, for you, your realm, a house or everyone |
 | `set-faith` | changes the faith or rite a character follows |
 | `set-eminent-holy-sites` | chooses which of a faith's holy sites are eminent |
 | `set-doctrines` | changes a faith's tenets and doctrines |
@@ -170,6 +171,45 @@ ck3update edit My_Campaign.ck3 give-artifact "Sadb ingen Brian" 72
 
 The receiver must already hold at least one artifact. The tool cannot yet give one to a character who has never held any. It also cannot make a new artifact from nothing.
 
+### Repairing artifacts
+
+Artifacts wear down as the years pass, and one whose durability reaches zero is gone for good. The game repairs them one at a time, for gold. Rulers the game plays repair only what they wear, so the rest of their artifacts slowly crumble.
+
+```
+ck3update edit My_Campaign.ck3 repair-artifacts realm --dry-run
+```
+
+```
+EDIT   repair-artifacts: restore artifacts' durability to their maximum, for a scope
+  save   : My_Campaign.ck3
+  target : the realm of 50822 Beidh (1,615 rulers and their courtiers): 12,330 holders in scope; 1,707 artifacts; 1,382 restored to full (+32,220.63 durability); 325 already full; 0 skipped (the game will not repair their template)
+  change at 235,884,438: b'73.25' -> b'75'
+  ...
+  ... 1,372 more with -v
+  output : My_Campaign__repair-artifacts.ck3
+dry run: nothing written
+```
+
+`repair-artifacts` restores every artifact held in a scope to full. The scope says whose artifacts:
+
+| Scope | Whose artifacts |
+|---|---|
+| `all` | every artifact in the save, including those of the dead and the relics in holy sites |
+| `outside` | everyone living outside your realm |
+| `realm` | your realm's rulers and everyone at their courts, you included |
+| `mine` | your own |
+| a character | one living character's, named as for any other edit |
+| `"house <character or id>"` | every living member of a house |
+| `"dynasty <character or id>"` | every living member of every house of a dynasty |
+
+Put a scope of more than one word in quotes. After `house` or `dynasty`, a number is the house's or dynasty's id. A name is a character, and the scope takes that character's house or dynasty. A guest at a court is not a courtier, so a guest's artifacts are not in your realm.
+
+Full means the artifact's own maximum. Most artifacts have the maximum of their rarity, but some events give one a lower maximum, and the edit keeps it. An artifact already at its maximum is left alone. Nothing is ever set above it. Only the durability changes. The artifact's owner, history and bonuses stay as they are, and it goes on wearing down as the game runs.
+
+The game will not let anyone repair a few artifacts, such as a severed head. The edit skips those and counts them on the `target` line. `--dangerous` restores them too. The edit reads which artifacts these are from the game's own files. Without the game folder it stops when the scope holds an artifact it cannot check, unless you pass `--dangerous`.
+
+At most ten `change` lines are shown, for this edit and every other. `-v` shows them all.
+
 ## Faith
 
 Three edits change faith, each the way the game would allow it in play. Each one refuses what the game refuses. The refusal names the game file and line that holds the rule. `--dangerous` writes the change anyway, and the report says what was forced.
@@ -241,6 +281,7 @@ A revert is refused once the game has saved over the file. Then the original sav
 | `--in-place` | the edited save takes the save's own name |
 | `--bak`, `--no-bak` | with `--in-place`: keep the original as `<name>.bak.ck3`, or keep no backup (see [Configuration](config.md)) |
 | `--list` | list the edits |
+| `-v` | show every `change` line, not only the first ten |
 
 ## Your own edits
 

@@ -32,6 +32,8 @@ Every `*.py` file directly in the scripts folder is a script tool, named by its 
 
 Each tool takes its saves oldest first. A save is a path, `label=path` to name its column, or `@name` from a saves file (`--saves FILE`, a TOML table `[saves]` of `name = "path"`). None of them writes to a save.
 
+To change a save, use `ck3update edit` instead ([Editing a save](editing-a-save.md)). For example, `ck3update edit My_Campaign.ck3 repair-artifacts realm --dry-run` counts the worn artifacts in your realm and writes nothing.
+
 | Tool | The question it answers |
 |---|---|
 | `record` | What does one record hold in each save, and which fields changed? `--char ID`, `--title KEY`, `--county KEY`, or `--path DATABASE --id KEY`. |

@@ -1,0 +1,15 @@
+format = 2
+id = "E14"
+name = "repair-artifacts"
+title = "restore artifacts' durability to their maximum, for a scope"
+kind = "edit"
+script = "ck3_save_migrator.builtin_edits:repair_artifacts"
+help = "Restores the durability of every artifact held in a scope to that artifact's own maximum, as a repair in the game would, for free. The scope is all (every artifact in the save), outside (held outside your realm), realm (held by your realm's rulers and their courtiers, you included), mine (your own), a character (an id, or a first name and what narrows it), house followed by a character or a house's id, or dynasty followed by a character or a dynasty's id. Put a scope of more than one word in quotes. An artifact already at its maximum is left alone, and nothing is set above it. Only the durability changes. Artifacts go on wearing down as the game runs. An artifact the game will not let anyone repair (a severed head, the Holy Myron ampulla) is skipped and counted. With --dangerous it is restored too. Try --dry-run first to see the counts."
+
+# Design: 2026-11-29__19-26-17__dev-workflow-process__the-repair-artifacts-edit.md
+# The scope is one text value holding the whole phrase ("realm", "house Murchad"), so the door's shared parameter
+# machinery needs no optional values; holder_scope.resolve reads it.
+
+[params.scope]
+type = "text"
+help = "all, outside, realm, mine, a character, house <character or id>, or dynasty <character or id>"

@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.187] - 2026-11-30
+
+### Added
+- A new edit, `repair-artifacts <scope>`, restores worn artifacts to full durability in one go: yours (`mine`), your realm's, everyone outside it, everyone, one character's, one house's or one dynasty's. An artifact already at full is left alone, and nothing is set above an artifact's own maximum. Artifacts still wear down afterwards as the game decides. Like every edit, it can be reverted.
+
+### Fixed
+- The editor now sees every artifact in a save. It used to miss artifacts written in an unusual layout: 55 of 4,757 in one campaign. It also shows at most ten change lines per edit, with `-v` for the rest.
+
 ## [0.6.186] - 2026-11-29
 
 ### Added
@@ -1997,7 +2005,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.186...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.187...HEAD
+[0.6.187]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.186...v0.6.187
 [0.6.186]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.185...v0.6.186
 [0.6.185]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.184...v0.6.185
 [0.6.184]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.183...v0.6.184

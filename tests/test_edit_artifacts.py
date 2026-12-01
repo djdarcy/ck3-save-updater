@@ -60,6 +60,25 @@ def test_the_artifacts_of_a_save_are_read_with_owner_name_and_type():
     assert A.next_id(arts) == 3 and A.next_id({}) == 0                            # the slot after the highest
 
 
+def test_the_reader_sees_every_entry_of_the_database_whatever_its_indentation():
+    """E61: one of our writers put entries at column 0 (``4836={``), and a reader by indentation missed all 55 in the
+    founding campaign's 1.20 save. The count is the database's own entry count, the column-0 entry's own fields are
+    read (not its history's), and its span keeps the bytes as written, so a copy of it is byte for byte."""
+    from ck3_save_migrator import gamestate as gs
+    flush = (b'4836={\n\t\t\tname="Banner"\n\t\t\tdurability=31.66\n\t\t\tmax_durability=40\n\t\t\thistory={\n'
+             b"\t\t\t\tentries={ {\n\t\t\t\t\t\ttype=created\n\t\t\t\t\t\towner=12\n\t\t\t\t\t}\n }\n\t\t\t}\n"
+             b"\t\t\towner=11\n\t\t\ttemplate=house_banner_template\n\t\t}")
+    g = G.replace(LANTERN + b"\n", LANTERN + b"\n" + flush + b"\n")
+    db = gs.locate(g, "artifacts/artifacts")
+    assert len(A.artifacts(g)) == sum(1 for _ in gs.iter_entries(g, db.open + 1, db.close)) == 3
+    a = A.artifacts(g)[4836]
+    assert (a.name, a.owner, a.durability, a.max_durability, a.template) == \
+        ("Banner", 11, "31.66", "40", "house_banner_template")
+    assert g[a.start:a.end] == flush and g[a.durability_at[0]:a.durability_at[1]] == b"31.66"
+    assert A.next_id(A.artifacts(g)) == 4837
+    assert A.copy_entry(g, a, 4837, 12) == flush.replace(b"4836={", b"4837={").replace(b"owner=11", b"owner=12")
+
+
 def test_the_view_lists_what_a_character_holds_and_writes_nothing(save, capsys):
     assert cli.main(["edit", str(save), "artifacts", "12"]) == 0
     lines = capsys.readouterr().out.splitlines()

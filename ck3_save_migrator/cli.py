@@ -1127,8 +1127,14 @@ def cmd_edit(args) -> int:
     say(MINIMAL, f"EDIT   {p.edit.name}: {p.edit.title}", "rules")
     say(MINIMAL, f"  save   : {save_path}", "io")
     say(MINIMAL, f"  target : {p.what}", "rules")
-    for c in p.changes:
+    # at most ten change lines, for every edit and revert; -v shows them all (a bulk edit such as
+    # repair-artifacts all plans thousands; the ledger keeps every one either way)
+    every = get_output().is_level_active(EXTRA, "rules")
+    shown = p.changes if every else p.changes[:10]
+    for c in shown:
         say(DEFAULT, f"  change at {c.offset:,}: {c.before[:80]!r} -> {c.after[:80]!r}", "rules")
+    if len(p.changes) > len(shown):
+        say(DEFAULT, f"  ... {len(p.changes) - len(shown):,} more with -v", "rules")
     say(MINIMAL, f"  output : {p.out}", "io")
     if args.dangerous:
         say(MINIMAL, "  --dangerous: " + (p.note or "this edit's pack does not leave this save out, so nothing was "

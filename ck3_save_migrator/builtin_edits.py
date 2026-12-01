@@ -220,6 +220,77 @@ def give_artifact(ctx, params: dict):
     return [entry, listed], what
 
 
+# --------------------------------------------------------------------------- repair-artifacts
+# An artifact's record holds durability=<n> and its own max_durability=<n> (every artifact of the saves read carries
+# both); full is that stored maximum, not the rarity's default. The repair writes the maximum's digits over the
+# durability's, and nothing else of the record. Design: 2026-11-29__19-26-17__dev-workflow-process__the-repair-
+# artifacts-edit.md (section 3; the investigation 2026-11-29__19-22-54).
+def _amount(text: str):
+    from decimal import Decimal, InvalidOperation
+    try:
+        return Decimal(text)
+    except (InvalidOperation, ValueError):
+        return None
+
+
+def repair_artifacts(ctx, params: dict):
+    """Restore the durability of every artifact a scope's holders hold to that artifact's own maximum. An artifact
+    already at or above its maximum is left alone; nothing is ever written above the maximum. An artifact whose
+    template the game will not repair is skipped and counted, unless ``--dangerous``."""
+    from .artifacts import artifacts, repair_forbidden
+    from .holder_scope import ScopeError, resolve
+    g = ctx.gamestate
+    try:
+        scope = resolve(g, ctx.characters, str(params["scope"]))
+    except ScopeError as exc:
+        raise EditError(f"repair-artifacts: {exc}") from None
+    arts = sorted((a for a in artifacts(g).values() if scope.holds(a.owner)), key=lambda a: a.start)
+    worn, full, unread = [], 0, 0
+    for a in arts:
+        now, top = _amount(a.durability), _amount(a.max_durability)
+        if now is None or top is None or a.durability_at is None or a.max_at is None:
+            unread += 1
+        elif now < top:
+            worn.append((a, now, top))
+        else:
+            full += 1
+    templated = [x for x in worn if x[0].template]
+    forbidden: dict[str, str] = {}
+    unchecked = False
+    if templated:
+        if ctx.game_dir is not None:
+            forbidden = repair_forbidden(ctx.game_dir)
+        elif not ctx.dangerous:
+            raise EditError("repair-artifacts: the game folder was not found, so the artifacts' templates cannot be "
+                            "checked for ones the game will not repair (set CK3_GAME_DIR, or pass --dangerous to "
+                            "repair them unchecked)")
+        else:
+            unchecked = True
+    changes, skipped, forced, restored = [], 0, 0, 0
+    gained = 0
+    for a, now, top in worn:
+        if a.template in forbidden:
+            if not ctx.dangerous:
+                skipped += 1
+                continue
+            forced += 1
+        s, e = a.durability_at
+        changes.append(Change(s, g[s:e], a.max_durability.encode()))
+        restored += 1
+        gained += top - now
+    holders = len(scope.holders) if scope.holders is not None else len({a.owner for a in arts if a.owner is not None})
+    parts = [f"{holders:,} holder{'' if holders == 1 else 's'} in scope", f"{len(arts):,} artifacts",
+             f"{restored:,} restored to full (+{f'{gained.normalize():,f}' if restored else '0'} durability)",
+             f"{full:,} already full", f"{skipped:,} skipped (the game will not repair their template)"]
+    if forced:
+        parts.append(f"{forced:,} whose template the game will not repair restored anyway (--dangerous)")
+    if unchecked:
+        parts.append("templates not checked: no game folder (--dangerous)")
+    if unread:
+        parts.append(f"{unread:,} with no durability or maximum to read, left alone")
+    return changes, f"{scope.label}: " + "; ".join(parts)
+
+
 # --------------------------------------------------------------------------- acknowledge-child
 # The state the game itself writes for "the husband's son in law, another man's in blood" (1,351 characters in the
 # founding campaign): the legal father lists the child, the child's own `real_father=` names the real one, and the
