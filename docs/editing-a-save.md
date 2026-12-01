@@ -235,7 +235,7 @@ ck3update edit My_Campaign.ck3 set-house Litava mother --dry-run
 
 - `mother` or `father`: that parent's house.
 - `"mother's mother"`, `"mother's father"`, `"father's mother"` or `"father's father"`: a grandparent's house.
-- `"of <character>"`: the house of anyone you name, such as a spouse or a sibling.
+- `"of <character>"`: the house of anyone you name, such as a spouse or a sibling. The dead count too: when no living character answers to the name, the dead the save keeps are searched, so `"of Bruide"` finds a dead grandfather. If a living character has the name, they come first.
 - `"house <name or id>"`: a house you name. If two houses share the name, the tool lists them and asks for the id.
 
 Put a value of more than one word in quotes.

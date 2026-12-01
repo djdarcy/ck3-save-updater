@@ -60,6 +60,7 @@ class Character:
     titles: tuple = ()           # keys of the titles held
     open: int = 0                # the entry's "{" and "}" in the gamestate
     close: int = 0
+    dead: bool = False           # found among the dead (find_dead); a living lookup never returns one
 
 
 class CharacterIndex:
@@ -91,18 +92,26 @@ class CharacterIndex:
         out.discard("")
         return out
 
-    @cached_property
-    def first_name_index(self) -> dict:
-        """folded first-name form -> ids of the living with that first name."""
+    def _name_index(self, space: dict) -> dict:
         out: dict = {}
         forms: dict = {}
-        for cid, e in self.living.items():
+        for cid, e in space.items():
             fn = _field(self.g[e.open:e.close], b"first_name")
             if fn not in forms:
                 forms[fn] = self._forms(fn)
             for f in forms[fn]:
                 out.setdefault(f, []).append(cid)
         return out
+
+    @cached_property
+    def first_name_index(self) -> dict:
+        """folded first-name form -> ids of the living with that first name."""
+        return self._name_index(self.living)
+
+    @cached_property
+    def dead_first_name_index(self) -> dict:
+        """folded first-name form -> ids of the dead kept whole (``dead_unprunable``) with that first name."""
+        return self._name_index(self.dead)
 
     @cached_property
     def date(self) -> tuple[int, int, int] | None:
@@ -173,13 +182,24 @@ class CharacterIndex:
         return Character(cid, _field(body, b"first_name"), bool(_FEMALE.search(body)), birth, age, house,
                          self.houses.get(house, ""), father, mother, tuple(self.titles.get(cid, ())), e.open, e.close)
 
+    def dead_character(self, cid: int) -> Character | None:
+        """A dead character kept whole (``dead_unprunable``): no age, no titles held, ``dead`` set."""
+        e = self.dead.get(cid)
+        if e is None:
+            return None
+        body = self.g[e.open:e.close]
+        house = _field(body, b"dynasty_house")
+        father, mother = self.parents.get(cid, (None, None))
+        return Character(cid, _field(body, b"first_name"), bool(_FEMALE.search(body)), _field(body, b"birth"), None,
+                         house, self.houses.get(house, ""), father, mother, (), e.open, e.close, dead=True)
+
     def describe(self, c: Character) -> str:
         """One candidate line: id, sex, age, house, parents, titles."""
         def parent(p):
             return f"{p} {self.shown(self.first_names.get(p, '')) or '?'}" if p is not None else "-"
         house = f"{c.house_id} {self.shown(c.house)}".strip() if c.house_id else "-"
         titles = ", ".join(self.shown(t) for t in c.titles) or "-"
-        age = f"age {c.age}" if c.age is not None else "age ?"
+        age = "dead" if c.dead else f"age {c.age}" if c.age is not None else "age ?"
         return (f"{c.id:>10}  {self.shown(c.first_name)} ({'F' if c.female else 'M'}, {age}, born {c.birth or '?'})  "
                 f"house {house}  father {parent(c.father)}  mother {parent(c.mother)}  titles {titles}")
 
@@ -207,41 +227,60 @@ class CharacterIndex:
         """The living characters answering to ``text``: an id, or a first name and narrowing words. The first name
         is one word or more ("Iomaíocht Máel-Mórda"), the narrowing words a parent's first name, the house or a title,
         each one word or more; particles ("nic", "of") are skipped; accents and case never matter."""
+        return self._find(text, self.first_name_index, self.character)
+
+    def find_dead(self, text: str) -> list[Character]:
+        """The dead kept whole (``dead_unprunable``) answering to ``text``, read as ``find`` reads it; a dead
+        character holds no title, so the narrowing words are a parent's first name or the house."""
+        return self._find(text, self.dead_first_name_index, self.dead_character)
+
+    def _find(self, text: str, index: dict, build) -> list[Character]:
         pieces = text.split()
         if not pieces:
             return []
         if len(pieces) == 1 and pieces[0].isdigit():
-            c = self.character(int(pieces[0]))
+            c = build(int(pieces[0]))
             return [c] if c else []
         found: dict = {}
         for k in range(1, len(pieces) + 1):
             rest = [p for p in pieces[k:] if p.lower() not in PARTICLES]
-            for cid in self.first_name_index.get(norm(" ".join(pieces[:k])), ()):
+            for cid in index.get(norm(" ".join(pieces[:k])), ()):
                 if cid in found:
                     continue
-                c = self.character(cid)
+                c = build(cid)
                 if self._covered(rest, self._narrowers(c)):
                     found[cid] = c
         return list(found.values())
+
+
+def _resolve(ix: CharacterIndex, text: str, found: list[Character], who: str) -> Character:
+    if len(found) == 1:
+        return found[0]
+    text = " ".join(text.split())
+    if not found:
+        if text.isdigit():
+            raise CharacterError(f"no {who} character has the id {text}")
+        raise CharacterError(f"no {who} character answers to {text!r} (a first name, then a parent's first name, "
+                             "the house's name" + (" or a title held)" if who == "living" else ")"))
+    found.sort(key=lambda c: (c.age if c.age is not None else 999, c.id))
+    lines = [ix.describe(c) for c in found[:CANDIDATES_SHOWN]]
+    more = len(found) - CANDIDATES_SHOWN
+    if more > 0:
+        lines.append(f"  ... and {more} more")
+    raise CharacterError(f"{text!r} matches {len(found)} {who} characters; give the id, or add a parent's first "
+                         "name, the house's name" + (" or a title" if who == "living" else "") + ":\n"
+                         + "\n".join(lines))
 
 
 def resolve_character(gamestate: bytes, text: str, index: CharacterIndex | None = None) -> Character:
     """Exactly one living character for ``text``, or a CharacterError saying what matched and how to narrow it.
     The door passes its context's index, so resolving and the edit that follows read the characters once."""
     ix = index or CharacterIndex(gamestate)
-    found = ix.find(text)
-    if len(found) == 1:
-        return found[0]
-    text = " ".join(text.split())
-    if not found:
-        if text.isdigit():
-            raise CharacterError(f"no living character has the id {text}")
-        raise CharacterError(f"no living character answers to {text!r} (a first name, then a parent's first name, "
-                             "the house's name or a title held)")
-    found.sort(key=lambda c: (c.age if c.age is not None else 999, c.id))
-    lines = [ix.describe(c) for c in found[:CANDIDATES_SHOWN]]
-    more = len(found) - CANDIDATES_SHOWN
-    if more > 0:
-        lines.append(f"  ... and {more} more")
-    raise CharacterError(f"{text!r} matches {len(found)} living characters; give the id, or add a parent's first "
-                         "name, the house's name or a title:\n" + "\n".join(lines))
+    return _resolve(ix, text, ix.find(text), "living")
+
+
+def resolve_dead_character(gamestate: bytes, text: str, index: CharacterIndex | None = None) -> Character:
+    """Exactly one dead character kept whole for ``text`` (see ``CharacterIndex.find_dead``), or a CharacterError
+    with the candidates, as ``resolve_character`` does for the living."""
+    ix = index or CharacterIndex(gamestate)
+    return _resolve(ix, text, ix.find_dead(text), "dead")

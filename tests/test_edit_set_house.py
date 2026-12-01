@@ -179,6 +179,16 @@ def test_the_plan_names_the_dynasty_change_the_heir_and_the_culture(tmp_path, ca
     assert sorted(f.name for f in tmp_path.iterdir()) == ["Camp.ck3"]           # --dry-run wrote nothing
 
 
+def test_a_dynasty_known_only_by_its_key_shows_no_name(tmp_path, capsys):
+    """A dynasty's key= is a history id ("661"); the plan shows the id alone, never the key as if it were a name
+    (seen on the campaign: "dynasty 1951 12270", 2026-12-01)."""
+    save = make(tmp_path, BODY.replace(b'60={\n\tlocalized_name="Kildare"\n', b'60={\n\tkey="12270"\n'))
+    run(save, "Litava", "mother", "--dry-run")
+    said = capsys.readouterr()
+    out = said.out + said.err
+    assert "house 200 Kildare (dynasty 60) ->" in out and "12270" not in out
+
+
 def test_a_house_of_the_same_dynasty_announces_no_change_of_dynasty(tmp_path, capsys):
     save = make(tmp_path)
     run(save, "Odo", "of Wim", "--dry-run")

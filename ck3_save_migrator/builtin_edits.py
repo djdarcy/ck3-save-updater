@@ -794,7 +794,8 @@ def _dynasty_names(g: bytes, ix) -> dict[int, str]:
     from . import translate as T
     out = {}
     for did, e in T.entries(g, "dynasties/dynasties"):
-        m = re.search(rb'(?m)^\t*(?:localized_name|name|key)="?([^"\r\n]*)"?', g[e.open:e.close])
+        # a dynasty's key= is its history id ("661"), not a name: only localized_name= or name= names it
+        m = re.search(rb'(?m)^\t*(?:localized_name|name)="?([^"\r\n]*)"?', g[e.open:e.close])
         out[int(did)] = ix.shown(m.group(1).decode("utf-8", "replace")) if m else ""
     return out
 
@@ -805,7 +806,7 @@ def set_house(ctx, params: dict):
     leave, so they keep both. Nothing of the house or the dynasty is written: a save records neither's members. The
     head of a house is refused. Children move only with ``with_children``."""
     from . import holder_scope as H
-    from .characters import CharacterError, resolve_character
+    from .characters import CharacterError, resolve_character, resolve_dead_character
     from .cultures import Cultures
     g, ix = ctx.gamestate, ctx.characters
     c = ix.character(int(params["who"]))
@@ -836,13 +837,23 @@ def set_house(ctx, params: dict):
         via = f"the house of {her} {low}, {name_of(person)}"
     elif low.startswith("of ") and source[3:].strip():
         who = source[3:].strip()
+        dead = ""
         try:
             person = resolve_character(g, who, ix).id
-        except CharacterError as exc:
-            if not (who.isdigit() and int(who) in ix.dead):
-                raise EditError(f"set-house: {exc}") from None
-            person = int(who)
-        via = f"the house of {name_of(person)}"
+        except CharacterError as living_exc:
+            n_dead = len(ix.find_dead(who))
+            if not ix.find(who):                    # nobody living answers: the dead kept whole may (a grandmother)
+                try:
+                    person, dead = resolve_dead_character(g, who, ix).id, " (dead)"
+                except CharacterError as dead_exc:
+                    if n_dead:
+                        raise EditError(f"set-house: {dead_exc}") from None
+                    raise EditError(f"set-house: {living_exc}; no dead character answers to it either") from None
+            else:                                   # several living answer: that is the list to choose from
+                also = (f"\n{n_dead} dead character{'' if n_dead == 1 else 's'} also answer{'s' if n_dead == 1 else ''}"
+                        " to it: give the id, or narrow by the house or a parent so that no living one answers")
+                raise EditError(f"set-house: {living_exc}{also if n_dead else ''}") from None
+        via = f"the house of {name_of(person)}{dead}"
     elif low.startswith("house ") and source[6:].strip():
         person, via = None, ""
         try:

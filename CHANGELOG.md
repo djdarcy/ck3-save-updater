@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.190] - 2026-12-01
+
+### Changed
+- `set-house` can take its house from a dead character named by name ("of Belet Bulanid"), not only by id. When a name fits several people, living or dead, the edit lists them and asks for more.
+
+### Fixed
+- A dynasty with no name of its own no longer shows an internal key as if it were its name.
+
 ## [0.6.189] - 2026-11-30
 
 ### Added
@@ -2017,7 +2025,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.189...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.190...HEAD
+[0.6.190]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.189...v0.6.190
 [0.6.189]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.188...v0.6.189
 [0.6.188]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.187...v0.6.188
 [0.6.187]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.186...v0.6.187
