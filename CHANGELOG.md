@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.196] - 2026-12-04
+
+### Fixed
+- `set-house` keeps the mark game 1.21.1 puts on a character of their mother's house. It adds the mark when a character joins their mother's house and removes it when they join another.
+
 ## [0.6.195] - 2026-12-04
 
 ### Changed
@@ -2057,7 +2062,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.195...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.196...HEAD
+[0.6.196]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.195...v0.6.196
 [0.6.195]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.194...v0.6.195
 [0.6.194]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.193...v0.6.194
 [0.6.193]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.192...v0.6.193

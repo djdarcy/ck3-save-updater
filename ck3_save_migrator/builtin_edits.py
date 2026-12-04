@@ -788,6 +788,10 @@ _FAITH_LINE = re.compile(rb"(?m)^\tfaith=(\d+)\r?$")
 _ANY_RITE = re.compile(rb"(?m)^\trite=\d+\r?$")
 _HEAD_OF = re.compile(rb"(?m)^\t*head_of_house=(\d+)")
 _SUCCESSION = re.compile(rb"(?m)^\t\tsuccession=\{\s*(\d+)")
+# game 1.21.1 marks a character whose house is the mother's: on the one save it wrote, 4,559 of 4,559 whose house is
+# the mother's and not the father's carry it, 0 of 42,597 in the father's (measured 2026-12-04)
+_FROM_MOTHER = re.compile(rb"(?m)^\thouse_from_mother=yes\r?\n")
+_BEFORE_FROM_MOTHER = re.compile(rb"(?m)^\t(?:birth|female|was_playable)=[^\n]*\n")
 _KIN = {"mother": ("mother",), "father": ("father",),
         "mother's mother": ("mother", "mother"), "mother's father": ("mother", "father"),
         "father's mother": ("father", "mother"), "father's father": ("father", "father")}
@@ -969,6 +973,37 @@ def set_house(ctx, params: dict):
         m = pattern.search(g, e.open, e.close) if e else None
         return m.group(1) if m else None
 
+    marked = _FROM_MOTHER.search(g) is not None   # the layout 1.21.1 writes: decided by the save, never its version
+    movers = {c.id}                               # whose house is `new` after the edit (a child's mother may be one)
+
+    def from_mother(cid: int, e) -> tuple[list, str]:
+        """``house_from_mother=yes``, as the game itself has it (the director's addendum B, 2026-12-04): written
+        when the new house is the mother's and not the father's, removed when it is not the mother's, left as it is
+        when both parents are of the new house (the houses cannot say which parent it came from). Only on a save
+        where someone carries the mark."""
+        if not marked:
+            return [], ""
+        father, mother = ix.parents.get(cid, (None, None))
+
+        def after(p):
+            return None if p is None else new if p in movers else house_of(p)
+
+        has = _FROM_MOTHER.search(g, e.open, e.close)
+        if after(mother) == new:
+            if after(father) == new or has:
+                return [], ""
+            ends = [m.end() for m in _BEFORE_FROM_MOTHER.finditer(g, e.open, e.close)]
+            if not ends:
+                return [], "house_from_mother not written: the entry has no birth line to place it after"
+            at = max(ends)
+            nl = b"\r\n" if g[at - 2:at] == b"\r\n" else b"\n"
+            return [Change(at, b"", b"\thouse_from_mother=yes" + nl)], \
+                "house_from_mother=yes written (the game marks a character of the mother's house so)"
+        if has:
+            return [Change(has.start(), has.group(0), b"")], \
+                "house_from_mother removed (the new house is not the mother's)"
+        return [], ""
+
     def move(cid: int) -> tuple[list, list[str]]:
         """The changes that put one living character in the new house, and what was written to keep them as they
         are: their culture (and faith in the old layout) where they had none of their own."""
@@ -999,8 +1034,17 @@ def set_house(ctx, params: dict):
             at = _line_start(g, anchor.start()) if anchor and b"culture=" in lines and b"faith=" not in lines \
                 else _line_start(g, hm.start())
             changes.append(Change(at, b"", lines))
+        mark, said = from_mother(cid, e)
+        if mark and mark[0].before == b"" and len(changes) > 1 and changes[1].offset == mark[0].offset:
+            # the mark and the culture line land at one place: one insertion, the mark first (the game's order)
+            changes[1] = Change(mark[0].offset, b"", mark[0].after + changes[1].after)
+        else:
+            changes += mark
+        if said:
+            marks.append((cid, said))
         return changes, kept
 
+    marks: list = []
     changes, kept = move(c.id)
     parts = [f"{c.id} {first}: {house_text(old)} -> {house_text(new)}" + (f", {via}" if via else "")]
     d_old, d_new = table[old][0], table[new][0]
@@ -1010,6 +1054,7 @@ def set_house(ctx, params: dict):
     if kept:
         parts.append("; ".join(kept) + f", so {she} keeps what {she} has today (without this {she} would take the "
                      "new house head's)")
+    parts += [said for cid, said in marks if cid == c.id]
     # ---- the player's heir
     try:
         player = H._player(g)
@@ -1026,16 +1071,25 @@ def set_house(ctx, params: dict):
     fam = _family(g, ix.living[c.id])
     cm = _CHILDREN.search(g, fam[0], fam[1]) if fam else None
     kids = [int(x) for x in cm.group(1).split()] if cm else []
-    moved, stay = [], []
+    moved, stay, left_marked = [], [], []
     for k in kids:
         kh = house_of(k)
         label = f"{name_of(k)} (house {kh if kh is not None else '-'}{'' if k in ix.living else ', dead'})"
         if params.get("with_children") and k in ix.living and kh == old and heads.get(old) != k:
             kc, kk = move(k)
+            kk = kk + [said for cid, said in marks if cid == k]
             changes += kc
             moved.append(label + (f" [{'; '.join(kk)}]" if kk else ""))
         else:
             stay.append(label)
+            ke = ix.living.get(k)
+            if marked and ke is not None and kh == old and ix.parents.get(k, (None, None))[1] == c.id \
+                    and _FROM_MOTHER.search(g, ke.open, ke.close):
+                left_marked.append(name_of(k))
+    if left_marked:
+        # the director, 2026-12-04: said in the plan until a load shows what the game does with such a child
+        parts.append(f"{', '.join(left_marked)}: their house came from {her}; they stay in it; the game's own saves "
+                     f"have no such case; --with-children moves them with {her}")
     if moved:
         parts.append(f"moved with {her}: " + ", ".join(moved))
     if stay:
