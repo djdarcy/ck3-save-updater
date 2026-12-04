@@ -68,6 +68,54 @@ def test_how_it_will_be_answered_is_said_for_each_kind(monkeypatch):
     assert "duchies: asked at the prompt" in asking[1]
 
 
+# ---- the other pass of the route (the director, 2026-12-04, after the measurement that the four questions are
+# spread over two runs: "a player should not learn of half his choices after his first load")
+def route(first: bool, game: str = "1.21.1"):
+    """The plan's steps as a 1.20 save's route lists them: to_1_20 (never runs here), to_1_21, repair_1_21. ``first``
+    is the run before the first load (to_1_21 runs); otherwise the repair run on the game's save. The packs' spans
+    are the shipped ones: only a pack whose ``game`` span takes this game is another pass of this route."""
+    rows = (("R14", "to_1_20", False), ("R50", "to_1_21", first), ("R41", "to_1_21", first), ("R9", "to_1_21", first),
+            ("R46", "repair_1_21", not first), ("R42", "repair_1_21", not first), ("R55", "repair_1_21", not first))
+    return NS(steps=[NS(id=i, pack=p, will_run=w) for i, p, w in rows], game={"version": game})
+
+
+def test_the_first_run_says_what_the_repair_pass_can_also_ask(monkeypatch):
+    said = said_by(monkeypatch, route(first=True), NS(auto=None), None)
+    assert [s.split(":")[1].strip() for s in said[:2]] == ["duchies", "lost_buildings"]
+    assert said[2:] == ["question  : after your first load, the repair pass can also ask: resources, lost_land"]
+
+
+def test_the_repair_run_does_not_announce_the_pass_before_it(monkeypatch):
+    said = said_by(monkeypatch, route(first=False), NS(auto=None), None)
+    assert [s.split(":")[1].strip() for s in said] == ["resources", "lost_land", "lost_buildings"]
+    assert not any("after your first load" in s for s in said)
+
+
+def test_one_file_serves_both_runs_and_each_says_what_it_left(tmp_path, monkeypatch):
+    f = tmp_path / "answers.txt"
+    f.write_text("resources=keep\nduchies=leave\nlost_land=strict\nlost_buildings=grow\n", encoding="utf-8")
+    first = said_by(monkeypatch, route(first=True), NS(auto=[f"@{f}"]), False)
+    assert first[-1] == "question  : not asked in this run, for the other pass: resources=keep, lost_land=strict"
+    assert first[0].startswith(f"question  : duchies: leave (--auto @{f})")
+    second = said_by(monkeypatch, route(first=False), NS(auto=[f"@{f}"]), False)
+    assert second[-1] == "question  : not asked in this run, for the other pass: duchies=leave"
+
+
+def test_a_pack_for_another_game_version_is_not_announced(monkeypatch):
+    """An old save updated for a 1.20 game: to_1_20 runs, and the 1.21 packs are listed as not selected. They are
+    not passes of this route (their game span is 1.21), so nothing is said of them (tests/test_status_layout.py
+    first showed this: 'the to_1_21 pass can also ask' on a 1.20 game)."""
+    plan = NS(steps=[NS(id="R14", pack="to_1_20", will_run=True), NS(id="R50", pack="to_1_21", will_run=False),
+                     NS(id="R55", pack="repair_1_21", will_run=False)], game={"version": "1.20.1.2"})
+    said = said_by(monkeypatch, plan, NS(auto=["lost_land=s"]), False)
+    assert [s.split(":")[1].strip() for s in said] == ["duchies"]
+
+
+def test_a_plan_whose_steps_name_no_pack_says_neither_line(monkeypatch):       # a guard: the lines need the packs
+    said = said_by(monkeypatch, plan_of("R50", "R41"), NS(auto=["resources=k"]), False)
+    assert len(said) == 2 and all("other pass" not in s and "first load" not in s for s in said)
+
+
 # ---- the answers file
 def answers(tmp_path, text: str):
     f = tmp_path / "answers.txt"

@@ -62,6 +62,7 @@ def outcome(r) -> dict[str, dict]:
         why[fam(old)][w.split(":")[-1].strip()[:70]] += 1
     for _, old, w in r.dropped:
         o[fam(old)]["dropped"] += 1
+        why[fam(old)]["dropped: " + re.sub(r"\d+", "N", w)[:70]] += 1     # the carry's own reason (E68: it was not kept)
     for _, old, _ in r.open:
         o[fam(old)]["open"] += 1
     return o, why
@@ -90,7 +91,7 @@ def main() -> None:
             w = n - c["refused"] - c["dropped"] - c["open"]
             rows.setdefault(f, {})[label] = {"written": max(w, 0), "kept_locked": c["kept_locked"],
                                              "refused": c["refused"], "dropped": c["dropped"], "open": c["open"],
-                                             "why": why[f].most_common(2)}
+                                             "why": why[f].most_common(4)}
     prop = proposal_rows()
     out = []
     for f in sorted(rows, key=lambda x: (-seen.get(x, 0), x)):

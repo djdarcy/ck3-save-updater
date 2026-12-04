@@ -15,8 +15,14 @@ MAPPED = {"pastures", "cereal_fields", "ramparts", "outposts", "farm_estates"}
 WONDER = {"pam_abbey_of_st_gall", "pam_lateran_basilica", "pam_palais_de_papes", "pam_reims_cathedral",
           "great_project_cathedral"}
 DUCHY = {"royal_forest", "march", "blacksmiths", "jousting_lists"}
-RESOURCE = {"quarries", "logging_camps", "orchards", "elephant_pens", "wind_furnace", "windmills", "qanats",
-            "murex_farm", "spice_plantation", "hillside_grazing"}
+sys.path.insert(0, __file__.replace("\\", "/").rsplit("/tests/", 1)[0])
+from ck3_save_migrator.carry_1_21 import RESOURCE_FAMILIES  # noqa: E402
+
+# The families R46 carries are the code's own list, never typed here (E68, 2026-12-04: this file listed ten by hand
+# where carry_1_21.RESOURCE_FAMILIES holds four, and the set said "handled" for six that nothing carries).
+RESOURCE = set(RESOURCE_FAMILIES)
+RESOURCE_KIND_NOT_CARRIED = {"wind_furnace", "windmills", "qanats", "murex_farm", "spice_plantation",
+                             "hillside_grazing"} - RESOURCE      # resource-type by the proposal; no rule carries them
 QUESTION = {"guild_halls": "Q1", "regimental_grounds": "Q2", "tax_assessor": "Q3", "market_villages": "Q4",
             "hill_farms": "Q5", "stilted_granaries": "Q6", "breweries": "Q7", "smiths": "Q8", "warrior_lodges": "Q9",
             "megalith": "Q10"}
@@ -42,6 +48,10 @@ def account(x: dict) -> tuple[str, str, str]:
     if f in RESOURCE:
         return ("handled", "R46 (carry_resource_districts, the repair pass) into the province's resource slot",
                 "Q11 open: also a regular row? On the route alone (no repair pass) not carried")
+    if f in RESOURCE_KIND_NOT_CARRIED:
+        return ("unhandled", "carried by nothing: not in carry_1_21.RESOURCE_FAMILIES, and no row in the table (E68)",
+                f"reopens when R46 gains the family or the table a row; {n} in the campaign. The 1.21 buildings the "
+                "proposal names for these need district levels R46 never writes")
     if f in QUESTION:
         return ("unhandled", f"no pick yet: the proposal's {QUESTION[f]}, a card on the review page v4",
                 f"reopens when djdarcy answers {QUESTION[f]}; {n} in the campaign")

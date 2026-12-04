@@ -572,9 +572,42 @@ def say_choices(plan, args, asking: bool) -> None:
     run, in the report. ``asking`` is None for ``status``, which has no run in view: it gives each default."""
     from .choices import COMMAND_LINE, KINDS, read_auto
     from .policies import questions
-    running = {s.id for s in plan.steps if s.will_run}
-    kinds = [k for k, rules in questions().items() if running.intersection(rules)]
-    if not kinds:
+    steps, asked = list(plan.steps), questions()
+    running = {s.id for s in steps if s.will_run}
+    kinds = [k for k, rules in asked.items() if running.intersection(rules)]
+    # The questions of a pass this plan does not run (the director, 2026-12-04: "a player should not learn of half
+    # his choices after his first load"). A pack none of whose rules runs here is another pass of the route; where
+    # its rules stand after the last one that runs, it is the pass that follows. Read from the same map.
+    live = {getattr(s, "pack", None) for s in steps if s.will_run}
+    last = max((n for n, s in enumerate(steps) if s.will_run), default=-1)
+    game = (getattr(plan, "game", None) or {}).get("version")
+    for_this_game: dict = {}
+
+    def follows(pack: str) -> bool:
+        """A shipped pack whose ``game`` span takes this game: with this install it runs on a later state of the
+        save (the repair pass, on the game's own save). A pack for another game version is not on this route."""
+        if pack not in for_this_game:
+            from .patches import PatchError, read_pack
+            from .patches.model import span_matches
+            try:
+                span = (read_pack(pack).applies or {}).get("game")
+            except (PatchError, OSError, ValueError):
+                span = None
+            for_this_game[pack] = bool(game and span and span_matches(span, game))
+        return for_this_game[pack]
+
+    other, later = set(), {}
+    for n, s in enumerate(steps):
+        pack = getattr(s, "pack", None)
+        if s.will_run or pack is None or pack in live or not follows(pack):
+            continue
+        for k, rules in asked.items():
+            if s.id in rules and k not in kinds:
+                other.add(k)
+                if 0 <= last < n and k not in later.setdefault(pack, []):
+                    later[pack].append(k)
+    later = {p: [k for k in asked if k in ks] for p, ks in later.items() if ks}
+    if not kinds and not later:
         return
     auto, sources = read_auto(getattr(args, "auto", None))
     for k in kinds:
@@ -590,6 +623,12 @@ def say_choices(plan, args, asking: bool) -> None:
             how = f"{kind.answers[kind.default]} (the default; no terminal, --no-ask or --dry-run)"
         say(MINIMAL, f"question  : {k}: {how}; answers {', '.join(kind.answers.values())}; "
                      f"--auto {k}={'|'.join(kind.answers)}", "rules")
+    for pack, ks in later.items():
+        name = "the repair pass" if pack.startswith("repair") else f"the {pack} pass"
+        say(MINIMAL, f"question  : after your first load, {name} can also ask: {', '.join(ks)}", "rules")
+    kept = [f"{k}={KINDS[k].answers[auto[k]]}" for k in asked if k in auto and k in other]
+    if kept:      # one file of answers may serve both passes: each run uses its own and says which it left
+        say(MINIMAL, f"question  : not asked in this run, for the other pass: {', '.join(kept)}", "rules")
 
 
 def cmd_update(args) -> int:

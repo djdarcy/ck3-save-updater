@@ -100,6 +100,7 @@ def main(argv: list[str]) -> int:
     tally = {"realm": Counter(), "elsewhere": Counter()}
     short = {"realm": Counter(), "elsewhere": Counter()}
     route_helps, seen = Counter(), 0
+    feedable = {"realm": Counter(), "elsewhere": Counter()}
     known = {}
     for e in gs.iter_entries(g, *gs.locate(g, "provinces").body):
         p = int(e.key)
@@ -124,6 +125,10 @@ def main(argv: list[str]) -> int:
         state = "fed" if food >= req else ("part fed" if food > 0 else "unfed")
         tally[where][state] += 1
         known[p] = (food, req)
+        # the largest level whose food requirement the food it gets now would meet (a floor: at a lower level the
+        # same market may fill more of a smaller need; the director's "grow only as far as it can be fed")
+        stop = max((l for l in (0, 1, 2, 3, 4, 5) if food_req[l] <= food), default=0)
+        feedable[where][(int(lv.group(1)), stop)] += 1
         mk = market_of.get(by_key.get(grown[p][0], -1))
         for cat in FOOD:
             if per[cat] < req / 2:
@@ -138,6 +143,9 @@ def main(argv: list[str]) -> int:
               + (f", not read {t['no holding read']}" if t["no holding read"] else "")
               + f"; short of cereals {short[where][FOOD[0]]}, short of meat {short[where][FOOD[1]]}")
     print(f"  category shortfalls on holdings not fully fed: {dict(route_helps)}")
+    for where in ("realm", "elsewhere"):
+        print(f"  {where}, (level written, largest level its present food meets) -> holdings: "
+              + ", ".join(f"{k}: {v}" for k, v in sorted(feedable[where].items())))
     print(f"routes: {n_routes}; by owner {dict(owners)}")
     print("  goods sold (units a month): " + ", ".join(f"{k.replace('trade_good_', '')} {v:g}" for k, v in goods.most_common(12)))
     fed_markets = sum(1 for c in sold.values() if c.get(FOOD[0]) or c.get(FOOD[1]))
