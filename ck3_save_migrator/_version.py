@@ -92,5 +92,5 @@ def get_pip_version():
 # For convenience in imports
 VERSION = get_version()
 BASE_VERSION = get_base_version()
-PIP_VERSION = get_pip_version()
+PIP_VERSION = "0.6.47.post1"  # a post-release of 0.6.47: the package index never accepts a removed file's name again
 DISPLAY_VERSION = get_display_version()
