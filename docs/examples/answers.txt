@@ -1,0 +1,22 @@
+# Answers to the questions an update can ask.
+# Use it with:   ck3update update My_Campaign --witness My_Last_120_Save --auto @answers.txt
+# One name=answer per line. Anything after a # is a comment.
+# An answer typed on the command line wins over this file:
+#   ck3update update My_Campaign --auto @answers.txt,resources=keep
+# `ck3update status My_Campaign` lists the questions your update will ask.
+
+# An old resource building (a quarry, a mine) whose slot the new game filled with another district.
+# keep the game's district, add the old building as a minor one inside it, or replace the district.
+resources = minor
+
+# Counties still in their old duchy while a duchy the current game added has none of them.
+# fix moves them, as a new game has them. leave keeps your map as it was.
+duchies = fix
+
+# Land your realm held before the update that someone outside it holds afterwards.
+# accommodating gives you a pressed claim on each county. strict only reports it.
+lost_land = accommodating
+
+# Holdings with more of your old buildings than the new game's settlement size has room for.
+# grow raises the settlement's size so they all fit. strict keeps the size and names what did not fit.
+lost_buildings = grow

@@ -327,9 +327,8 @@ def _emit(args, save, results, out: Path, report_path: str | None, ctx, in_sha: 
             "save_versions": ctx.state.get("save_versions"),
             "user_packs": ctx.state.get("user_packs", []),
             **({"plan": ctx.state["plan"]} if "plan" in ctx.state else {}),     # update: the plan it executed
-            **({"choices": [{"question": k, "item": i, "answer": a, "how": h}
-                            for k, i, a, h in ctx.state["asker"].record]}
-               if ctx.state.get("asker") and ctx.state["asker"].record else {}),   # the player's answers (S4)
+            **({"choices": ctx.state["asker"].rows()}        # the player's answers (S4), each automatic one's source
+               if ctx.state.get("asker") and ctx.state["asker"].record else {}),
             "reference": str(ctx.reference) if ctx.reference else None, "custom_faith_as": ctx.wos_shape,
             "assumptions": [a for r in results for a in r.extra.get("assumptions", [])],
             "lost": lost,
@@ -514,6 +513,7 @@ def cmd_status(args) -> int:
     plan = make_plan(args)
     LAST_PLAN.update(status=plan)
     say_plan(plan)
+    say_choices(plan, args, None)            # the questions this plan's rules can ask, before anyone runs it
     return 1 if plan.refusals else 0
 
 
@@ -567,22 +567,29 @@ def confirm_replace(paths) -> bool:
 
 def say_choices(plan, args, asking: bool) -> None:
     """Before the run: how each question the plan's rules will ask gets answered (goal 2026-11-19__22-43-27, S4) --
-    from --auto, at the prompt, or the default. R46 asks ``resources``; the counts follow the run, in the report."""
-    from .choices import KINDS, parse_auto
-    asks = {"R46": "resources"}
-    kinds = sorted({k for s in plan.steps if s.will_run for i, k in asks.items() if s.id == i})
+    from --auto, at the prompt, or the default -- with its answers and the ``--auto`` word that settles it. Which
+    rules ask which question is read from the declared decisions (``policies.questions``); the counts follow the
+    run, in the report. ``asking`` is None for ``status``, which has no run in view: it gives each default."""
+    from .choices import COMMAND_LINE, KINDS, read_auto
+    from .policies import questions
+    running = {s.id for s in plan.steps if s.will_run}
+    kinds = [k for k, rules in questions().items() if running.intersection(rules)]
     if not kinds:
         return
-    auto = parse_auto(getattr(args, "auto", None))
+    auto, sources = read_auto(getattr(args, "auto", None))
     for k in kinds:
         kind = KINDS[k]
         if k in auto:
-            how = f"{kind.answers[auto[k]]} (--auto)"
+            src = sources.get(k, COMMAND_LINE)
+            how = f"{kind.answers[auto[k]]} ({src if src == COMMAND_LINE else COMMAND_LINE + ' ' + src})"
+        elif asking is None:
+            how = f"{kind.answers[kind.default]} by default"
         elif asking:
-            how = "asked for each province (a<letter> answers the rest)"
+            how = "asked for each province (a<letter> answers the rest)" if k == "resources" else "asked at the prompt"
         else:
             how = f"{kind.answers[kind.default]} (the default; no terminal, --no-ask or --dry-run)"
-        say(MINIMAL, f"question  : {k}: {how}", "rules")
+        say(MINIMAL, f"question  : {k}: {how}; answers {', '.join(kind.answers.values())}; "
+                     f"--auto {k}={'|'.join(kind.answers)}", "rules")
 
 
 def cmd_update(args) -> int:
@@ -824,9 +831,10 @@ def execute_rules(args, rules, user_packs, out: Path, state: dict | None = None,
     ctx.state["save_versions"] = save_versions(save.meta)
     ctx.state["user_packs"] = [up.as_dict() for up in user_packs]           # the report lists them
     ctx.state["patch_vars"] = patch_vars
-    from .choices import Asker, parse_auto
+    from .choices import Asker, read_auto
     # the player's choices (goal 2026-11-19__22-43-27, S4): asked only at a terminal, never under --dry-run or --no-ask
-    ctx.state["asker"] = Asker(auto=parse_auto(getattr(args, "auto", None)),
+    auto_answers, auto_sources = read_auto(getattr(args, "auto", None))
+    ctx.state["asker"] = Asker(auto=auto_answers, sources=auto_sources,
                                interactive=(interactive() and getattr(args, "ask", None) is not False
                                             and not getattr(args, "dry_run", False)))
     ctx.state.update(state or {})
@@ -1973,7 +1981,8 @@ def build_parser() -> argparse.ArgumentParser:
                        help="answer the update's questions in advance: 'all' (each question's default), "
                             "'all=mygame' (prefer what your save had), 'all=newgame' (prefer what the new version set "
                             "up), or KIND=ANSWER (resources=k|m|r, duchies=f|l, lost_land=s|a, lost_buildings=s|g). Commas or "
-                            "repeats; later entries win. A question "
+                            "repeats; later entries win. @FILE reads answers from a file, one KIND=ANSWER per line "
+                            "('#' starts a comment); what is typed here wins over the file. A question "
                             "not answered here is asked in a terminal, and takes its default otherwise")
         p.add_argument("--dry-run", action="store_true",
                        help="run every selected patch in memory and print the plan with their counts; write nothing")

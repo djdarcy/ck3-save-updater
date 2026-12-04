@@ -22,6 +22,7 @@ class Policy:
     takes: str             # "mygame", "newgame", or a phrase for a decision off that axis
     how: str               # what exactly it takes
     chosen_by: str = ""    # how a player can choose otherwise ("" when they cannot yet)
+    question: str = ""     # the question it asks: a kind in choices.KINDS ("" when it asks none)
 
 
 POLICIES = (
@@ -38,18 +39,24 @@ POLICIES = (
            "a fresh 1.21 game's size where it is larger; never lowered"),
     Policy("resource-district", "R46", "a province whose old resource building has a district, while the game "
            "placed another one in its slot", "a question", "minor: the old building as a small one inside the "
-           "game's district", "--auto resources=keep|minor|replace (mygame: replace, newgame: keep)"),
+           "game's district", "--auto resources=keep|minor|replace (mygame: replace, newgame: keep)", question="resources"),
     Policy("new-duchies", "R50, R14", "counties still in an old duchy while a duchy the current game added has none",
            "a question", "fix: moved into the new duchy, as a fresh game has them; the duchy goes to the old duke "
            "when he held the old duchy and all its counties in your realm (B1); a county a fresh game puts in another "
            "duchy your save has moves there too (B4)",
-           "--auto duchies=fix|leave (both poles leave them)"),
+           "--auto duchies=fix|leave (both poles leave them)", question="duchies"),
     Policy("lost-land", "R55", "land your realm held in your last 1.20 save that someone outside it holds after the "
            "repairs", "a question", "accommodating: a pressed claim on its county, written on both sides of the claim",
-           "--auto lost_land=strict|accommodating (mygame: accommodating, newgame: strict)"),
+           "--auto lost_land=strict|accommodating (mygame: accommodating, newgame: strict)", question="lost_land"),
     Policy("lost-buildings", "R41, R42", "a holding whose carried districts are more than its settlement size gives "
            "room for", "a question", "grow: the settlement's size is raised to the lowest level that holds them all, "
            "and never lowered. Strict keeps the size and each old building's first replacement only, and names the "
            "rest as lost",
-           "--auto lost_buildings=strict|grow (mygame: grow, newgame: strict)"),
+           "--auto lost_buildings=strict|grow (mygame: grow, newgame: strict)", question="lost_buildings"),
 )
+
+
+def questions() -> dict[str, tuple[str, ...]]:
+    """Each question an update can ask -> the rules that ask it, in the order the decisions are listed. The plan
+    reads this to say, before a run, which questions its rules will ask; nothing else lists them."""
+    return {p.question: tuple(r.strip() for r in p.rule.split(",")) for p in POLICIES if p.question}

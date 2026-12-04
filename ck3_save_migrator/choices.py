@@ -10,11 +10,15 @@ Designed with djdarcy on 2026-11-19 (HOLD 21:55, 22:0x, 22:4x, 22:5x; goal 2026-
 * Without a terminal (a script, a pipe) every question takes its kind's default; ``--no-ask`` does the same.
 * Every answer -- asked, automatic or default -- is recorded for the run's report.
 
-One kind is registered so far, ``resources``: a province whose old resource-type building (quarries, ...) has a 1.21
-resource district it could become, but whose single resource slot already holds a different district the game placed.
-Its answers: ``k`` keep the game's district, ``m`` add the old building as the game's small (minor) resource building
-inside that district, ``r`` replace the district (only one holding nothing but its own building). Default ``m``
-(djdarcy: "Where possible when we can make a confident guess that is going to be mostly right that's the way to go").
+Four kinds are registered, in ``KINDS`` below, each with its answers, its default and what the two poles of ``all=``
+mean for it: ``resources``, ``duchies``, ``lost_land`` and ``lost_buildings``.
+
+``resources`` was the first: a province whose old resource-type building (quarries, ...) has a 1.21 resource district
+it could become, but whose single resource slot already holds a different district the game placed. Its answers:
+``k`` keep the game's district, ``m`` add the old building as the game's small (minor) resource building inside that
+district, ``r`` replace the district (only one holding nothing but its own building). Default ``m`` (djdarcy: "Where
+possible when we can make a confident guess that is going to be mostly right that's the way to go"). The other
+three are described where they are registered.
 """
 from __future__ import annotations
 
@@ -74,30 +78,74 @@ class AutoError(ValueError):
     pass
 
 
-def parse_auto(specs) -> dict[str, str]:
-    """``--auto`` values (each may hold commas; the option may repeat) -> kind -> answer letter. Later entries win."""
+COMMAND_LINE = "--auto"            # where an automatic answer came from, when not from a file ("@<path>")
+
+
+def _take(item: str, where: str, out: dict, sources: dict, source: str) -> None:
+    """One ``name=answer`` entry (or ``all``, ``all=<pole>``) into ``out``; ``where`` starts every refusal."""
+    key, _, val = (part.strip() for part in item.partition("="))
+    if key == "all":
+        pref = val or "default"
+        if pref not in ("default", PREFERENCE.plus, PREFERENCE.minus):
+            raise AutoError(f"{where}all={val}: use all, all={PREFERENCE.plus} or all={PREFERENCE.minus}")
+        for k in KINDS.values():
+            out[k.name], sources[k.name] = getattr(k, pref), source
+        return
+    if key not in KINDS:
+        raise AutoError(f"{where}{key}: no such question; the questions are: {', '.join(sorted(KINDS))}")
+    kind = KINDS[key]
+    letter = val if val in kind.answers else next((ltr for ltr, w in kind.answers.items() if w == val), None)
+    if letter is None:
+        opts = ", ".join(f"{ltr} ({w})" for ltr, w in kind.answers.items())
+        raise AutoError(f"{where}{key}={val}: the answers are {opts}")
+    out[key], sources[key] = letter, source
+
+
+def _file_entries(path: str):
+    """(line number, entry) for each answer in a file: one ``name=answer`` per line, ``#`` starts a comment."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        raise AutoError(f"--auto @{path}: no such file") from None
+    except (OSError, UnicodeDecodeError) as exc:
+        raise AutoError(f"--auto @{path}: could not be read ({exc})") from None
+    for n, line in enumerate(lines, 1):
+        entry = line.split("#", 1)[0].strip()
+        if not entry:
+            continue
+        if entry.startswith("@"):
+            raise AutoError(f"{path}, line {n}: a file of answers cannot name another file")
+        if "=" not in entry and entry != "all":
+            raise AutoError(f"{path}, line {n}: {entry!r}: write name=answer, one to a line")
+        yield n, entry
+
+
+def read_auto(specs) -> tuple[dict[str, str], dict[str, str]]:
+    """``--auto`` values -> (kind -> answer letter, kind -> where that answer came from).
+
+    Each value may hold commas and the option may repeat; later entries win. ``@<file>`` reads answers from a file,
+    one ``name=answer`` per line. The command line wins over a file wherever each stands, so a saved set of answers
+    can be overridden for one run. A wrong entry raises ``AutoError`` naming the file and line, or ``--auto``."""
+    items = [s.strip() for spec in specs or () for s in spec.split(",") if s.strip()]
     out: dict[str, str] = {}
-    for spec in specs or ():
-        for item in (s.strip() for s in spec.split(",")):
-            if not item:
-                continue
-            key, _, val = item.partition("=")
-            if key == "all":
-                pref = val or "default"
-                if pref not in ("default", PREFERENCE.plus, PREFERENCE.minus):
-                    raise AutoError(f"all={val}: use all, all={PREFERENCE.plus} or all={PREFERENCE.minus}")
-                for k in KINDS.values():
-                    out[k.name] = getattr(k, pref)
-                continue
-            if key not in KINDS:
-                raise AutoError(f"--auto {key}: no such question; the questions are: {', '.join(sorted(KINDS))}")
-            kind = KINDS[key]
-            letter = val if val in kind.answers else next((ltr for ltr, w in kind.answers.items() if w == val), None)
-            if letter is None:
-                opts = ", ".join(f"{ltr} ({w})" for ltr, w in kind.answers.items())
-                raise AutoError(f"--auto {key}={val}: the answers are {opts}")
-            out[key] = letter
-    return out
+    sources: dict[str, str] = {}
+    for item in items:                                   # files first, in the order given
+        if item.startswith("@"):
+            path = item[1:].strip()
+            if not path:
+                raise AutoError("--auto @: name the file of answers after the @")
+            for n, entry in _file_entries(path):
+                _take(entry, f"{path}, line {n}: ", out, sources, f"@{path}")
+    for item in items:                                   # then the command line, which wins
+        if not item.startswith("@"):
+            _take(item, "--auto ", out, sources, COMMAND_LINE)
+    return out, sources
+
+
+def parse_auto(specs) -> dict[str, str]:
+    """``--auto`` values -> kind -> answer letter (``read_auto`` without the sources)."""
+    return read_auto(specs)[0]
 
 
 @dataclass
@@ -109,6 +157,7 @@ class Asker:
     stderr: object = None
     record: list = field(default_factory=list)        # (kind, item, letter, how): auto (--auto), asked, rest (an
     #                                                   a<letter> answer given earlier), or default (no terminal)
+    sources: dict = field(default_factory=dict)       # kind -> where its --auto answer came from (read_auto)
     _shown: set = field(default_factory=set)
     _rest: dict = field(default_factory=dict)         # kind -> letter, from an a<letter> answer at the prompt
 
@@ -147,3 +196,10 @@ class Asker:
     def _keep(self, kind, item, letter, how):
         self.record.append((kind, item, letter, how))
         return letter
+
+    def rows(self) -> list[dict]:
+        """The answers as the report lists them; an automatic answer also says where it came from (``--auto`` or
+        ``@<file>``)."""
+        return [{"question": k, "item": i, "answer": a, "how": h,
+                 **({"source": self.sources.get(k, COMMAND_LINE)} if h == "auto" else {})}
+                for k, i, a, h in self.record]
