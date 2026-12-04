@@ -12,7 +12,7 @@ Miss something here? Say so in [GitHub Discussions](https://github.com/djdarcy/c
 - **Buildings a county can't have in 1.21.** A pasture needs the county to have cattle, wool or horses, and farmland needs a grain. Where the county has none of them, the building is left out, because a 1.21 game would not build it there either.
 - **Walls outside a county capital.** 1.21 allows a walls district only in the county's capital holding.
 - **More district types than a holding has room for.** A holding has two district slots at first, more as the province grows. Villages and urban housing aren't built together.
-- **Tribal holdings' buildings.** Every 1.21 tribal district depends on a condition the update doesn't check yet, so tribal buildings aren't carried.
+- **Most tribal holdings' buildings.** The update reads a ruler's government, so a tribal building with a chosen 1.21 successor is carried where the game allows it. The main tribal families have no successor chosen yet: longhouses, palisades and war camps. They are listed in the report as not carried.
 - **The Great Wall's upper tiers.** 1.21 has no district for tiers 2 and 3. They are reported, not written.
 - **Tax assessors.** 1.21 has no duchy-capital district that takes one, so it is listed in the report. A duchy-capital building is also left out where the county's ruler does not hold the duchy, and where the ruler is a republic, whose rule the update doesn't check yet.
 - **Resource districts above tier 2, or without the trade good.** A quarry, logging camp, orchard or elephant pen becomes a resource district at most at tier 2, since higher tiers need innovations no converted culture has. Where the county doesn't have the trade good (stone, wood, fruit, ivory), nothing is written.

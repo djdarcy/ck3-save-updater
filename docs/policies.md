@@ -2,7 +2,7 @@
 
 When the tool fills in or changes something in your save, the value can come from two places: what your campaign already had, or what the new version's own game sets up for the same thing (read from a reference save). Most rules have one obvious source. The decisions below are the ones where either side could supply the value, so the tool takes one of them. They are listed here so you can see them together.
 
-The questions the tool can ask you are read along the same line. `--auto all=mygame` prefers what your campaign had; `--auto all=newgame` prefers what the new game sets up; `--auto all` takes each question's default. A question can have an answer between the two, or a default that is neither, so each question says what the two preferences mean for it.
+The questions the tool can ask you are read along the same line. `--auto all=mygame` prefers what your campaign had; `--auto all=newgame` prefers what the new game sets up; `--auto all` takes each question's default. A question can have an answer between the two, or a default that is neither, so each question says what the two preferences mean for it. `ck3update status` lists the questions an update will ask, and `--auto @file` reads your answers from a file ([Updating a save](updating-a-save.md)).
 
 | Decision | Rule | What is decided | Takes | Exactly | You can choose |
 |---|---|---|---|---|---|

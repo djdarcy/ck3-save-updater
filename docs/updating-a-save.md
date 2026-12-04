@@ -59,7 +59,7 @@ Then copy the updated save into the save games folder (if it is not there alread
 
 ### Questions during the update, and `--auto`
 
-Some patches ask what you want where your old save and the new game disagree. There are two questions.
+Some patches ask what you want where your old save and the new game disagree. There are four questions: `resources`, `duchies`, `lost_land` and `lost_buildings`.
 
 `resources` comes up when your old save had a quarry, logging camp, orchard or elephant pen in a province where the game already placed a different resource district. The answers are:
 
@@ -78,6 +78,18 @@ When the tool moves the counties, the new duchy is created unheld, as in a new g
 - `f` (fix): move the counties into the duchies a new game puts them in. This is the default. The report names each county moved into a duchy your campaign already had. It also says when that duchy is held outside your realm.
 - `l` (leave): keep them where your campaign had them, as the game itself would. The new duchies stay empty.
 
+`lost_land` comes up on the second pass in 1.21, when land your realm held in your last 1.20 save is held by someone outside it after the update. The report lists that land. The answers are:
+
+- `a` (accommodating): give you a pressed claim on each such county. This is the default.
+- `s` (strict): only report it.
+
+`lost_buildings` comes up when a holding carries more districts from your old buildings than the new game's settlement size has room for. The answers are:
+
+- `g` (grow): raise that settlement's size to the lowest level that holds them all. A size is never lowered. This is the default.
+- `s` (strict): keep the new game's sizes, take each old building's first replacement only, and name the districts that do not fit as lost.
+
+With `grow`, the report lists each settlement it raised. Each line says where the settlement settles with its food met and with none, and how many of its districts hold at each. A settlement's food comes from its market, so how far it falls depends on your play.
+
 At a terminal the `resources` question is asked for each province. Answering `a` followed by a letter (`am`, `ak`, `ar`) gives that answer to every remaining province. Without a terminal, with `--no-ask`, or with `--dry-run`, every question takes its default and nothing is asked.
 
 `--auto` answers in advance, before the plan is shown:
@@ -88,11 +100,40 @@ ck3update update My_Campaign --witness My_Last_120_Save --auto all=mygame
 ```
 
 - `all` gives every question its default.
-- `all=mygame` prefers your old save everywhere (for `resources`, that is `r`; for `duchies`, `l`).
-- `all=newgame` prefers what the new game placed (for `resources`, `k`). For `duchies` it is `l`, because the game's own update leaves the new duchies empty. Use it to keep everything as the game itself would.
-- `resources=k` (or `resources=keep`) answers one question.
+- `all=mygame` prefers your old save everywhere (for `resources`, that is `r`; for `duchies`, `l`; for `lost_land`, `a`; for `lost_buildings`, `g`).
+- `all=newgame` prefers what the new game placed (for `resources`, `k`; for `lost_land`, `s`; for `lost_buildings`, `s`). For `duchies` it is `l`, because the game's own update leaves the new duchies empty. Use it to keep everything as the game itself would.
+- `resources=k` (or `resources=keep`) answers one question. The others are answered the same way: `duchies=f` or `duchies=l`, `lost_land=a` or `lost_land=s`, `lost_buildings=g` or `lost_buildings=s`.
 
-Entries are read left to right, and a later one wins. `--auto all=newgame,resources=m` therefore answers `m` for resources. The plan prints a `question :` line saying how each question will be answered. The report records every answer and how it was reached. A misspelled question or answer stops the update before anything runs, and the message names the valid ones.
+Entries are read left to right, and a later one wins. `--auto all=newgame,resources=m` therefore answers `m` for resources. A misspelled question or answer stops the update before anything runs, and the message names the valid ones.
+
+You can keep your answers in a file and name it with `@`:
+
+```
+ck3update update My_Campaign --witness My_Last_120_Save --auto @answers.txt
+```
+
+The file has one `name=answer` on each line. Anything after a `#` is a comment. A sample with all four questions is in [`docs/examples/answers.txt`](examples/answers.txt). An answer typed on the command line wins over the file, so `--auto @answers.txt,resources=keep` uses the file for everything but `resources`. A wrong line stops the update before anything runs, and the message names the file and the line.
+
+`ck3update status` lists the questions your update will ask before you run it. Each line gives the question's answers, its default and the `--auto` word that settles it:
+
+```
+question  : duchies: fix by default; answers fix, leave; --auto duchies=f|l
+question  : lost_buildings: grow by default; answers strict, grow; --auto lost_buildings=s|g
+```
+
+A plan lists the questions its own patches ask. A save from 1.20 is updated in two runs. The first asks `duchies` and `lost_buildings`. The second, on the save the game wrote back, asks `resources`, `lost_land` and `lost_buildings`. So that you know all your choices from the start, the first run's plan ends with one more line:
+
+```
+question  : after your first load, the repair pass can also ask: resources, lost_land
+```
+
+One file of answers can serve both runs. Each run uses the answers for its own questions and names the ones it left for the other:
+
+```
+question  : not asked in this run, for the other pass: resources=keep, lost_land=strict
+```
+
+`update` prints the same lines in its plan and adds how each one will be answered. The report records every answer, how it was reached, and for an answer given in advance whether it came from the command line or from a file.
 
 ## When it refuses
 

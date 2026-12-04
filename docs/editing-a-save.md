@@ -209,7 +209,7 @@ Full means the artifact's own maximum. Most artifacts have the maximum of their 
 
 The game will not let anyone repair a few artifacts, such as a severed head. The edit skips those and counts them on the `target` line. `--dangerous` restores them too. The edit reads which artifacts these are from the game's own files. Without the game folder it stops when the scope holds an artifact it cannot check, unless you pass `--dangerous`.
 
-At most ten `change` lines are shown, for this edit and every other. `-v` shows them all.
+At most ten `change` lines are shown, for this edit and every other. `-v` shows them all. It can go anywhere on the line. Put it at the end, as the hint under the list suggests, or before the edit's name.
 
 ## Faith
 
@@ -235,7 +235,7 @@ ck3update edit My_Campaign.ck3 set-house Litava mother --dry-run
 
 - `mother` or `father`: that parent's house.
 - `"mother's mother"`, `"mother's father"`, `"father's mother"` or `"father's father"`: a grandparent's house.
-- `"of <character>"`: the house of anyone you name, such as a spouse or a sibling. The dead count too: when no living character answers to the name, the dead the save keeps are searched, so `"of Bruide"` finds a dead grandfather. If a living character has the name, they come first.
+- `"of <character>"`: the house of anyone you name, such as a spouse or a sibling. A name is looked for among the character's own relatives first, living or dead, and the plan says who that person is to them. After that the living are searched, then the dead the save keeps, so `"of Bruide"` finds a dead grandfather. An id is always taken exactly.
 - `"house <name or id>"`: a house you name. If two houses share the name, the tool lists them and asks for the id.
 
 Put a value of more than one word in quotes.
@@ -243,6 +243,8 @@ Put a value of more than one word in quotes.
 The plan shows the house the character leaves and the one they join, with each house's dynasty. If the dynasty changes, the plan says so. That matters most for your heir: the game continues after your death only with an heir of your dynasty, and the plan says whether your heir is of it after the edit.
 
 The character keeps their culture and faith. A save often leaves those to the head of a character's house. A character who changed house that way would take the new head's culture when the game loads. Where that would happen, the edit writes the character's own culture down, and the plan says so. On a save from before 1.20, when characters had a faith rather than a rite, it does the same for faith.
+
+Game 1.21.1 marks a character whose house is their mother's. On a save that has those marks, the edit keeps them true. It adds the mark when the character joins their mother's house, and removes it when they join any other. The plan says which.
 
 Only the named character moves. Their children are listed with their houses. Add `--with-children` to move the living children who share the house being left. The game's own changes of house take the children along.
 

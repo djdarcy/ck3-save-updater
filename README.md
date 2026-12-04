@@ -69,7 +69,7 @@ I used one campaign, with 34 mods, updated from 1.8.1 to 1.20.1.2, and it loads 
 
 ### Not handled yet
 
-- **On 1.21, some buildings have no 1.21 counterpart chosen yet.** On the campaign this was tested on, that is about 4,000 buildings in four families alone: guild halls, hunting grounds, monastic schools and barracks. Tribal holdings' buildings, the Great Wall's upper tiers, war camps and plantations aren't carried either. Each one left behind is listed in the update's report. [What doesn't carry over: buildings in 1.21's districts](docs/not-carried-over.md#buildings-in-121s-districts) has the full list and the reasons.
+- **On 1.21, some buildings have no 1.21 counterpart chosen yet.** On the campaign this was tested on, that is about 4,000 buildings in four families alone: guild halls, hunting grounds, monastic schools and barracks. Most tribal buildings (longhouses, palisades and war camps), the Great Wall's upper tiers and plantations aren't carried either. Each one left behind is listed in the update's report. [What doesn't carry over: buildings in 1.21's districts](docs/not-carried-over.md#buildings-in-121s-districts) has the full list and the reasons.
 - Some things the current game removed with no replacement, such as timed modifiers from events that later versions removed. The game drops them when the save loads. [What doesn't carry over](docs/not-carried-over.md) lists each one.
 - Mod content in general. You can write your own rules for a mod, though. [Writing a patch](docs/writing-a-patch.md) shows how.
 
