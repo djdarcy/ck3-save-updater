@@ -1,0 +1,961 @@
+{
+  "harness": {
+    "name": "mutation_sweep.py",
+    "version": "0.2.0"
+  },
+  "environment": {
+    "python": "3.12.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "root": "C:\\Users\\Extreme\\AppData\\Local\\Temp\\claude\\7578d54a5330c463\\05ff5bbe-6d3c-4ffd-93de-74070af5c41b\\scratchpad\\mut_export",
+    "test_command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "-x",
+      "-p",
+      "no:cacheprovider",
+      "tests/test_settlement.py",
+      "tests/test_settlement_ck3.py",
+      "tests/test_settle_capital_baron.py",
+      "tests/test_toolbox_arenas.py",
+      "tests/test_foreign_baronies.py",
+      "tests/test_family_ladder.py",
+      "tests/test_edit_set_house.py",
+      "tests/test_edit_artifacts.py",
+      "tests/test_edit_repair_artifacts.py",
+      "tests/test_lost_land.py"
+    ],
+    "timestamp": "2026-12-04T03:56:41-05:00"
+  },
+  "results": [
+    {
+      "id": "M1",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "a part held from above is no longer excluded from the land stake",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "     # nobody sits on either part: territory decides\n        assert (out.step, out.holder) == (\"won\", 50349595) and \"territory\" in out.reasons[0]\n        out = S.settle(stablo(saint_hubert=None, territory_j=1))       # a tie through every step: refused, as before\n        assert out.step == \"refusal\" and out.holder is None\n        # a part held from above is not \"held land\" (its holder is the realm's own higher lord): 33596804 keeps one\n        # empty part beside it, so land still ties 1 to 1, held land 0 to 0, and territory decides\n        a = stablo()\n        people = dict(a.people)\n        people[50497] = S.Person(50497, 4, from_above=True)\n        parts = a.parts + (S.Part(\"b_bastogne\", None, 33596804),)\n        out = S.settle(S.Arena(a.id, a.tier, parts, people))\n>       assert (out.step, out.holder) == (\"won\", 50349595) and \"territory\" in out.reasons[0]\nE       AssertionError: assert (('won', 33596804) == ('won', 50349595)\nE         \nE         At index 1 diff: 33596804 != 50349595\nE         Use -v to get more diff)\n\ntests\\test_settlement.py:98: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_a_tie_on_the_four_rungs_goes_by_held_land_then_by_territory_then_is_refused\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 2.54s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_a_tie_on_the_four_rungs_goes_by_held_land_then_by_territory_then_is_refused"
+      ]
+    },
+    {
+      "id": "M2",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "land rung counts presence, not how much of the arena's land each participant had",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "            steps.setdefault(row[\"path\"], {}).setdefault(out.step, 0)\n            steps[row[\"path\"]][out.step] += 1\n            if out.step != exp[\"step\"] or (exp[\"step\"] != \"one\" and out.holder != exp[\"holder\"]):\n                wrong.append(f\"{row['path']} {row['id']}: {out.step} holder {out.holder}; expected {exp}\")\n>       assert not wrong, \"\\n\".join(wrong)\nE       AssertionError: route c_szczecinek: b holder 16828812; expected {'holder': 68471, 'read_by_hand': \"In 1.8.1 the capital's land sat under Dathal's (68471) county, and b_dramberg is his; Cian (16828812) holds the capital. Dathal wins and swaps b_dramberg for it. The old fixture's 117352 was the 1.20 transplant's reference count.\", 'step': 'a'}\nE         route c_uzgend: b holder 33588671; expected {'holder': 33588671, 'step': 'c'}\nE       assert not ['route c_szczecinek: b holder 16828812; expected {\\'holder\\': 68471, \\'read_by_hand\\': \"In 1.8.1 the capital\\'s land ... reference count.\", \\'step\\': \\'a\\'}', \"route c_uzgend: b holder 33588671; expected {'holder': 33588671, 'step': 'c'}\"]\n\ntests\\test_settlement.py:47: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 2.47s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them"
+      ]
+    },
+    {
+      "id": "M3",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "rung order: title-above rung now outranks the player's side",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M4",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "a two-way tie on every rung is no longer a named refusal",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "         if saint_hubert is not None:\n                people[saint_hubert] = S.Person(saint_hubert, 1, liege=33596804)\n            parts = (S.Part(\"b_stavelot\", None, None, True), S.Part(\"b_la_roche\", None, 50349595),\n                     S.Part(\"b_saint_hubert\", saint_hubert, 33596804))\n            return S.Arena(\"c_stavelot\", 2, parts, people)\n    \n        out = S.settle(stablo())\n        assert (out.step, out.holder) == (\"won\", 33596804)            # held land, though territory favours 50349595\n        assert \"held land\" in out.reasons[0]\n        out = S.settle(stablo(saint_hubert=None))                      # nobody sits on either part: territory decides\n        assert (out.step, out.holder) == (\"won\", 50349595) and \"territory\" in out.reasons[0]\n        out = S.settle(stablo(saint_hubert=None, territory_j=1))       # a tie through every step: refused, as before\n>       assert out.step == \"refusal\" and out.holder is None\nE       AssertionError: assert ('won' == 'refusal'\nE         \nE         - refusal\nE         + won)\n\ntests\\test_settlement.py:90: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_a_tie_on_the_four_rungs_goes_by_held_land_then_by_territory_then_is_refused\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 2.84s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_a_tie_on_the_four_rungs_goes_by_held_land_then_by_territory_then_is_refused"
+      ]
+    },
+    {
+      "id": "M5",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "held-land tie step counts parts held from above",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "     # nobody sits on either part: territory decides\n        assert (out.step, out.holder) == (\"won\", 50349595) and \"territory\" in out.reasons[0]\n        out = S.settle(stablo(saint_hubert=None, territory_j=1))       # a tie through every step: refused, as before\n        assert out.step == \"refusal\" and out.holder is None\n        # a part held from above is not \"held land\" (its holder is the realm's own higher lord): 33596804 keeps one\n        # empty part beside it, so land still ties 1 to 1, held land 0 to 0, and territory decides\n        a = stablo()\n        people = dict(a.people)\n        people[50497] = S.Person(50497, 4, from_above=True)\n        parts = a.parts + (S.Part(\"b_bastogne\", None, 33596804),)\n        out = S.settle(S.Arena(a.id, a.tier, parts, people))\n>       assert (out.step, out.holder) == (\"won\", 50349595) and \"territory\" in out.reasons[0]\nE       AssertionError: assert (('won', 33596804) == ('won', 50349595)\nE         \nE         At index 1 diff: 33596804 != 50349595\nE         Use -v to get more diff)\n\ntests\\test_settlement.py:98: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_a_tie_on_the_four_rungs_goes_by_held_land_then_by_territory_then_is_refused\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 2 passed in 2.98s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_a_tie_on_the_four_rungs_goes_by_held_land_then_by_territory_then_is_refused"
+      ]
+    },
+    {
+      "id": "M6",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "(b) allows a vassal under a winner of the same tier as the arena",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "'step': 'c'}\nE         route c_joinville: b holder 16826414; expected {'holder': 16826414, 'step': 'c'}\nE         route c_kalif: b holder 67140038; expected {'holder': 67140038, 'step': 'c'}\nE         route c_mamadych: b holder 33564053; expected {'holder': 33564053, 'step': 'c'}\nE         route c_medininkai: b holder 16830291; expected {'holder': 16830291, 'step': 'c'}\nE         route c_mezotne: b holder 80543; expected {'holder': 80543, 'step': 'c'}\nE         route c_piacenza: b holder 63094; expected {'holder': 63094, 'step': 'c'}\nE         route c_savona: b holder 16817123; expected {'holder': 16817123, 'step': 'c'}\nE         route c_uzgend: b holder 33588671; expected {'holder': 33588671, 'step': 'c'}\nE         route c_verden: b holder 16834637; expected {'holder': 16834637, 'step': 'c'}\nE       assert not [\"1.20 c_gaeta: b holder 75607; expected {'holder': 75607, 'step': 'c'}\", \"1.20 c_viennois: b holder 16849651; expecte...cted {'holder': 16829496, 'step': 'c'}\", \"route c_gaeta: b holder 75607; expected {'holder': 75607, 'step': 'c'}\", ...]\n\ntests\\test_settlement.py:47: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 3.09s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them"
+      ]
+    },
+    {
+      "id": "M7",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "(b) fires for an independent holder or a winner who does not outrank the arena",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "'step': 'c'}\nE         route c_joinville: b holder 16826414; expected {'holder': 16826414, 'step': 'c'}\nE         route c_kalif: b holder 67140038; expected {'holder': 67140038, 'step': 'c'}\nE         route c_mamadych: b holder 33564053; expected {'holder': 33564053, 'step': 'c'}\nE         route c_medininkai: b holder 16830291; expected {'holder': 16830291, 'step': 'c'}\nE         route c_mezotne: b holder 80543; expected {'holder': 80543, 'step': 'c'}\nE         route c_piacenza: b holder 63094; expected {'holder': 63094, 'step': 'c'}\nE         route c_savona: b holder 16817123; expected {'holder': 16817123, 'step': 'c'}\nE         route c_uzgend: b holder 33588671; expected {'holder': 33588671, 'step': 'c'}\nE         route c_verden: b holder 16834637; expected {'holder': 16834637, 'step': 'c'}\nE       assert not [\"1.20 c_gaeta: b holder 75607; expected {'holder': 75607, 'step': 'c'}\", \"1.20 c_viennois: b holder 16849651; expecte...cted {'holder': 16829496, 'step': 'c'}\", \"route c_gaeta: b holder 75607; expected {'holder': 75607, 'step': 'c'}\", ...]\n\ntests\\test_settlement.py:47: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 2.94s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them"
+      ]
+    },
+    {
+      "id": "M8",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "(b) puts the winner as holder and the required part's holder as his liege",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "holder': 59988, 'step': 'b'}\nE         route c_bugur: b holder 16819549; expected {'holder': 67592, 'step': 'b'}\nE         route c_dondan_oilik: b holder 33578109; expected {'holder': 69359, 'step': 'b'}\nE         route c_gent: b holder 50352027; expected {'holder': 61249, 'step': 'b'}\nE         route c_jimsar: b holder 50347759; expected {'holder': 58369, 'step': 'b'}\nE         route c_nimes: b holder 50341387; expected {'holder': 60800, 'step': 'b'}\nE         route c_rimini: b holder 52478; expected {'holder': 33586036, 'step': 'b'}\nE         route c_stralsund: b holder 56506; expected {'holder': 33594824, 'step': 'b'}\nE         route c_taranto: b holder 33585306; expected {'holder': 50358434, 'step': 'b'}\nE         route c_zamakhshar: b holder 57171; expected {'holder': 71994, 'step': 'b'}\nE       assert not [\"1.20 c_corfu: b holder 16817665; expected {'holder': 16829474, 'step': 'b'}\", \"1.20 c_lxj_fengzhou: b holder 1683570...ected {'holder': 69359, 'step': 'b'}\", \"route c_gent: b holder 50352027; expected {'holder': 61249, 'step': 'b'}\", ...]\n\ntests\\test_settlement.py:47: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 3.10s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them"
+      ]
+    },
+    {
+      "id": "M9",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "(a) swap offers the farthest part instead of the closest",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M10",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "(c) liege may be of the same tier as the arena",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".F\n================================== FAILURES ===================================\n____________________________ test_the_worked_cases ____________________________\n\n    def test_the_worked_cases():\n        by = {(r[\"path\"], r[\"id\"]): r for r in rows()}\n        for path in (\"route\", \"1.20\"):                      # c_gaeta: Mael-Dubh wins; Vacho raised under Flann\n            out = S.settle(arena_of(by[(path, \"c_gaeta\")]))\n>           assert (out.winner, out.holder, out.liege, out.step) == (33577949, 75607, 54099, \"c\"), path\nE           AssertionError: route\nE           assert (33577949, 75...33577949, 'c') == (33577949, 75607, 54099, 'c')\nE             \nE             At index 2 diff: 33577949 != 54099\nE             Use -v to get more diff\n\ntests\\test_settlement.py:62: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_the_worked_cases - AssertionError: route\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 1 passed in 2.96s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_the_worked_cases"
+      ]
+    },
+    {
+      "id": "M11",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "newcomers raised to hold the arena, earlier-save holders treated as newcomers",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "653; expected {'holder': 16826414, 'step': 'c'}\nE         route c_kalif: newcomer holder 33608594; expected {'holder': 67140038, 'step': 'c'}\nE         route c_mamadych: newcomer holder 33568805; expected {'holder': 33564053, 'step': 'c'}\nE         route c_medininkai: newcomer holder 33579145; expected {'holder': 16830291, 'step': 'c'}\nE         route c_mezotne: newcomer holder 50342153; expected {'holder': 80543, 'step': 'c'}\nE         route c_piacenza: newcomer holder 59554; expected {'holder': 63094, 'step': 'c'}\nE         route c_savona: newcomer holder 67126799; expected {'holder': 16817123, 'step': 'c'}\nE         route c_uzgend: newcomer holder 54601; expected {'holder': 33588671, 'step': 'c'}\nE         route c_verden: newcomer holder 50367107; expected {'holder': 16834637, 'step': 'c'}\nE       assert not [\"1.20 c_gaeta: newcomer holder 33577949; expected {'holder': 75607, 'step': 'c'}\", \"1.20 c_viennois: newcomer holder ...der': 16829496, 'step': 'c'}\", \"route c_gaeta: newcomer holder 33577949; expected {'holder': 75607, 'step': 'c'}\", ...]\n\ntests\\test_settlement.py:47: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed in 2.89s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them"
+      ]
+    },
+    {
+      "id": "M12",
+      "file": "ck3_save_migrator/settlement.py",
+      "note": "invariant flags people who swapped for a part outside the arena",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".......F\n================================== FAILURES ===================================\n__________ test_nobody_of_the_earlier_save_ends_with_fewer_holdings ___________\n\n    def test_nobody_of_the_earlier_save_ends_with_fewer_holdings():\n        for a in cases():\n            out = S.settle(a)\n            if out.step == \"c barred\" and not out.exchanges:\n                continue                                    # left in place and named: he keeps what he had\n            lost = [int(p) for p in S.holdings_kept(a, out)]\n>           assert not [p for p in lost if a.people.get(p, S.Person(p, 0)).in_earlier], (out.reasons, lost)\nE           AssertionError: (['12 wins: the only participant', \"(c) barred: x is 12's primary; 100 takes near_12 nearby\"], [100])\nE           assert not [100]\n\ntests\\test_settlement.py:181: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement.py::test_nobody_of_the_earlier_save_ends_with_fewer_holdings\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 7 passed in 3.16s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement.py::test_nobody_of_the_earlier_save_ends_with_fewer_holdings"
+      ]
+    },
+    {
+      "id": "M13",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "with several flagged baronies the first flagged wins over the new map's capital",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M14",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "map capital chosen even when it is not among the flagged baronies",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M15",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "campaign capital kept even when that barony left the county",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............sF\n================================== FAILURES ===================================\n_ test_a_county_keeps_the_campaigns_capital_while_that_barony_is_still_in_it __\n\n    def test_a_county_keeps_the_campaigns_capital_while_that_barony_is_still_in_it():\n        \"\"\"E47, the director's ruling of 2026-11-26: the campaign's capital where it is still in the county after the\n        re-cut; the new map's (its first barony) where the campaign has none or its capital left the county.\"\"\"\n        assert A.county_capital(\"c_a\", [\"b_1\", \"b_2\"], {\"c_a\": \"b_2\"}) == \"b_2\"        # kept: still in the county\n>       assert A.county_capital(\"c_a\", [\"b_1\", \"b_2\"], {\"c_a\": \"b_9\"}) == \"b_1\"        # gone from the county: the new map's\nE       AssertionError: assert 'b_9' == 'b_1'\nE         \nE         - b_1\nE         + b_9\n\ntests\\test_settlement_ck3.py:97: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement_ck3.py::test_a_county_keeps_the_campaigns_capital_while_that_barony_is_still_in_it\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 13 passed, 1 skipped in 3.15s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement_ck3.py::test_a_county_keeps_the_campaigns_capital_while_that_barony_is_still_in_it"
+      ]
+    },
+    {
+      "id": "M16",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "inherited mode includes counties whose holder also holds the capital",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M17",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "arenas with held parts but no prior county holder (or vice versa) are skipped",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M18",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "lieges two or more levels up are missing from the arena's people",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M19",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "a houseless person counts as the player's house when the player has none",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M20",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "dukes count as holding from above, not only kings and up",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M21",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "primary_is_arena true when the county is any title, not his primary",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M22",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "territory counts the arena county itself",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M23",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "capital taken as the county's last barony instead of the first",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "............F\n================================== FAILURES ===================================\n_ test_an_unchanged_county_with_its_capital_held_by_another_is_an_inherited_arena _\n\ntmp_path = WindowsPath('C:/Users/Extreme/AppData/Local/Temp/pytest-of-Extreme/pytest-25254/test_an_unchanged_county_with_0')\n\n    def test_an_unchanged_county_with_its_capital_held_by_another_is_an_inherited_arena(tmp_path: Path):\n        old, new = maps(tmp_path)\n        got = A.arenas(save(), old, new, inherited=True)\n        assert [a.id for a in got] == [\"c_k\"]\n        assert [(p.id, p.holder, p.under, p.required) for p in got[0].parts] == [(\"b_7\", 61, 60, True),\n                                                                                 (\"b_8\", 60, 60, False)]\n>       assert A.capitals_held_by_another(save(), new) == [(\"c_k\", \"b_7\", 60, 61)]\nE       AssertionError: assert [] == [('c_k', 'b_7', 60, 61)]\nE         \nE         Right contains one more item: ('c_k', 'b_7', 60, 61)\nE         Use -v to get more diff\n\ntests\\test_settlement_ck3.py:66: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement_ck3.py::test_an_unchanged_county_with_its_capital_held_by_another_is_an_inherited_arena\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 12 passed in 3.48s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement_ck3.py::test_an_unchanged_county_with_its_capital_held_by_another_is_an_inherited_arena"
+      ]
+    },
+    {
+      "id": "M24",
+      "file": "ck3_save_migrator/settlement_ck3.py",
+      "note": "capitals_held_by_another lists counties whose holder holds the capital",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "==========\n_ test_an_unchanged_county_with_its_capital_held_by_another_is_an_inherited_arena _\n\ntmp_path = WindowsPath('C:/Users/Extreme/AppData/Local/Temp/pytest-of-Extreme/pytest-25255/test_an_unchanged_county_with_0')\n\n    def test_an_unchanged_county_with_its_capital_held_by_another_is_an_inherited_arena(tmp_path: Path):\n        old, new = maps(tmp_path)\n        got = A.arenas(save(), old, new, inherited=True)\n        assert [a.id for a in got] == [\"c_k\"]\n        assert [(p.id, p.holder, p.under, p.required) for p in got[0].parts] == [(\"b_7\", 61, 60, True),\n                                                                                 (\"b_8\", 60, 60, False)]\n>       assert A.capitals_held_by_another(save(), new) == [(\"c_k\", \"b_7\", 60, 61)]\nE       AssertionError: assert [('c_a', 'b_1...b_7', 60, 61)] == [('c_k', 'b_7', 60, 61)]\nE         \nE         At index 0 diff: ('c_a', 'b_1', 40, 40) != ('c_k', 'b_7', 60, 61)\nE         Left contains one more item: ('c_k', 'b_7', 60, 61)\nE         Use -v to get more diff\n\ntests\\test_settlement_ck3.py:66: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_settlement_ck3.py::test_an_unchanged_county_with_its_capital_held_by_another_is_an_inherited_arena\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 12 passed in 3.10s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_settlement_ck3.py::test_an_unchanged_county_with_its_capital_held_by_another_is_an_inherited_arena"
+      ]
+    },
+    {
+      "id": "M25",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "a baron under the count through contracts is treated as foreign",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.............................F\n================================== FAILURES ===================================\n________ test_each_kind_is_found_and_only_the_new_carried_barony_moves ________\n\n    def test_each_kind_is_found_and_only_the_new_carried_barony_moves():\n        r = settle(SAVE, BEFORE_KEYS, BEFORE_CHARS)\n        assert [row[\"baronies\"] for row in r.ladder] == [[\"b_new\"]]\n        assert r.ladder[0][\"to\"] == 3 and r.ladder[0][\"step\"] == \"his spouse\"\n>       assert [x[\"barony\"] for x in r.lone] == [\"b_lone\"]                      # 4 holds only b_lone\nE       AssertionError: assert ['b_lone', 'b_under'] == ['b_lone']\nE         \nE         Left contains one more item: 'b_under'\nE         Use -v to get more diff\n\ntests\\test_foreign_baronies.py:52: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_foreign_baronies.py::test_each_kind_is_found_and_only_the_new_carried_barony_moves\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 42 passed, 1 skipped in 3.19s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_foreign_baronies.py::test_each_kind_is_found_and_only_the_new_carried_barony_moves"
+      ]
+    },
+    {
+      "id": "M26",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "only the count's direct liege counts as standing above, not higher lieges",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M27",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "a lone baron is never recognised: the barony counts as his other holding",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.............................F\n================================== FAILURES ===================================\n________ test_each_kind_is_found_and_only_the_new_carried_barony_moves ________\n\n    def test_each_kind_is_found_and_only_the_new_carried_barony_moves():\n        r = settle(SAVE, BEFORE_KEYS, BEFORE_CHARS)\n        assert [row[\"baronies\"] for row in r.ladder] == [[\"b_new\"]]\n        assert r.ladder[0][\"to\"] == 3 and r.ladder[0][\"step\"] == \"his spouse\"\n>       assert [x[\"barony\"] for x in r.lone] == [\"b_lone\"]                      # 4 holds only b_lone\nE       AssertionError: assert [] == ['b_lone']\nE         \nE         Right contains one more item: 'b_lone'\nE         Use -v to get more diff\n\ntests\\test_foreign_baronies.py:52: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_foreign_baronies.py::test_each_kind_is_found_and_only_the_new_carried_barony_moves\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 42 passed, 1 skipped in 3.18s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_foreign_baronies.py::test_each_kind_is_found_and_only_the_new_carried_barony_moves"
+      ]
+    },
+    {
+      "id": "M28",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "mixed_ladder sends every foreign barony to the ladder, or every mixed one regardless of the flag",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "_its_holder_unless_the_target_game_takes_it _\n\n    def test_a_refiled_barony_stays_with_its_holder_unless_the_target_game_takes_it():\n        # addendum S (djdarcy 2026-11-29): \"If he can keep it, then he should\"; else the ladder. b_kept (6, who holds c_six)\n        # is filed under c_far (2's county): kept by 6 when the target lets him, else up the ladder (6 has no family here,\n        # so to the county's count, 2)\n        mp = {\"b_kept\": \"c_far\"}\n        keep = settle(SAVE, BEFORE_KEYS, BEFORE_CHARS, mp, mixed_ladder=False)\n>       assert {\"barony\": \"b_kept\", \"holder\": 6, \"county\": \"c_far\", \"count\": 2, \"mixed\": True} in keep.kept\nE       AssertionError: assert {'barony': 'b_kept', 'count': 2, 'county': 'c_far', 'holder': 6, ...} in []\nE        +  where [] = Settled(gamestate=b'traits_lookup={  }\\ncharacter_lookup={\\n}\\nlanded_titles={\\n\\tlanded_titles={\\n10={\\n\\tkey=c_one\\n...y': 'b_lone', 'baron': 4, 'count': 1}], kept=[], new_holders={3}, reparented=[{'barony': 'b_kept', 'county': 'c_far'}]).kept\n\ntests\\test_foreign_baronies.py:104: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_foreign_baronies.py::test_a_refiled_barony_stays_with_its_holder_unless_the_target_game_takes_it\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 46 passed, 1 skipped in 2.92s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_foreign_baronies.py::test_a_refiled_barony_stays_with_its_holder_unless_the_target_game_takes_it"
+      ]
+    },
+    {
+      "id": "M29",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "new barony goes to the ladder even when its holder is a campaign character",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "=================\n_______ test_only_a_new_barony_with_a_carried_holder_goes_up_the_ladder _______\n\n    def test_only_a_new_barony_with_a_carried_holder_goes_up_the_ladder():\n        both = SAVE.replace(b\"living={\\n\", b\"living={\\n\" + char(9, landed(\"21 15\")).encode()).replace(\n            b\"\\tlanded_titles={\\n\", b\"\\tlanded_titles={\\n\" + (\n                title(15, \"b_oldcarried\", \"\\tde_facto_liege=10\\n\\tholder=9\\n\")       # old key, carried holder\n                + title(16, \"b_newcamp\", \"\\tde_facto_liege=10\\n\\tholder=6\\n\")         # new key, campaign holder\n                + title(21, \"c_nine\", \"\\tholder=9\\n\")).encode())\n        both = both.replace(b\"\\t\\tdomain={ 20 13 }\", b\"\\t\\tdomain={ 20 13 16 }\")\n        r = settle(both, BEFORE_KEYS | {\"b_oldcarried\", \"c_nine\"}, BEFORE_CHARS)\n>       assert [row[\"baronies\"] for row in r.ladder] == [[\"b_new\"]]\nE       AssertionError: assert [['b_new'], ['b_newcamp']] == [['b_new']]\nE         \nE         Left contains one more item: ['b_newcamp']\nE         Use -v to get more diff\n\ntests\\test_foreign_baronies.py:77: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_foreign_baronies.py::test_only_a_new_barony_with_a_carried_holder_goes_up_the_ladder\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 44 passed, 1 skipped in 2.76s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_foreign_baronies.py::test_only_a_new_barony_with_a_carried_holder_goes_up_the_ladder"
+      ]
+    },
+    {
+      "id": "M30",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "baronies already under the map's county are reported and edited as re-parented",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "up_the_ladder():\n        # addendum R (djdarcy 2026-11-29): b_kept is recorded under c_one, but the map puts it in c_six (6's own county);\n        # 6 holds c_six, so filed there he is its count: re-parent only. b_under (7, under count 1) the map puts in c_far\n        # (2's county): 7 is not under 2, holds nothing else -> lone, bound to 2. b_lone's map county is c_one: unchanged\n        mp = {\"b_kept\": \"c_six\", \"b_under\": \"c_far\", \"b_lone\": \"c_one\", \"b_new\": \"c_one\"}\n        with_lists = SAVE.replace(b\"\\tholder=6\\n\", b\"\\tholder=6\\n\\tde_jure_vassals={ 20 }\\n\", 1)\n        r = settle(with_lists, BEFORE_KEYS, BEFORE_CHARS, mp)\n>       assert {x[\"barony\"]: x[\"county\"] for x in r.reparented} == {\"b_kept\": \"c_six\", \"b_under\": \"c_far\"}\nE       AssertionError: assert {'b_kept': 'c...der': 'c_far'} == {'b_kept': 'c...der': 'c_far'}\nE         \nE         Omitting 2 identical items, use -vv to show\nE         Left contains 2 more items:\nE         {'b_lone': 'c_one', 'b_new': 'c_one'}\nE         Use -v to get more diff\n\ntests\\test_foreign_baronies.py:88: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_foreign_baronies.py::test_a_mixed_barony_is_filed_under_the_maps_county_and_goes_up_the_ladder\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 45 passed, 1 skipped in 3.17s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_foreign_baronies.py::test_a_mixed_barony_is_filed_under_the_maps_county_and_goes_up_the_ladder"
+      ]
+    },
+    {
+      "id": "M31",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "re-parent edits dropped when no barony goes to the ladder",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M32",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "realm capital reset when it stayed and kept when it left with the barony",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M33",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "gender law read from the count's own title, not the top liege's realm",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M34",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "a re-parented barony keeps its old de facto liege",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "{\"b_kept\": \"c_six\", \"b_under\": \"c_far\", \"b_lone\": \"c_one\", \"b_new\": \"c_one\"}\n        with_lists = SAVE.replace(b\"\\tholder=6\\n\", b\"\\tholder=6\\n\\tde_jure_vassals={ 20 }\\n\", 1)\n        r = settle(with_lists, BEFORE_KEYS, BEFORE_CHARS, mp)\n        assert {x[\"barony\"]: x[\"county\"] for x in r.reparented} == {\"b_kept\": \"c_six\", \"b_under\": \"c_far\"}\n        assert \"b_kept\" not in [x[\"barony\"] for x in r.kept]                    # filed under its own county now\n        assert (\"b_under\", 2) in {(x[\"barony\"], x[\"count\"]) for x in r.lone}\n        g = r.gamestate\n        for key, county in ((\"b_kept\", b\"20\"), (\"b_under\", b\"19\")):\n            e = next(e for _i, e in T.entries(g, \"landed_titles/landed_titles\")\n                     if re.search(rb\"[\\n\\t]key=\" + key.encode() + rb\"\\n\", g[e.start:e.end]))\n>           assert b\"\\tde_facto_liege=\" + county in g[e.start:e.end]\nE           AssertionError: assert (b'\\tde_facto_liege=' + b'20') in b'13={\\n\\tkey=b_kept\\n\\tde_facto_liege=10\\n\\tholder=6\\n\\tde_jure_vassals={ 20 }\\n}'\n\ntests\\test_foreign_baronies.py:95: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_foreign_baronies.py::test_a_mixed_barony_is_filed_under_the_maps_county_and_goes_up_the_ladder\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 45 passed, 1 skipped in 2.75s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_foreign_baronies.py::test_a_mixed_barony_is_filed_under_the_maps_county_and_goes_up_the_ladder"
+      ]
+    },
+    {
+      "id": "M35",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "one relative can be picked for two ladder groups",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M36",
+      "file": "ck3_save_migrator/foreign_baronies.py",
+      "note": "barony not removed from the old county's de jure list and duplicated in the new one",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M37",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "the primary heir is named under the non-heir child step",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s...................................F\n================================== FAILURES ===================================\n_ test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents _\n\n    def test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents():\n        order = FL.order(spouses=[1], children=[10, 11], heir=10, siblings=[20], parents=[30])\n>       assert order == [(1, \"his spouse\"), (11, \"a child, not his primary heir\"), (10, \"his primary heir\"),\n                         (20, \"a sibling\"), (30, \"a parent\")]\nE       AssertionError: assert [(1, 'his spo..., 'a parent')] == [(1, 'his spo..., 'a parent')]\nE         \nE         At index 1 diff: (10, 'a child, not his primary heir') != (11, 'a child, not his primary heir')\nE         Use -v to get more diff\n\ntests\\test_family_ladder.py:17: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_family_ladder.py::test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 48 passed, 1 skipped in 3.53s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_family_ladder.py::test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents"
+      ]
+    },
+    {
+      "id": "M38",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "the primary heir comes before the spouse and the other children",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.............................F\n================================== FAILURES ===================================\n________ test_each_kind_is_found_and_only_the_new_carried_barony_moves ________\n\n    def test_each_kind_is_found_and_only_the_new_carried_barony_moves():\n        r = settle(SAVE, BEFORE_KEYS, BEFORE_CHARS)\n        assert [row[\"baronies\"] for row in r.ladder] == [[\"b_new\"]]\n>       assert r.ladder[0][\"to\"] == 3 and r.ladder[0][\"step\"] == \"his spouse\"\nE       assert (8 == 3)\n\ntests\\test_foreign_baronies.py:51: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_foreign_baronies.py::test_each_kind_is_found_and_only_the_new_carried_barony_moves\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 42 passed, 1 skipped in 3.52s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_foreign_baronies.py::test_each_kind_is_found_and_only_the_new_carried_barony_moves"
+      ]
+    },
+    {
+      "id": "M39",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "parents tried before siblings",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s...................................F\n================================== FAILURES ===================================\n_ test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents _\n\n    def test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents():\n        order = FL.order(spouses=[1], children=[10, 11], heir=10, siblings=[20], parents=[30])\n>       assert order == [(1, \"his spouse\"), (11, \"a child, not his primary heir\"), (10, \"his primary heir\"),\n                         (20, \"a sibling\"), (30, \"a parent\")]\nE       AssertionError: assert [(1, 'his spo... 'a sibling')] == [(1, 'his spo..., 'a parent')]\nE         \nE         At index 3 diff: (30, 'a parent') != (20, 'a sibling')\nE         Use -v to get more diff\n\ntests\\test_family_ladder.py:17: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_family_ladder.py::test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 48 passed, 1 skipped in 3.58s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_family_ladder.py::test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents"
+      ]
+    },
+    {
+      "id": "M40",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "a person named twice is listed twice instead of keeping his first step",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s...................................F\n================================== FAILURES ===================================\n_ test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents _\n\n    def test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents():\n        order = FL.order(spouses=[1], children=[10, 11], heir=10, siblings=[20], parents=[30])\n        assert order == [(1, \"his spouse\"), (11, \"a child, not his primary heir\"), (10, \"his primary heir\"),\n                         (20, \"a sibling\"), (30, \"a parent\")]\n        # a person named twice keeps his first step\n>       assert FL.order(spouses=[1], children=[], heir=None, siblings=[1], parents=[]) == [(1, \"his spouse\")]\nE       AssertionError: assert [(1, 'his spo... 'a sibling')] == [(1, 'his spouse')]\nE         \nE         Left contains one more item: (1, 'a sibling')\nE         Use -v to get more diff\n\ntests\\test_family_ladder.py:20: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_family_ladder.py::test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 48 passed, 1 skipped in 3.25s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_family_ladder.py::test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents"
+      ]
+    },
+    {
+      "id": "M41",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "on his birthday he is a year younger than he is",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "_each_condition_passes_a_candidate_over():\n        for k, reason in ((kin(1, in_save=False), \"not in the updated save\"),\n                          (kin(1, landless=False), \"holds land of his own\"),\n                          (kin(1, theocratic=True), \"of a theocratic government\"),\n                          (kin(1, birth=None), \"no birth date\")):\n            assert FL.why_not(k, TODAY, None) == reason\n        # adulthood is 16 (the game's defines): 16 on the day qualifies, 15 does not\n>       assert FL.why_not(kin(1, born=(971, 10, 27)), TODAY, None) is None\nE       AssertionError: assert 'not an adult (15)' is None\nE        +  where 'not an adult (15)' = <function why_not at 0x00000136ACEBAB60>(Kin(id=1, in_save=True, alive=True, birth=(971, 10, 27), female=False, landless=True, theocratic=False), (987, 10, 27), None)\nE        +    where <function why_not at 0x00000136ACEBAB60> = FL.why_not\nE        +    and   Kin(id=1, in_save=True, alive=True, birth=(971, 10, 27), female=False, landless=True, theocratic=False) = kin(1, born=(971, 10, 27))\n\ntests\\test_family_ladder.py:38: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_family_ladder.py::test_each_condition_passes_a_candidate_over\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 50 passed, 1 skipped in 3.19s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_family_ladder.py::test_each_condition_passes_a_candidate_over"
+      ]
+    },
+    {
+      "id": "M42",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "a 16-year-old is passed over as not an adult",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "_each_condition_passes_a_candidate_over():\n        for k, reason in ((kin(1, in_save=False), \"not in the updated save\"),\n                          (kin(1, landless=False), \"holds land of his own\"),\n                          (kin(1, theocratic=True), \"of a theocratic government\"),\n                          (kin(1, birth=None), \"no birth date\")):\n            assert FL.why_not(k, TODAY, None) == reason\n        # adulthood is 16 (the game's defines): 16 on the day qualifies, 15 does not\n>       assert FL.why_not(kin(1, born=(971, 10, 27)), TODAY, None) is None\nE       AssertionError: assert 'not an adult (16)' is None\nE        +  where 'not an adult (16)' = <function why_not at 0x0000020BBC3C2B60>(Kin(id=1, in_save=True, alive=True, birth=(971, 10, 27), female=False, landless=True, theocratic=False), (987, 10, 27), None)\nE        +    where <function why_not at 0x0000020BBC3C2B60> = FL.why_not\nE        +    and   Kin(id=1, in_save=True, alive=True, birth=(971, 10, 27), female=False, landless=True, theocratic=False) = kin(1, born=(971, 10, 27))\n\ntests\\test_family_ladder.py:38: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_family_ladder.py::test_each_condition_passes_a_candidate_over\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 50 passed, 1 skipped in 3.15s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_family_ladder.py::test_each_condition_passes_a_candidate_over"
+      ]
+    },
+    {
+      "id": "M43",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "a candidate who holds land is accepted",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.....................................F\n================================== FAILURES ===================================\n_________________ test_each_condition_passes_a_candidate_over _________________\n\n    def test_each_condition_passes_a_candidate_over():\n        for k, reason in ((kin(1, in_save=False), \"not in the updated save\"),\n                          (kin(1, landless=False), \"holds land of his own\"),\n                          (kin(1, theocratic=True), \"of a theocratic government\"),\n                          (kin(1, birth=None), \"no birth date\")):\n>           assert FL.why_not(k, TODAY, None) == reason\nE           AssertionError: assert None == 'holds land of his own'\nE            +  where None = <function why_not at 0x000001ABEE3EAC00>(Kin(id=1, in_save=True, alive=True, birth=(950, 1, 1), female=False, landless=False, theocratic=False), (987, 10, 27), None)\nE            +    where <function why_not at 0x000001ABEE3EAC00> = FL.why_not\n\ntests\\test_family_ladder.py:36: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_family_ladder.py::test_each_condition_passes_a_candidate_over\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 50 passed, 1 skipped in 3.26s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_family_ladder.py::test_each_condition_passes_a_candidate_over"
+      ]
+    },
+    {
+      "id": "M44",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "a dead candidate is accepted",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s....................................F\n================================== FAILURES ===================================\n_ test_the_first_candidate_who_qualifies_takes_it_and_the_others_are_named_with_their_reason _\n\n    def test_the_first_candidate_who_qualifies_takes_it_and_the_others_are_named_with_their_reason():\n        cands = FL.order(spouses=[1], children=[10, 11], heir=10, siblings=[], parents=[])\n        k = {1: kin(1, alive=False), 11: kin(11, born=(980, 1, 1)), 10: kin(10)}\n        pick, step, passed = FL.choose(cands, k, TODAY, None)\n>       assert (pick, step) == (10, \"his primary heir\")\nE       AssertionError: assert (1, 'his spouse') == (10, 'his primary heir')\nE         \nE         At index 0 diff: 1 != 10\nE         Use -v to get more diff\n\ntests\\test_family_ladder.py:27: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_family_ladder.py::test_the_first_candidate_who_qualifies_takes_it_and_the_others_are_named_with_their_reason\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 49 passed, 1 skipped in 3.26s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_family_ladder.py::test_the_first_candidate_who_qualifies_takes_it_and_the_others_are_named_with_their_reason"
+      ]
+    },
+    {
+      "id": "M45",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "women barred under male preference and allowed under male-only law",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.............................F\n================================== FAILURES ===================================\n________ test_each_kind_is_found_and_only_the_new_carried_barony_moves ________\n\n    def test_each_kind_is_found_and_only_the_new_carried_barony_moves():\n        r = settle(SAVE, BEFORE_KEYS, BEFORE_CHARS)\n        assert [row[\"baronies\"] for row in r.ladder] == [[\"b_new\"]]\n>       assert r.ladder[0][\"to\"] == 3 and r.ladder[0][\"step\"] == \"his spouse\"\nE       assert (8 == 3)\n\ntests\\test_foreign_baronies.py:51: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_foreign_baronies.py::test_each_kind_is_found_and_only_the_new_carried_barony_moves\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 42 passed, 1 skipped in 3.23s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_foreign_baronies.py::test_each_kind_is_found_and_only_the_new_carried_barony_moves"
+      ]
+    },
+    {
+      "id": "M46",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "female-only law bars women and admits men",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s......................................F\n================================== FAILURES ===================================\n_______________ test_the_realms_gender_law_decides_who_may_hold _______________\n\n    def test_the_realms_gender_law_decides_who_may_hold():\n        assert FL.why_not(kin(1, female=True), TODAY, \"male_only_law\") == \"the realm's law lets only men hold land\"\n>       assert FL.why_not(kin(1, female=False), TODAY, \"female_only_law\") == \"the realm's law lets only women hold land\"\nE       assert None == \"the realm's law lets only women hold land\"\nE        +  where None = <function why_not at 0x0000020DFFB52B60>(Kin(id=1, in_save=True, alive=True, birth=(950, 1, 1), female=False, landless=True, theocratic=False), (987, 10, 27), 'female_only_law')\nE        +    where <function why_not at 0x0000020DFFB52B60> = FL.why_not\nE        +    and   Kin(id=1, in_save=True, alive=True, birth=(950, 1, 1), female=False, landless=True, theocratic=False) = kin(1, female=False)\n\ntests\\test_family_ladder.py:44: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_family_ladder.py::test_the_realms_gender_law_decides_who_may_hold\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 51 passed, 1 skipped in 3.66s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_family_ladder.py::test_the_realms_gender_law_decides_who_may_hold"
+      ]
+    },
+    {
+      "id": "M47",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "a candidate with no Kin record is chosen",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M48",
+      "file": "ck3_save_migrator/family_ladder.py",
+      "note": "fallback to the count drops the list of who was passed over and why",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.......................................F\n================================== FAILURES ===================================\n____________ test_nobody_qualifying_leaves_it_to_the_countys_count ____________\n\n    def test_nobody_qualifying_leaves_it_to_the_countys_count():\n        pick, step, passed = FL.choose([(1, \"his spouse\")], {1: kin(1, landless=False)}, TODAY, None)\n>       assert (pick, step) == (None, \"the county's count\") and passed == [(1, \"his spouse\", \"holds land of his own\")]\nE       assert ((None, \"the county's count\") == (None, \"the county's count\")\nE         \nE         Use -v to get more diff and [] == [(1, 'his spo... of his own')]\nE         \nE         Right contains one more item: (1, 'his spouse', 'holds land of his own')\nE         Use -v to get more diff)\n\ntests\\test_family_ladder.py:51: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_family_ladder.py::test_nobody_qualifying_leaves_it_to_the_countys_count\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 52 passed, 1 skipped in 3.09s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_family_ladder.py::test_nobody_qualifying_leaves_it_to_the_countys_count"
+      ]
+    },
+    {
+      "id": "M49",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "ownerless items count as held by every narrow scope",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "ta_data={...\\t}\\n\\t}\\n}\\n'\nE         \nE         At index 3262 diff: b'1' != b'5'\nE         Use -v to get more diff\n\ntests\\test_edit_repair_artifacts.py:130: AssertionError\n---------------------------- Captured stdout call -----------------------------\nEDIT   repair-artifacts: restore artifacts' durability to their maximum, for a scope\n  save   : C:\\Users\\Extreme\\AppData\\Local\\Temp\\pytest-of-Extreme\\pytest-25280\\test_restores_to_the_stored_ma0\\Camp.ck3\n  target : 40 P40's own: 1 holder in scope; 4 artifacts; 3 restored to full (+127.5 durability); 1 already full; 0 skipped (the game will not repair their template)\n  change at 1,556: b'30.5' -> b'60'\n  change at 3,264: b'50' -> b'100'\n  change at 3,459: b'12' -> b'60'\n  output : C:\\Users\\Extreme\\AppData\\Local\\Temp\\pytest-of-Extreme\\pytest-25280\\test_restores_to_the_stored_ma0\\Camp__repair-artifacts.ck3\nwrote: C:\\Users\\Extreme\\AppData\\Local\\Temp\\pytest-of-Extreme\\pytest-25280\\test_restores_to_the_stored_ma0\\Camp__repair-artifacts.ck3\n  sha256        : 7aa79911e26a2e0c9e904321fe4c43b1b05f11ee7cde0af4d6b0078e06dca06f\n=========================== short test summary info ===========================\nFAILED tests/test_edit_repair_artifacts.py::test_restores_to_the_stored_maximum_and_changes_nothing_else\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 82 passed, 1 skipped in 5.29s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_repair_artifacts.py::test_restores_to_the_stored_maximum_and_changes_nothing_else"
+      ]
+    },
+    {
+      "id": "M50",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "realm scope loses the courtiers; outside gains them",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "     p = E.plan_edit(save, \"repair-artifacts\", [\"realm\"])\n>       assert p.what == (\"the realm of 40 P40 (2 rulers and their courtiers): 4 holders in scope; 6 artifacts; \"\n                          \"5 restored to full (+206.51 durability); 1 already full; 0 skipped (the game will not repair \"\n                          \"their template)\")\nE       AssertionError: assert 'the realm of...eir template)' == 'the realm of...eir template)'\nE         \nE         Skipping 42 identical leading characters in diff, use -v to show\nE         - urtiers): 4 holders in scope; 6 artifacts; 5 restored to full (+206.51 durability); 1 already full; 0 skipped (the game will not repair their template)\nE         ?           ^                   ^            ^                    ^ ^  -\nE         + urtiers): 2 holders in scope; 4 artifacts; 3 restored to full (+107.5 durability); 1 already full; 0 skipped (the game will not repair their template)\nE         ?           ^                   ^            ^                    ^ ^\n\ntests\\test_edit_repair_artifacts.py:146: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_repair_artifacts.py::test_the_target_line_counts_holders_artifacts_restored_full_and_skipped\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 84 passed, 1 skipped in 5.03s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_repair_artifacts.py::test_the_target_line_counts_holders_artifacts_restored_full_and_skipped"
+      ]
+    },
+    {
+      "id": "M51",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "'all <something>' silently becomes all instead of a character lookup",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M52",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "outside includes the realm's rulers and courtiers",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "50, 51; not the guest 52\n        (\"outside\", {6, 7}),                         # 52, 99, 98 (8 is skipped); not the dead 30, not the relic\n        (\"all\", {1, 3, 4, 5, 6, 7, 9, 10, 11}),      # the dead's and the ownerless relic's too\n        (\"41\", {3}),                                 # one character, by id\n        (\"P51\", {5}),                                # one character, by name\n        (\"house 7\", {1, 3, 11}),                     # 40 and 41\n        (\"house 50\", {4, 7}),                        # no house 50: the house of character 50 (house 8: 50 and 99)\n        (\"dynasty 1\", {1, 3, 4, 7, 11}),             # houses 7 and 8\n        (\"dynasty P51\", {5, 6}),                     # 51's house 9, dynasty 2: 51, 52 and 98 (whose 8 is skipped)\n    ])\n    def test_each_scope_picks_its_holders(save, game, scope, ids):\n>       assert planned_ids(save, scope) == ids\nE       assert {3, 4, 5, 6, 7} == {6, 7}\nE         \nE         Extra items in the left set:\nE         3\nE         4\nE         5\nE         Use -v to get more diff\n\ntests\\test_edit_repair_artifacts.py:165: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_repair_artifacts.py::test_each_scope_picks_its_holders[outside-ids2]\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 87 passed, 1 skipped in 4.45s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_repair_artifacts.py::test_each_scope_picks_its_holders[outside-ids2]"
+      ]
+    },
+    {
+      "id": "M53",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "an unknown house id gives an empty scope instead of a character lookup or error",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "'repair-artifacts', tokens = ['house 50']\n\n    def plan_edit(save_path: Path, edit_name: str, tokens: list[str], *, out: Path | None = None,\n                  dangerous: bool = False) -> Planned:\n        \"\"\"Read the save, resolve the edit and its params, and plan its changes. Writes nothing. An edit that may not\n        run (its pack not trusted, turned off, or for other saves unless ``dangerous``) is refused first.\"\"\"\n        edit, ctx, params, note = _prepare(edit_name, save_path, tokens, dangerous)\n        if edit.role == \"view\":\n            raise EditError(f\"{edit.name} is a view: it shows and writes nothing\")\n        changes, what = edit.plan(ctx, params)\n        changes = list(changes)\n        if not changes:\n>           raise EditError(f\"{edit.name}: nothing to change ({what})\")\nE           ck3_save_migrator.edit.EditError: repair-artifacts: nothing to change (house 50 (its living members): 0 holders in scope; 0 artifacts; 0 restored to full (+0 durability); 0 already full; 0 skipped (the game will not repair their template))\n\nck3_save_migrator\\edit.py:493: EditError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_repair_artifacts.py::test_each_scope_picks_its_holders[house 50-ids7]\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 92 passed, 1 skipped in 4.35s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_repair_artifacts.py::test_each_scope_picks_its_holders[house 50-ids7]"
+      ]
+    },
+    {
+      "id": "M54",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "ambiguous house names report the character error; no-house reports the house error",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "Nobody' (a house's id, or its name as the game shows it)\nE                               a scope is one of: all, outside, realm, mine, <character>, house <character | id>, dynasty <character | id>\n\nck3_save_migrator\\holder_scope.py:186: ScopeError\n\nDuring handling of the above exception, another exception occurred:\n\n    def test_an_artifact_scope_takes_a_house_by_name():\n        g = DEFAULT_META + BODY\n        ix = CharacterIndex(g)\n        assert H.resolve(g, ix, \"house Kildare\").holders == frozenset({3, 4, 5, 8, 9})\n        assert H.resolve(g, ix, \"house Tylze\").holders == frozenset({3, 4, 5, 8, 9})     # a character still comes first\n>       with pytest.raises(H.ScopeError, match=\"no living character answers to 'Nobody'\"):\nE       AssertionError: Regex pattern did not match.\nE        Regex: \"no living character answers to 'Nobody'\"\nE        Input: \"no house answers to 'Nobody' (a house's id, or its name as the game shows it)\\na scope is one of: all, outside, realm, mine, <character>, house <character | id>, dynasty <character | id>\"\n\ntests\\test_edit_set_house.py:279: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_set_house.py::test_an_artifact_scope_takes_a_house_by_name\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 74 passed, 1 skipped in 4.18s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_set_house.py::test_an_artifact_scope_takes_a_house_by_name"
+      ]
+    },
+    {
+      "id": "M55",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "house scope names everyone except the house",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.......................................................... [ 68%]\n...F\n================================== FAILURES ===================================\n________________ test_an_artifact_scope_takes_a_house_by_name _________________\n\n    def test_an_artifact_scope_takes_a_house_by_name():\n        g = DEFAULT_META + BODY\n        ix = CharacterIndex(g)\n>       assert H.resolve(g, ix, \"house Kildare\").holders == frozenset({3, 4, 5, 8, 9})\nE       AssertionError: assert frozenset({1,...6, 7, 10, 11}) == frozenset({3, 4, 5, 8, 9})\nE         \nE         Extra items in the left set:\nE         1\nE         2\nE         6\nE         7\nE         10...\nE         \nE         ...Full output truncated (8 lines hidden), use '-vv' to show\n\ntests\\test_edit_set_house.py:277: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_set_house.py::test_an_artifact_scope_takes_a_house_by_name\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 74 passed, 1 skipped in 4.36s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_set_house.py::test_an_artifact_scope_takes_a_house_by_name"
+      ]
+    },
+    {
+      "id": "M56",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "a number that is not a dynasty id is taken as one instead of as a character",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M57",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "a character's house id is used as his dynasty id",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "    def plan_edit(save_path: Path, edit_name: str, tokens: list[str], *, out: Path | None = None,\n                  dangerous: bool = False) -> Planned:\n        \"\"\"Read the save, resolve the edit and its params, and plan its changes. Writes nothing. An edit that may not\n        run (its pack not trusted, turned off, or for other saves unless ``dangerous``) is refused first.\"\"\"\n        edit, ctx, params, note = _prepare(edit_name, save_path, tokens, dangerous)\n        if edit.role == \"view\":\n            raise EditError(f\"{edit.name} is a view: it shows and writes nothing\")\n        changes, what = edit.plan(ctx, params)\n        changes = list(changes)\n        if not changes:\n>           raise EditError(f\"{edit.name}: nothing to change ({what})\")\nE           ck3_save_migrator.edit.EditError: repair-artifacts: nothing to change (dynasty 9, the dynasty of 51 P51 (the living members of its 0 houses): 0 holders in scope; 0 artifacts; 0 restored to full (+0 durability); 0 already full; 0 skipped (the game will not repair their template))\n\nck3_save_migrator\\edit.py:493: EditError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_repair_artifacts.py::test_each_scope_picks_its_holders[dynasty P51-ids9]\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 94 passed, 1 skipped in 4.48s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_repair_artifacts.py::test_each_scope_picks_its_holders[dynasty P51-ids9]"
+      ]
+    },
+    {
+      "id": "M58",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "an ambiguous house name picks one instead of refusing",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "elative's, or one you name)\n  save   : C:\\Users\\Extreme\\AppData\\Local\\Temp\\pytest-of-Extreme\\pytest-25289\\test_refusals0\\Camp.ck3\n  target : 4 Litava: house 200 Kildare (dynasty 60 Kildare) -> house 300 dynn_Welf (dynasty 60 Kildare); culture 20 written, so she keeps what she has today (without this she would take the new house head's); she is the player's heir: the game continues at succession only if the heir is of the player's dynasty (50); after this edit she is NOT of it; her children not moved: 5 Odo (house 200), 6 Ema (house 300) (the game's own change of house takes the children along; --with-children moves those of her old house); the marriage record, titles and the two houses' own records are unchanged\n  change at 806: b'200' -> b'300'\n  change at 783: b'' -> b'\\tculture=20\\n'\n  output : C:\\Users\\Extreme\\AppData\\Local\\Temp\\pytest-of-Extreme\\pytest-25289\\test_refusals0\\Camp__set-house.ck3\nwrote: C:\\Users\\Extreme\\AppData\\Local\\Temp\\pytest-of-Extreme\\pytest-25289\\test_refusals0\\Camp__set-house.ck3\n  sha256        : 3a504504339ae04cecd722a0de968ff8ca33cd9e1d607ff0f7568dd69aca3a68\n=========================== short test summary info ===========================\nFAILED tests/test_edit_set_house.py::test_refusals - AssertionError: assert 0...\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 69 passed, 1 skipped in 3.65s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_set_house.py::test_refusals"
+      ]
+    },
+    {
+      "id": "M59",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "house lookup by name becomes accent-sensitive",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "efix.\n        Accents and case never matter. No house, or more than one of that name, is refused with the candidates.\"\"\"\n        words = \" \".join(str(text).split())\n        if not words:\n            raise ScopeError(\"name a house: its id, or its name\")\n        table = houses(g, ix)\n        if words.isdigit():\n            if int(words) in table:\n                return int(words)\n            raise ScopeError(f\"no house has the id {words}\")\n        want = words.lower()\n        found = []\n        for hid, (_, shown) in table.items():\n            forms = ix._forms(ix.houses.get(str(hid), \"\"), prefixed=True) | ({norm(shown)} if shown else set())\n            if want in forms:\n                found.append(hid)\n        if len(found) == 1:\n            return found[0]\n        if not found:\n>           raise ScopeError(f\"no house answers to {words!r} (a house's id, or its name as the game shows it)\")\nE           ck3_save_migrator.holder_scope.ScopeError: no house answers to 'dynn_Dorchaidhe' (a house's id, or its name as the game shows it)\n\nck3_save_migrator\\holder_scope.py:135: ScopeError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_set_house.py::test_find_house_by_id_shown_name_given_name_and_key\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 73 passed, 1 skipped in 4.15s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_set_house.py::test_find_house_by_id_shown_name_given_name_and_key"
+      ]
+    },
+    {
+      "id": "M60",
+      "file": "ck3_save_migrator/holder_scope.py",
+      "note": "a house's player-given name no longer wins over its game name",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M61",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "entry span drops its indentation, so a copied entry loses it",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.......................................................... [ 68%]\n....F\n================================== FAILURES ===================================\n_______ test_the_artifacts_of_a_save_are_read_with_owner_name_and_type ________\n\n    def test_the_artifacts_of_a_save_are_read_with_owner_name_and_type():\n        arts = A.artifacts(G)\n        assert {i: (a.name, a.type, a.owner) for i, a in arts.items()} == {1: (\"Crown\", \"helmet\", 12),\n                                                                        16777218: (\"Lantern\", \"\", 12)}\n>       assert G[arts[1].start:arts[1].end] == CROWN and G[arts[16777218].start:arts[16777218].end] == LANTERN\nE       AssertionError: assert (b'1={\\n\\t\\t\\t...ner=12\\n\\t\\t}' == b'\\t\\t1={\\n\\t...ner=12\\n\\t\\t}'\nE         \nE         At index 0 diff: b'1' != b'\\t'\nE         Use -v to get more diff)\n\ntests\\test_edit_artifacts.py:57: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_artifacts.py::test_the_artifacts_of_a_save_are_read_with_owner_name_and_type\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 75 passed, 1 skipped in 4.00s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_artifacts.py::test_the_artifacts_of_a_save_are_read_with_owner_name_and_type"
+      ]
+    },
+    {
+      "id": "M62",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "a repeated field takes the last value instead of the first",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M63",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "nested blocks' text read as depth 1: owner inside history taken as the entry's",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "d its span keeps the bytes as written, so a copy of it is byte for byte.\"\"\"\n        from ck3_save_migrator import gamestate as gs\n        flush = (b'4836={\\n\\t\\t\\tname=\"Banner\"\\n\\t\\t\\tdurability=31.66\\n\\t\\t\\tmax_durability=40\\n\\t\\t\\thistory={\\n'\n                 b\"\\t\\t\\t\\tentries={ {\\n\\t\\t\\t\\t\\t\\ttype=created\\n\\t\\t\\t\\t\\t\\towner=12\\n\\t\\t\\t\\t\\t}\\n }\\n\\t\\t\\t}\\n\"\n                 b\"\\t\\t\\towner=11\\n\\t\\t\\ttemplate=house_banner_template\\n\\t\\t}\")\n        g = G.replace(LANTERN + b\"\\n\", LANTERN + b\"\\n\" + flush + b\"\\n\")\n        db = gs.locate(g, \"artifacts/artifacts\")\n        assert len(A.artifacts(g)) == sum(1 for _ in gs.iter_entries(g, db.open + 1, db.close)) == 3\n        a = A.artifacts(g)[4836]\n>       assert (a.name, a.owner, a.durability, a.max_durability, a.template) == \\\n            (\"Banner\", 11, \"31.66\", \"40\", \"house_banner_template\")\nE       AssertionError: assert ('Banner', 12...ner_template') == ('Banner', 11...ner_template')\nE         \nE         At index 1 diff: 12 != 11\nE         Use -v to get more diff\n\ntests\\test_edit_artifacts.py:75: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_artifacts.py::test_the_reader_sees_every_entry_of_the_database_whatever_its_indentation\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 76 passed, 1 skipped in 3.71s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_artifacts.py::test_the_reader_sees_every_entry_of_the_database_whatever_its_indentation"
+      ]
+    },
+    {
+      "id": "M64",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "quoted names and types keep their quotes",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.......................................................... [ 68%]\n....F\n================================== FAILURES ===================================\n_______ test_the_artifacts_of_a_save_are_read_with_owner_name_and_type ________\n\n    def test_the_artifacts_of_a_save_are_read_with_owner_name_and_type():\n        arts = A.artifacts(G)\n>       assert {i: (a.name, a.type, a.owner) for i, a in arts.items()} == {1: (\"Crown\", \"helmet\", 12),\n                                                                        16777218: (\"Lantern\", \"\", 12)}\nE       assert {1: ('\"Crown\"...rn\"', '', 12)} == {1: ('Crown',...ern', '', 12)}\nE         \nE         Differing items:\nE         {1: ('\"Crown\"', '\"helmet\"', 12)} != {1: ('Crown', 'helmet', 12)}\nE         {16777218: ('\"Lantern\"', '', 12)} != {16777218: ('Lantern', '', 12)}\nE         Use -v to get more diff\n\ntests\\test_edit_artifacts.py:55: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_artifacts.py::test_the_artifacts_of_a_save_are_read_with_owner_name_and_type\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 75 passed, 1 skipped in 4.35s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_artifacts.py::test_the_artifacts_of_a_save_are_read_with_owner_name_and_type"
+      ]
+    },
+    {
+      "id": "M65",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "an unnamed artifact's name is \"\" instead of \"?\"",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M66",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "a non-numeric owner still has an owner position, so copy_entry overwrites it",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M67",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "next id carries the generation bits instead of generation 0 at the next slot",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "i: (a.name, a.type, a.owner) for i, a in arts.items()} == {1: (\"Crown\", \"helmet\", 12),\n                                                                        16777218: (\"Lantern\", \"\", 12)}\n        assert G[arts[1].start:arts[1].end] == CROWN and G[arts[16777218].start:arts[16777218].end] == LANTERN\n        assert G[arts[1].owner_at[0]:arts[1].owner_at[1]] == b\"12\"\n        assert G[arts[1].owner_at[0] - 9:arts[1].owner_at[0]] == b\"\\t\\t\\towner=\"       # the entry's own, not history's\n>       assert A.next_id(arts) == 3 and A.next_id({}) == 0                            # the slot after the highest\nE       AssertionError: assert (16777219 == 3)\nE        +  where 16777219 = <function next_id at 0x000001E3B805B6A0>({1: Artifact(id=1, start=1219, end=1366, name='Crown', type='helmet', owner=12, owner_at=(1360, 1362), durability='', ...e='', owner=12, owner_at=(1407, 1409), durability='', durability_at=None, max_durability='', max_at=None, template='')})\nE        +    where <function next_id at 0x000001E3B805B6A0> = A.next_id\n\ntests\\test_edit_artifacts.py:60: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_artifacts.py::test_the_artifacts_of_a_save_are_read_with_owner_name_and_type\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 75 passed, 1 skipped in 4.13s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_artifacts.py::test_the_artifacts_of_a_save_are_read_with_owner_name_and_type"
+      ]
+    },
+    {
+      "id": "M68",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "the first artifact of an empty save gets id 1, not 0",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "                      16777218: (\"Lantern\", \"\", 12)}\n        assert G[arts[1].start:arts[1].end] == CROWN and G[arts[16777218].start:arts[16777218].end] == LANTERN\n        assert G[arts[1].owner_at[0]:arts[1].owner_at[1]] == b\"12\"\n        assert G[arts[1].owner_at[0] - 9:arts[1].owner_at[0]] == b\"\\t\\t\\towner=\"       # the entry's own, not history's\n>       assert A.next_id(arts) == 3 and A.next_id({}) == 0                            # the slot after the highest\nE       AssertionError: assert (3 == 3 and 1 == 0)\nE        +  where 3 = <function next_id at 0x000001F7A82376A0>({1: Artifact(id=1, start=1219, end=1366, name='Crown', type='helmet', owner=12, owner_at=(1360, 1362), durability='', ...e='', owner=12, owner_at=(1407, 1409), durability='', durability_at=None, max_durability='', max_at=None, template='')})\nE        +    where <function next_id at 0x000001F7A82376A0> = A.next_id\nE        +  and   1 = <function next_id at 0x000001F7A82376A0>({})\nE        +    where <function next_id at 0x000001F7A82376A0> = A.next_id\n\ntests\\test_edit_artifacts.py:60: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_artifacts.py::test_the_artifacts_of_a_save_are_read_with_owner_name_and_type\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 75 passed, 1 skipped in 4.34s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_artifacts.py::test_the_artifacts_of_a_save_are_read_with_owner_name_and_type"
+      ]
+    },
+    {
+      "id": "M69",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "a commented-out can_repair=no counts as forbidding repair",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M70",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "a later template's can_repair=no is attributed to every earlier template",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "forbidden_template_is_skipped_and_counted_unless_dangerous ______\n\nsave = WindowsPath('C:/Users/Extreme/AppData/Local/Temp/pytest-of-Extreme/pytest-25301/test_a_forbidden_template_is_s0/Camp.ck3')\ngame = WindowsPath('C:/Users/Extreme/AppData/Local/Temp/pytest-of-Extreme/pytest-25301/test_a_forbidden_template_is_s0/game')\n\n    def test_a_forbidden_template_is_skipped_and_counted_unless_dangerous(save, game):\n        p = E.plan_edit(save, \"repair-artifacts\", [\"outside\"])\n        assert A.artifacts(p.result)[8].durability == \"7\" and \"1 skipped (the game will not repair\" in p.what\n>       assert A.repair_forbidden(game) == {FORBIDDEN: \"common/artifacts/templates/00_event_templates.txt:7\"}\nE       AssertionError: assert {'house_banne...plates.txt:7'} == {'mpo_severed...plates.txt:7'}\nE         \nE         Omitting 1 identical items, use -vv to show\nE         Left contains 1 more item:\nE         {'house_banner_template': 'common/artifacts/templates/00_event_templates.txt:2'}\nE         Use -v to get more diff\n\ntests\\test_edit_repair_artifacts.py:182: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_repair_artifacts.py::test_a_forbidden_template_is_skipped_and_counted_unless_dangerous\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 96 passed, 1 skipped in 4.82s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_repair_artifacts.py::test_a_forbidden_template_is_skipped_and_counted_unless_dangerous"
+      ]
+    },
+    {
+      "id": "M71",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "the reported line number is off by one",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "d_and_counted_unless_dangerous ______\n\nsave = WindowsPath('C:/Users/Extreme/AppData/Local/Temp/pytest-of-Extreme/pytest-25302/test_a_forbidden_template_is_s0/Camp.ck3')\ngame = WindowsPath('C:/Users/Extreme/AppData/Local/Temp/pytest-of-Extreme/pytest-25302/test_a_forbidden_template_is_s0/game')\n\n    def test_a_forbidden_template_is_skipped_and_counted_unless_dangerous(save, game):\n        p = E.plan_edit(save, \"repair-artifacts\", [\"outside\"])\n        assert A.artifacts(p.result)[8].durability == \"7\" and \"1 skipped (the game will not repair\" in p.what\n>       assert A.repair_forbidden(game) == {FORBIDDEN: \"common/artifacts/templates/00_event_templates.txt:7\"}\nE       AssertionError: assert {'mpo_severed...plates.txt:6'} == {'mpo_severed...plates.txt:7'}\nE         \nE         Differing items:\nE         {'mpo_severed_head_template': 'common/artifacts/templates/00_event_templates.txt:6'} != {'mpo_severed_head_template': 'common/artifacts/templates/00_event_templates.txt:7'}\nE         Use -v to get more diff\n\ntests\\test_edit_repair_artifacts.py:182: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_repair_artifacts.py::test_a_forbidden_template_is_skipped_and_counted_unless_dangerous\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 96 passed, 1 skipped in 4.44s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_repair_artifacts.py::test_a_forbidden_template_is_skipped_and_counted_unless_dangerous"
+      ]
+    },
+    {
+      "id": "M72",
+      "file": "ck3_save_migrator/artifacts.py",
+      "note": "copied artifact keeps the old owner",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "t\\tentries={ {\\n\\t\\t\\t\\t\\t\\ttype=created\\n\\t\\t\\t\\t\\t\\towner=12\\n\\t\\t\\t\\t\\t}\\n }\\n\\t\\t\\t}\\n\"\n                 b\"\\t\\t\\towner=11\\n\\t\\t\\ttemplate=house_banner_template\\n\\t\\t}\")\n        g = G.replace(LANTERN + b\"\\n\", LANTERN + b\"\\n\" + flush + b\"\\n\")\n        db = gs.locate(g, \"artifacts/artifacts\")\n        assert len(A.artifacts(g)) == sum(1 for _ in gs.iter_entries(g, db.open + 1, db.close)) == 3\n        a = A.artifacts(g)[4836]\n        assert (a.name, a.owner, a.durability, a.max_durability, a.template) == \\\n            (\"Banner\", 11, \"31.66\", \"40\", \"house_banner_template\")\n        assert g[a.start:a.end] == flush and g[a.durability_at[0]:a.durability_at[1]] == b\"31.66\"\n        assert A.next_id(A.artifacts(g)) == 4837\n>       assert A.copy_entry(g, a, 4837, 12) == flush.replace(b\"4836={\", b\"4837={\").replace(b\"owner=11\", b\"owner=12\")\nE       AssertionError: assert b'4837={\\n\\t\\...mplate\\n\\t\\t}' == b'4837={\\n\\t\\...mplate\\n\\t\\t}'\nE         \nE         At index 153 diff: b'1' != b'2'\nE         Use -v to get more diff\n\ntests\\test_edit_artifacts.py:79: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_edit_artifacts.py::test_the_reader_sees_every_entry_of_the_database_whatever_its_indentation\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 76 passed, 1 skipped in 4.14s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_edit_artifacts.py::test_the_reader_sees_every_entry_of_the_database_whatever_its_indentation"
+      ]
+    },
+    {
+      "id": "M73",
+      "file": "ck3_save_migrator/lost_land.py",
+      "note": "already-claimed titles get a second claim; new ones are skipped as already",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.......................................................... [ 68%]\n..............................F\n================================== FAILURES ===================================\n_ test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written _\n\n    def test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written():\n        for g in (save(), save(\"{\\n\\t\\t\\t\\ttitle=11\\n\\t\\t\\t}\\n \", {11: \"7\"})):   # no claims yet; one already\n            r = pressed_claims(g, 7, [10, 12])\n>           assert r.added == [10, 12] and not r.already and not r.not_written\nE           assert ([] == [10, 12]\nE             \nE             Right contains 2 more items, first extra item: 10\nE             Use -v to get more diff)\n\ntests\\test_lost_land.py:27: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 101 passed, 1 skipped in 4.38s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written"
+      ]
+    },
+    {
+      "id": "M74",
+      "file": "ck3_save_migrator/lost_land.py",
+      "note": "missing titles are dropped silently instead of reported",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.......................................................... [ 68%]\n...............................F\n================================== FAILURES ===================================\n_ test_a_title_he_already_claims_is_left_alone_and_a_missing_title_writes_neither_side _\n\n    def test_a_title_he_already_claims_is_left_alone_and_a_missing_title_writes_neither_side():\n        g = save(\"{\\n\\t\\t\\t\\ttitle=10\\n\\t\\t\\t}\\n \", {10: \"7\"})\n        r = pressed_claims(g, 7, [10, 99])\n>       assert r.already == [10] and r.not_written == [(99, \"no such title\")] and not r.added\nE       AssertionError: assert ([10] == [10]\nE         \nE         Use -v to get more diff and [] == [(99, 'no such title')]\nE         \nE         Right contains one more item: (99, 'no such title')\nE         Use -v to get more diff)\n\ntests\\test_lost_land.py:38: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_lost_land.py::test_a_title_he_already_claims_is_left_alone_and_a_missing_title_writes_neither_side\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 102 passed, 1 skipped in 4.34s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_lost_land.py::test_a_title_he_already_claims_is_left_alone_and_a_missing_title_writes_neither_side"
+      ]
+    },
+    {
+      "id": "M75",
+      "file": "ck3_save_migrator/lost_land.py",
+      "note": "new claims written after the claim list's closing brace",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.......................................................... [ 68%]\n..............................F\n================================== FAILURES ===================================\n_ test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written _\n\n    def test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written():\n        for g in (save(), save(\"{\\n\\t\\t\\t\\ttitle=11\\n\\t\\t\\t}\\n \", {11: \"7\"})):   # no claims yet; one already\n            r = pressed_claims(g, 7, [10, 12])\n            assert r.added == [10, 12] and not r.already and not r.not_written\n            out = r.gamestate\n            assert out.count(b\"pressed=yes\") == 2\n            stats, bad = claims_both_sides(out)\n>           assert stats[\"on the characters\"] == stats[\"on the titles\"] == (3 if b\"title=11\" in g else 2)\nE           assert 1 == 3\n\ntests\\test_lost_land.py:31: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 101 passed, 1 skipped in 4.20s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written"
+      ]
+    },
+    {
+      "id": "M76",
+      "file": "ck3_save_migrator/lost_land.py",
+      "note": "a second claim list is written beside an existing one",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.......................................................... [ 68%]\n..............................F\n================================== FAILURES ===================================\n_ test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written _\n\n    def test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written():\n        for g in (save(), save(\"{\\n\\t\\t\\t\\ttitle=11\\n\\t\\t\\t}\\n \", {11: \"7\"})):   # no claims yet; one already\n            r = pressed_claims(g, 7, [10, 12])\n            assert r.added == [10, 12] and not r.already and not r.not_written\n            out = r.gamestate\n            assert out.count(b\"pressed=yes\") == 2\n            stats, bad = claims_both_sides(out)\n>           assert stats[\"on the characters\"] == stats[\"on the titles\"] == (3 if b\"title=11\" in g else 2)\nE           assert 2 == 3\n\ntests\\test_lost_land.py:31: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 101 passed, 1 skipped in 4.47s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written"
+      ]
+    },
+    {
+      "id": "M77",
+      "file": "ck3_save_migrator/lost_land.py",
+      "note": "player id written after the title's claimant list closes",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M78",
+      "file": "ck3_save_migrator/lost_land.py",
+      "note": "earlier no-such-title rows kept alongside the alive_data refusal",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    },
+    {
+      "id": "M79",
+      "file": "ck3_save_migrator/lost_land.py",
+      "note": "claims written unpressed",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": "============================== FAILURES ===================================\n_ test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written _\n\n    def test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written():\n        for g in (save(), save(\"{\\n\\t\\t\\t\\ttitle=11\\n\\t\\t\\t}\\n \", {11: \"7\"})):   # no claims yet; one already\n            r = pressed_claims(g, 7, [10, 12])\n            assert r.added == [10, 12] and not r.already and not r.not_written\n            out = r.gamestate\n>           assert out.count(b\"pressed=yes\") == 2\nE           assert 0 == 2\nE            +  where 0 = <built-in method count of bytes object at 0x0000021B2C543550>(b'pressed=yes')\nE            +    where <built-in method count of bytes object at 0x0000021B2C543550> = b'played_character={\\n\\tcharacter=7\\n}\\nlanded_titles={\\nlanded_titles={\\n10={\\n\\tclaim={ 7 }\\n\\tkey=c_lost\\n\\tholder=...t\\t}\\n {\\n\\t\\t\\t\\ttitle=12\\n\\t\\t\\t\\tpressed=no\\n\\t\\t\\t}\\n }\\n\\t\\thealth=4.0\\n\\t}\\n}\\n9={\\n\\tfirst_name=\"Other\"\\n}\\n}\\n'.count\n\ntests\\test_lost_land.py:29: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 101 passed, 1 skipped in 5.11s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written"
+      ]
+    },
+    {
+      "id": "M80",
+      "file": "ck3_save_migrator/lost_land.py",
+      "note": "only the first title gets the title-side claimant: half claims for the rest",
+      "verdict": "killed",
+      "restore_ok": true,
+      "output_tail": ".............s.......................................................... [ 68%]\n..............................F\n================================== FAILURES ===================================\n_ test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written _\n\n    def test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written():\n        for g in (save(), save(\"{\\n\\t\\t\\t\\ttitle=11\\n\\t\\t\\t}\\n \", {11: \"7\"})):   # no claims yet; one already\n            r = pressed_claims(g, 7, [10, 12])\n>           assert r.added == [10, 12] and not r.already and not r.not_written\nE           assert ([10] == [10, 12]\nE             \nE             Right contains one more item: 12\nE             Use -v to get more diff)\n\ntests\\test_lost_land.py:27: AssertionError\n=========================== short test summary info ===========================\nFAILED tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!\n1 failed, 101 passed, 1 skipped in 4.57s\nC:\\Python312\\Lib\\site-packages\\pytest_asyncio\\plugin.py:211: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\"\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "killed_by": [
+        "tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written"
+      ]
+    },
+    {
+      "id": "M81",
+      "file": "ck3_save_migrator/lost_land.py",
+      "note": "a second claim list is added to a title that already has claimants",
+      "verdict": "survived",
+      "restore_ok": true,
+      "output_tail": ""
+    }
+  ],
+  "summary": {
+    "killed": 53,
+    "survived": 28
+  },
+  "anomalies": [],
+  "overlap": {
+    "kills": {
+      "tests/test_edit_artifacts.py::test_the_artifacts_of_a_save_are_read_with_owner_name_and_type": [
+        "M61",
+        "M64",
+        "M67",
+        "M68"
+      ],
+      "tests/test_edit_artifacts.py::test_the_reader_sees_every_entry_of_the_database_whatever_its_indentation": [
+        "M63",
+        "M72"
+      ],
+      "tests/test_edit_repair_artifacts.py::test_a_forbidden_template_is_skipped_and_counted_unless_dangerous": [
+        "M70",
+        "M71"
+      ],
+      "tests/test_edit_repair_artifacts.py::test_each_scope_picks_its_holders[dynasty P51-ids9]": [
+        "M57"
+      ],
+      "tests/test_edit_repair_artifacts.py::test_each_scope_picks_its_holders[house 50-ids7]": [
+        "M53"
+      ],
+      "tests/test_edit_repair_artifacts.py::test_each_scope_picks_its_holders[outside-ids2]": [
+        "M52"
+      ],
+      "tests/test_edit_repair_artifacts.py::test_restores_to_the_stored_maximum_and_changes_nothing_else": [
+        "M49"
+      ],
+      "tests/test_edit_repair_artifacts.py::test_the_target_line_counts_holders_artifacts_restored_full_and_skipped": [
+        "M50"
+      ],
+      "tests/test_edit_set_house.py::test_an_artifact_scope_takes_a_house_by_name": [
+        "M54",
+        "M55"
+      ],
+      "tests/test_edit_set_house.py::test_find_house_by_id_shown_name_given_name_and_key": [
+        "M59"
+      ],
+      "tests/test_edit_set_house.py::test_refusals": [
+        "M58"
+      ],
+      "tests/test_family_ladder.py::test_each_condition_passes_a_candidate_over": [
+        "M41",
+        "M42",
+        "M43"
+      ],
+      "tests/test_family_ladder.py::test_nobody_qualifying_leaves_it_to_the_countys_count": [
+        "M48"
+      ],
+      "tests/test_family_ladder.py::test_the_first_candidate_who_qualifies_takes_it_and_the_others_are_named_with_their_reason": [
+        "M44"
+      ],
+      "tests/test_family_ladder.py::test_the_order_is_spouse_then_a_non_heir_child_then_the_heir_then_siblings_then_parents": [
+        "M37",
+        "M39",
+        "M40"
+      ],
+      "tests/test_family_ladder.py::test_the_realms_gender_law_decides_who_may_hold": [
+        "M46"
+      ],
+      "tests/test_foreign_baronies.py::test_a_mixed_barony_is_filed_under_the_maps_county_and_goes_up_the_ladder": [
+        "M30",
+        "M34"
+      ],
+      "tests/test_foreign_baronies.py::test_a_refiled_barony_stays_with_its_holder_unless_the_target_game_takes_it": [
+        "M28"
+      ],
+      "tests/test_foreign_baronies.py::test_each_kind_is_found_and_only_the_new_carried_barony_moves": [
+        "M25",
+        "M27",
+        "M38",
+        "M45"
+      ],
+      "tests/test_foreign_baronies.py::test_only_a_new_barony_with_a_carried_holder_goes_up_the_ladder": [
+        "M29"
+      ],
+      "tests/test_lost_land.py::test_a_new_claim_is_written_on_both_sides_and_lint_finds_nothing_half_written": [
+        "M73",
+        "M75",
+        "M76",
+        "M79",
+        "M80"
+      ],
+      "tests/test_lost_land.py::test_a_title_he_already_claims_is_left_alone_and_a_missing_title_writes_neither_side": [
+        "M74"
+      ],
+      "tests/test_settlement.py::test_a_tie_on_the_four_rungs_goes_by_held_land_then_by_territory_then_is_refused": [
+        "M1",
+        "M4",
+        "M5"
+      ],
+      "tests/test_settlement.py::test_nobody_of_the_earlier_save_ends_with_fewer_holdings": [
+        "M12"
+      ],
+      "tests/test_settlement.py::test_the_55_real_arenas_come_out_as_the_simulation_settled_them": [
+        "M11",
+        "M2",
+        "M6",
+        "M7",
+        "M8"
+      ],
+      "tests/test_settlement.py::test_the_worked_cases": [
+        "M10"
+      ],
+      "tests/test_settlement_ck3.py::test_a_county_keeps_the_campaigns_capital_while_that_barony_is_still_in_it": [
+        "M15"
+      ],
+      "tests/test_settlement_ck3.py::test_an_unchanged_county_with_its_capital_held_by_another_is_an_inherited_arena": [
+        "M23",
+        "M24"
+      ]
+    },
+    "identical": [],
+    "contained": [],
+    "killed_without_names": []
+  }
+}

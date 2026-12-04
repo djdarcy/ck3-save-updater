@@ -1,0 +1,20 @@
+# tests/test_declared_imports.py (2026-12-04, E66's class).
+select = ["tests/test_declared_imports.py"]
+
+[[mutant]]
+name = "i1 an importorskip guard is not seen"
+file = "tests/test_declared_imports.py"
+old = "            guarded.add(node.args[0].value.split(\".\")[0])"
+new = "            pass"
+
+[[mutant]]
+name = "i2 every extra counts as declared, not only dev"
+file = "tests/test_declared_imports.py"
+old = "list(project.get(\"optional-dependencies\", {}).get(\"dev\", []))"
+new = "[s for v in project.get(\"optional-dependencies\", {}).values() for s in v]"
+
+[[mutant]]
+name = "i3 imports inside functions are not checked"
+file = "tests/test_declared_imports.py"
+old = "    for node in ast.walk(tree):\n        if isinstance(node, ast.Import):"
+new = "    for node in tree.body:\n        if isinstance(node, ast.Import):"

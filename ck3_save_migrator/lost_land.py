@@ -58,7 +58,7 @@ def pressed_claims(g: bytes, player: int, titles: list[int]) -> Claimed:
     else:
         a = _ALIVE.search(body)
         if a is None:
-            out.not_written = [(t, "the player has no alive_data") for t in want]
+            out.not_written += [(t, "the player has no alive_data") for t in want]   # every title asked for is in one list
             return out
         at = ce.open + a.end()
         ep.add(gs.Edit(at, at, b"\n\t\tclaim={ " + new + b"}", "R55", "the player's pressed claims"))

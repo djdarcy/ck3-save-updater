@@ -1,0 +1,590 @@
+{
+ "mutations": [
+  {
+   "id": "M1",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "if holder is not None and holder.from_above:",
+   "mutated": "if holder is not None and False:",
+   "note": "a part held from above is no longer excluded from the land stake"
+  },
+  {
+   "id": "M2",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "stake[p.under] = stake.get(p.under, 0) + 1",
+   "mutated": "stake[p.under] = 1",
+   "note": "land rung counts presence, not how much of the arena's land each participant had"
+  },
+  {
+   "id": "M3",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "return (stake[pid], who.side, who.holds_above,",
+   "mutated": "return (stake[pid], who.holds_above, who.side,",
+   "note": "rung order: title-above rung now outranks the player's side"
+  },
+  {
+   "id": "M4",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "if len(order) > 1 and rungs(order[0]) == rungs(order[1]):",
+   "mutated": "if len(order) > 2 and rungs(order[0]) == rungs(order[1]):",
+   "note": "a two-way tie on every rung is no longer a named refusal"
+  },
+  {
+   "id": "M5",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "if p.under in stake and p.holder is not None and not people.get(p.holder, Person(p.holder, 0)).from_above:",
+   "mutated": "if p.under in stake and p.holder is not None:",
+   "note": "held-land tie step counts parts held from above"
+  },
+  {
+   "id": "M6",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "if wp.tier > arena.tier and hp.liege is not None:",
+   "mutated": "if wp.tier >= arena.tier and hp.liege is not None:",
+   "note": "(b) allows a vassal under a winner of the same tier as the arena"
+  },
+  {
+   "id": "M7",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "if wp.tier > arena.tier and hp.liege is not None:",
+   "mutated": "if wp.tier > arena.tier or hp.liege is not None:",
+   "note": "(b) fires for an independent holder or a winner who does not outrank the arena"
+  },
+  {
+   "id": "M8",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "out.holder, out.liege = h, win",
+   "mutated": "out.holder, out.liege = win, h",
+   "note": "(b) puts the winner as holder and the required part's holder as his liege"
+  },
+  {
+   "id": "M9",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "key=lambda p: (distance(req, p), p.id))",
+   "mutated": "key=lambda p: (-distance(req, p), p.id))",
+   "note": "(a) swap offers the farthest part instead of the closest"
+  },
+  {
+   "id": "M10",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "if who.tier > tier:",
+   "mutated": "if who.tier >= tier:",
+   "note": "(c) liege may be of the same tier as the arena"
+  },
+  {
+   "id": "M11",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "if hp.in_earlier:",
+   "mutated": "if not hp.in_earlier:",
+   "note": "newcomers raised to hold the arena, earlier-save holders treated as newcomers"
+  },
+  {
+   "id": "M12",
+   "file": "ck3_save_migrator/settlement.py",
+   "original": "if after.get(pid, 0) < n and pid not in gone_elsewhere)",
+   "mutated": "if after.get(pid, 0) < n)",
+   "note": "invariant flags people who swapped for a part outside the arena"
+  },
+  {
+   "id": "M13",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "if len(flagged_here) == 1:",
+   "mutated": "if len(flagged_here) >= 1:",
+   "note": "with several flagged baronies the first flagged wins over the new map's capital"
+  },
+  {
+   "id": "M14",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "if len(flagged_here) > 1 and baronies[0] in flagged_here:",
+   "mutated": "if len(flagged_here) > 1:",
+   "note": "map capital chosen even when it is not among the flagged baronies"
+  },
+  {
+   "id": "M15",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "return mine if mine in baronies else baronies[0]",
+   "mutated": "return mine if mine else baronies[0]",
+   "note": "campaign capital kept even when that barony left the county"
+  },
+  {
+   "id": "M16",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "if ch is None or bh is None or ch == bh:",
+   "mutated": "if ch is None or bh is None:",
+   "note": "inherited mode includes counties whose holder also holds the capital"
+  },
+  {
+   "id": "M17",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "if not any(p.under for p in parts) and not any(p.holder for p in parts):",
+   "mutated": "if not any(p.under for p in parts) or not any(p.holder for p in parts):",
+   "note": "arenas with held parts but no prior county holder (or vice versa) are skipped"
+  },
+  {
+   "id": "M18",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "for _ in range(4):",
+   "mutated": "for _ in range(1):",
+   "note": "lieges two or more levels up are missing from the arena's people"
+  },
+  {
+   "id": "M19",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "HOUSE if player is not None and houses.get(pid) is not None",
+   "mutated": "HOUSE if player is not None",
+   "note": "a houseless person counts as the player's house when the player has none"
+  },
+  {
+   "id": "M20",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "tier >= COUNTY + 2 and pid not in unders",
+   "mutated": "tier >= COUNTY + 1 and pid not in unders",
+   "note": "dukes count as holding from above, not only kings and up"
+  },
+  {
+   "id": "M21",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "bool(dom) and dom[0] == c",
+   "mutated": "c in dom",
+   "note": "primary_is_arena true when the county is any title, not his primary"
+  },
+  {
+   "id": "M22",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "if k != c and (h := holder(k)) is not None]",
+   "mutated": "if (h := holder(k)) is not None]",
+   "note": "territory counts the arena county itself"
+  },
+  {
+   "id": "M23",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "first.setdefault(p, k)",
+   "mutated": "first[p] = k",
+   "note": "capital taken as the county's last barony instead of the first"
+  },
+  {
+   "id": "M24",
+   "file": "ck3_save_migrator/settlement_ck3.py",
+   "original": "if ch is not None and bh is not None and ch != bh:",
+   "mutated": "if ch is not None and bh is not None:",
+   "note": "capitals_held_by_another lists counties whose holder holds the capital"
+  },
+  {
+   "id": "M25",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "if count is None or count == h or count in _chain(h, lieges):",
+   "mutated": "if count is None or count == h:",
+   "note": "a baron under the count through contracts is treated as foreign"
+  },
+  {
+   "id": "M26",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "if h in _chain(count, lieges):",
+   "mutated": "if h == lieges.get(count):",
+   "note": "only the count's direct liege counts as standing above, not higher lieges"
+  },
+  {
+   "id": "M27",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "other = [t for t in domain(h) if t != b]",
+   "mutated": "other = domain(h)",
+   "note": "a lone baron is never recognised: the barony counts as his other holding"
+  },
+  {
+   "id": "M28",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "elif (b in reparent and bool(mixed_ladder)) or (",
+   "mutated": "elif (b in reparent or bool(mixed_ladder)) or (",
+   "note": "mixed_ladder sends every foreign barony to the ladder, or every mixed one regardless of the flag"
+  },
+  {
+   "id": "M29",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "and key not in before_keys and h not in before_chars):",
+   "mutated": "and key not in before_keys):",
+   "note": "new barony goes to the ladder even when its holder is a campaign character"
+  },
+  {
+   "id": "M30",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "and mc in by_key and (county not in titles or titles[county][0] != mc):",
+   "mutated": "and mc in by_key:",
+   "note": "baronies already under the map's county are reported and edited as re-parented"
+  },
+  {
+   "id": "M31",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "out.gamestate = ep.apply(g) if reparent else g",
+   "mutated": "out.gamestate = g",
+   "note": "re-parent edits dropped when no barony goes to the ladder"
+  },
+  {
+   "id": "M32",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "if rc and int(rc.group(1)) in dom_drop.get(c, set()):",
+   "mutated": "if rc and int(rc.group(1)) not in dom_drop.get(c, set()):",
+   "note": "realm capital reset when it stayed and kept when it left with the barony"
+  },
+  {
+   "id": "M33",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "top = _chain(count, lieges)[-1]",
+   "mutated": "top = _chain(count, lieges)[0]",
+   "note": "gender law read from the count's own title, not the top liege's realm"
+  },
+  {
+   "id": "M34",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "for f in (rb\"de_jure_liege\", rb\"de_facto_liege\"):",
+   "mutated": "for f in (rb\"de_jure_liege\",):",
+   "note": "a re-parented barony keeps its old de facto liege"
+  },
+  {
+   "id": "M35",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "landless=not domain(c) and c not in taken",
+   "mutated": "landless=not domain(c)",
+   "note": "one relative can be picked for two ladder groups"
+  },
+  {
+   "id": "M36",
+   "file": "ck3_save_migrator/foreign_baronies.py",
+   "original": "ids = [x for x in m.group(1).split() if int(x) != b]",
+   "mutated": "ids = [x for x in m.group(1).split()]",
+   "note": "barony not removed from the old county's de jure list and duplicated in the new one"
+  },
+  {
+   "id": "M37",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "for c in children if c != heir]",
+   "mutated": "for c in children]",
+   "note": "the primary heir is named under the non-heir child step"
+  },
+  {
+   "id": "M38",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "out += [(c, \"his primary heir\") for c in children if c == heir]",
+   "mutated": "out = [(c, \"his primary heir\") for c in children if c == heir] + out",
+   "note": "the primary heir comes before the spouse and the other children"
+  },
+  {
+   "id": "M39",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "out += [(s, \"a sibling\") for s in siblings] + [(p, \"a parent\") for p in parents]",
+   "mutated": "out += [(p, \"a parent\") for p in parents] + [(s, \"a sibling\") for s in siblings]",
+   "note": "parents tried before siblings"
+  },
+  {
+   "id": "M40",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "return [(i, step) for i, step in out if not (i in seen or seen.add(i))]",
+   "mutated": "return list(out)",
+   "note": "a person named twice is listed twice instead of keeping his first step"
+  },
+  {
+   "id": "M41",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "return y - 1 if (today[1], today[2]) < (birth[1], birth[2]) else y",
+   "mutated": "return y - 1 if (today[1], today[2]) <= (birth[1], birth[2]) else y",
+   "note": "on his birthday he is a year younger than he is"
+  },
+  {
+   "id": "M42",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "if a is None or a < ADULT_AGE:",
+   "mutated": "if a is None or a <= ADULT_AGE:",
+   "note": "a 16-year-old is passed over as not an adult"
+  },
+  {
+   "id": "M43",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "if not k.landless:",
+   "mutated": "if False:",
+   "note": "a candidate who holds land is accepted"
+  },
+  {
+   "id": "M44",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "if not k.alive:",
+   "mutated": "if False:",
+   "note": "a dead candidate is accepted"
+  },
+  {
+   "id": "M45",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "if gender_law == \"male_only_law\" and k.female:",
+   "mutated": "if gender_law == \"male_preference_law\" and k.female:",
+   "note": "women barred under male preference and allowed under male-only law"
+  },
+  {
+   "id": "M46",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "if gender_law == \"female_only_law\" and not k.female:",
+   "mutated": "if gender_law == \"female_only_law\" and k.female:",
+   "note": "female-only law bars women and admits men"
+  },
+  {
+   "id": "M47",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "reason = \"not in the updated save\" if k is None else why_not(k, today, gender_law)",
+   "mutated": "reason = None if k is None else why_not(k, today, gender_law)",
+   "note": "a candidate with no Kin record is chosen"
+  },
+  {
+   "id": "M48",
+   "file": "ck3_save_migrator/family_ladder.py",
+   "original": "return None, \"the county's count\", passed",
+   "mutated": "return None, \"the county's count\", []",
+   "note": "fallback to the count drops the list of who was passed over and why"
+  },
+  {
+   "id": "M49",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "return self.holders is None or (owner is not None and owner in self.holders)",
+   "mutated": "return self.holders is None or (owner is None or owner in self.holders)",
+   "note": "ownerless items count as held by every narrow scope"
+  },
+  {
+   "id": "M50",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "courtiers = {c for c, emp in employers(g, ix).items() if emp in rulers}",
+   "mutated": "courtiers = set()",
+   "note": "realm scope loses the courtiers; outside gains them"
+  },
+  {
+   "id": "M51",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "if word == \"all\" and not rest:",
+   "mutated": "if word == \"all\":",
+   "note": "'all <something>' silently becomes all instead of a character lookup"
+  },
+  {
+   "id": "M52",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "frozenset(set(ix.living) - inside)",
+   "mutated": "frozenset(set(ix.living) - {pid})",
+   "note": "outside includes the realm's rulers and courtiers"
+  },
+  {
+   "id": "M53",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "if rest.isdigit() and int(rest) in table:",
+   "mutated": "if rest.isdigit():",
+   "note": "an unknown house id gives an empty scope instead of a character lookup or error"
+  },
+  {
+   "id": "M54",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "if \"names\" in str(no_house):",
+   "mutated": "if \"names\" not in str(no_house):",
+   "note": "ambiguous house names report the character error; no-house reports the house error"
+  },
+  {
+   "id": "M55",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "members = frozenset(c for c, h in house_of.items() if h == hid)",
+   "mutated": "members = frozenset(c for c, h in house_of.items() if h != hid)",
+   "note": "house scope names everyone except the house"
+  },
+  {
+   "id": "M56",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "if rest.isdigit() and any(d == int(rest) for d, _ in table.values()):",
+   "mutated": "if rest.isdigit():",
+   "note": "a number that is not a dynasty id is taken as one instead of as a character"
+  },
+  {
+   "id": "M57",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "did = table.get(house_of.get(cid, -1), (None, \"\"))[0]",
+   "mutated": "did = house_of.get(cid)",
+   "note": "a character's house id is used as his dynasty id"
+  },
+  {
+   "id": "M58",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "if len(found) == 1:",
+   "mutated": "if len(found) >= 1:",
+   "note": "an ambiguous house name picks one instead of refusing"
+  },
+  {
+   "id": "M59",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "want = norm(words)",
+   "mutated": "want = words.lower()",
+   "note": "house lookup by name becomes accent-sensitive"
+  },
+  {
+   "id": "M60",
+   "file": "ck3_save_migrator/holder_scope.py",
+   "original": "loc or ix.shown(key))",
+   "mutated": "ix.shown(key) or loc)",
+   "note": "a house's player-given name no longer wins over its game name"
+  },
+  {
+   "id": "M61",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "start = line if not g[line:e.start].strip() else e.start",
+   "mutated": "start = e.start",
+   "note": "entry span drops its indentation, so a copied entry loses it"
+  },
+  {
+   "id": "M62",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "fields.setdefault(m.group(1), (m.group(2), m.start(2), m.end(2)))",
+   "mutated": "fields.__setitem__(m.group(1), (m.group(2), m.start(2), m.end(2)))",
+   "note": "a repeated field takes the last value instead of the first"
+  },
+  {
+   "id": "M63",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "pos = child.end",
+   "mutated": "pos = child.start",
+   "note": "nested blocks' text read as depth 1: owner inside history taken as the entry's"
+  },
+  {
+   "id": "M64",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "return _unquote(fields[key][0]) if key in fields else default",
+   "mutated": "return fields[key][0].decode() if key in fields else default",
+   "note": "quoted names and types keep their quotes"
+  },
+  {
+   "id": "M65",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "text(b\"name\", \"?\")",
+   "mutated": "text(b\"name\")",
+   "note": "an unnamed artifact's name is \"\" instead of \"?\""
+  },
+  {
+   "id": "M66",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "at(b\"owner\") if owner and owner[0].isdigit() else None,",
+   "mutated": "at(b\"owner\") if owner else None,",
+   "note": "a non-numeric owner still has an owner position, so copy_entry overwrites it"
+  },
+  {
+   "id": "M67",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "return max((i & SLOT_MASK for i in ids), default=-1) + 1",
+   "mutated": "return max((i for i in ids), default=-1) + 1",
+   "note": "next id carries the generation bits instead of generation 0 at the next slot"
+  },
+  {
+   "id": "M68",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "return max((i & SLOT_MASK for i in ids), default=-1) + 1",
+   "mutated": "return max((i & SLOT_MASK for i in ids), default=0) + 1",
+   "note": "the first artifact of an empty save gets id 1, not 0"
+  },
+  {
+   "id": "M69",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "text = re.sub(r\"#[^\\n]*\", \"\", text)",
+   "mutated": "text = text",
+   "note": "a commented-out can_repair=no counts as forbidding repair"
+  },
+  {
+   "id": "M70",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "body = text[pos:heads[i + 1][0] if i + 1 < len(heads) else len(text)]",
+   "mutated": "body = text[pos:]",
+   "note": "a later template's can_repair=no is attributed to every earlier template"
+  },
+  {
+   "id": "M71",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "text.count(chr(10), 0, pos) + 1}",
+   "mutated": "text.count(chr(10), 0, pos)}",
+   "note": "the reported line number is off by one"
+  },
+  {
+   "id": "M72",
+   "file": "ck3_save_migrator/artifacts.py",
+   "original": "if art.owner_at:",
+   "mutated": "if False:",
+   "note": "copied artifact keeps the old owner"
+  },
+  {
+   "id": "M73",
+   "file": "ck3_save_migrator/lost_land.py",
+   "original": "(out.already if t in have else want).append(t)",
+   "mutated": "(out.already if t not in have else want).append(t)",
+   "note": "already-claimed titles get a second claim; new ones are skipped as already"
+  },
+  {
+   "id": "M74",
+   "file": "ck3_save_migrator/lost_land.py",
+   "original": "out.not_written += [(t, \"no such title\") for t in want if t not in tit]",
+   "mutated": "out.not_written += []",
+   "note": "missing titles are dropped silently instead of reported"
+  },
+  {
+   "id": "M75",
+   "file": "ck3_save_migrator/lost_land.py",
+   "original": "at = ce.open + m.end() - 1",
+   "mutated": "at = ce.open + m.end()",
+   "note": "new claims written after the claim list's closing brace"
+  },
+  {
+   "id": "M76",
+   "file": "ck3_save_migrator/lost_land.py",
+   "original": "if m:",
+   "mutated": "if False:",
+   "note": "a second claim list is written beside an existing one"
+  },
+  {
+   "id": "M77",
+   "file": "ck3_save_migrator/lost_land.py",
+   "original": "at = te.open + tm.end() - 1",
+   "mutated": "at = te.open + tm.end()",
+   "note": "player id written after the title's claimant list closes"
+  },
+  {
+   "id": "M78",
+   "file": "ck3_save_migrator/lost_land.py",
+   "original": "out.not_written = [(t, \"the player has no alive_data\") for t in want]",
+   "mutated": "out.not_written += [(t, \"the player has no alive_data\") for t in want]",
+   "note": "earlier no-such-title rows kept alongside the alive_data refusal"
+  },
+  {
+   "id": "M79",
+   "file": "ck3_save_migrator/lost_land.py",
+   "original": "\\t\\t\\t\\tpressed=yes",
+   "mutated": "\\t\\t\\t\\tpressed=no",
+   "note": "claims written unpressed"
+  },
+  {
+   "id": "M80",
+   "file": "ck3_save_migrator/lost_land.py",
+   "original": "for t in want:",
+   "mutated": "for t in want[:1]:",
+   "note": "only the first title gets the title-side claimant: half claims for the rest"
+  },
+  {
+   "id": "M81",
+   "file": "ck3_save_migrator/lost_land.py",
+   "original": "if tm:",
+   "mutated": "if False:",
+   "note": "a second claim list is added to a title that already has claimants"
+  }
+ ],
+ "test_command": [
+  "python",
+  "-m",
+  "pytest",
+  "-q",
+  "-x",
+  "-p",
+  "no:cacheprovider",
+  "tests/test_settlement.py",
+  "tests/test_settlement_ck3.py",
+  "tests/test_settle_capital_baron.py",
+  "tests/test_toolbox_arenas.py",
+  "tests/test_foreign_baronies.py",
+  "tests/test_family_ladder.py",
+  "tests/test_edit_set_house.py",
+  "tests/test_edit_artifacts.py",
+  "tests/test_edit_repair_artifacts.py",
+  "tests/test_lost_land.py"
+ ]
+}

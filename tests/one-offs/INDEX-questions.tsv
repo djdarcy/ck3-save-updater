@@ -483,3 +483,5 @@ tests/one-offs/thinking/console_open_probe.py	Can a screenshot tell whether the 
 tests/one-offs/thinking/probe_tool_known_answer.py	Does the probe tool write the same saves as galway_all_districts.py did?	two readers or implementations agree
 tests/one-offs/thinking/successor_review_v4.py	Make/Do: the successor review page v4, one card per 1.20 family with no 1.21 successor yet, for djdarcy to mark	buildings, holdings and districts
 tests/one-offs/thinking/settles_at_many_equal.py	Is settles_at_many the same as the committed per-call settles_at, and how fast is it?	two readers or implementations agree
+tests/one-offs/thinking/dying_refs.py	What points at a character, save by save, and what does his death remove?	one record's fields across saves
+tests/one-offs/thinking/history_people_stops_recount.py	How large is each historical-people stop once the script-named ids are read in both shapes?	history characters and census
