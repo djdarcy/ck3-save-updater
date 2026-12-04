@@ -241,8 +241,46 @@ def test_refusals(tmp_path, capsys):
 
 def test_already_of_that_house_changes_nothing(tmp_path, capsys):
     save = make(tmp_path)
-    assert cli.main(["edit", str(save), "set-house", "Litava", "father"]) == 1
-    assert "4 Litava is already of house 200 Kildare" in capsys.readouterr().err
+    assert cli.main(["edit", str(save), "set-house", "Litava", "father"]) == 0          # a result, not an error
+    said = capsys.readouterr()
+    assert "4 Litava is already of house 200 Kildare" in said.out and "nothing written" in said.out
+    assert said.err == "" and sorted(f.name for f in tmp_path.iterdir()) == ["Camp.ck3"]   # no file, no ledger
+
+
+# ---- "of <name>": her own kin first (the director's ruling, 2026-12-04)
+def test_a_name_is_looked_for_among_her_kin_before_the_world(tmp_path, capsys):
+    """On the campaign "of Tylze" took an unrelated living Tylze, not Litava's father. With a second, unrelated
+    Tylze in the save the father is still the one taken, and the plan says who he is to her."""
+    stranger = person(13, "Tylze", 300, culture=30, rite=7)
+    save = make(tmp_path, BODY.replace(b"}\n" + HOUSES, stranger + b"}\n" + HOUSES))
+    assert cli.main(["edit", str(save), "set-house", "Odo", "of Tylze", "--dry-run"]) == 0
+    said = capsys.readouterr()
+    out = said.out + said.err
+    assert "the house of his mother's father, 3 Tylze" in out and "-> house 200" not in out
+    # Odo is of house 200 already, as his grandfather is: nothing to change, said plainly
+    assert "5 Odo is already of house 200 Kildare" in out
+    # Ema is of house 300: her grandfather's house is 200, and the stranger (house 300) is never considered
+    assert cli.main(["edit", str(save), "set-house", "Ema", "of Tylze", "--dry-run"]) == 0
+    said = capsys.readouterr()
+    assert "-> house 200 Kildare" in said.out + said.err and "her mother's father, 3 Tylze" in said.out + said.err
+
+
+def test_kin_are_named_by_what_they_are_to_her(tmp_path, capsys):
+    save = make(tmp_path)
+    for who, source, said_as in (("Litava", "of Aibinn", "her mother, 2 Aibinn"),
+                                 ("Litava", "of Odo", "her son, 5 Odo"),
+                                 ("Odo", "of Ema", "his sister, 6 Ema"),
+                                 ("Ema", "of Litava", "her mother, 4 Litava")):
+        cli.main(["edit", str(save), "set-house", who, source, "--dry-run"])
+        said = capsys.readouterr()
+        assert f"the house of {said_as}" in said.out + said.err, (who, source)
+
+
+def test_someone_who_is_not_kin_is_named_without_a_relation(tmp_path, capsys):
+    save = make(tmp_path)
+    assert cli.main(["edit", str(save), "set-house", "Odo", "of Wim", "--dry-run"]) == 0
+    said = capsys.readouterr()
+    assert "the house of 7 Wim" in said.out + said.err and "his " not in (said.out + said.err).split("the house of")[1][:12]
 
 
 # ---- the door's promises

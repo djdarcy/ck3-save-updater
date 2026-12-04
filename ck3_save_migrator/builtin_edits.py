@@ -278,8 +278,17 @@ def repair_artifacts(ctx, params: dict):
         changes.append(Change(s, g[s:e], a.max_durability.encode()))
         restored += 1
         gained += top - now
-    holders = len(scope.holders) if scope.holders is not None else len({a.owner for a in arts if a.owner is not None})
-    parts = [f"{holders:,} holder{'' if holders == 1 else 's'} in scope", f"{len(arts):,} artifacts",
+    # one meaning across scopes (the director, 2026-12-04): who is in the scope, and of them who holds an artifact.
+    # `all` used to print the holders alone, which made it look smaller than `realm`.
+    holding = len({a.owner for a in arts if a.owner is not None})
+    if scope.holders is None:
+        people = f"everyone in the save, of whom {holding:,} hold{'s' if holding == 1 else ''} an artifact"
+    elif len(scope.holders) == holding:
+        people = f"{holding:,} holder{'' if holding == 1 else 's'} in scope"
+    else:
+        people = (f"{len(scope.holders):,} {'person' if len(scope.holders) == 1 else 'people'} in scope, of whom "
+                  f"{holding:,} hold{'s' if holding == 1 else ''} an artifact")
+    parts = [people, f"{len(arts):,} artifacts",
              f"{restored:,} restored to full (+{f'{gained.normalize():,f}' if restored else '0'} durability)",
              f"{full:,} already full", f"{skipped:,} skipped (the game will not repair their template)"]
     if forced:
@@ -800,6 +809,48 @@ def _dynasty_names(g: bytes, ix) -> dict[int, str]:
     return out
 
 
+def _kin(g: bytes, ix, cid: int, her: str) -> dict[int, str]:
+    """A character's own kin, living or dead, each with what they are to her ("her father", "her sister"): parents,
+    grandparents, spouses and former spouses, siblings (anyone who shares a parent) and children. Read from the
+    parents' ``child={ }`` lists and her own ``family_data``; the nearest relation names someone found twice."""
+    def is_female(k: int) -> bool:
+        e = _entry_of(ix, k)
+        return bool(e and _FEMALE_LINE.search(g, e.open, e.close))
+
+    def kids(k: int) -> list[int]:
+        e = _entry_of(ix, k)
+        fam = _family(g, e) if e else None
+        m = _CHILDREN.search(g, fam[0], fam[1]) if fam else None
+        return [int(x) for x in m.group(1).split() if x.isdigit()] if m else []
+
+    out: dict[int, str] = {}
+
+    def add(k: int | None, what: str) -> None:
+        if k is not None and k != cid and k not in out:
+            out[k] = what
+
+    father, mother = ix.parents.get(cid, (None, None))
+    add(father, f"{her} father")
+    add(mother, f"{her} mother")
+    e = _entry_of(ix, cid)
+    fam = _family(g, e) if e else None
+    if fam:
+        for m in _SPOUSES.finditer(g, fam[0], fam[1]):
+            for k in ([int(m.group(1))] if m.group(1) else [int(x) for x in m.group(2).split() if x.isdigit()]):
+                add(k, f"{her} {'wife' if is_female(k) else 'husband'}" + ("" if m.group(1) else " (former)"))
+    for k in kids(cid):
+        add(k, f"{her} {'daughter' if is_female(k) else 'son'}")
+    for parent in (father, mother):
+        for k in (kids(parent) if parent is not None else []):
+            add(k, f"{her} {'sister' if is_female(k) else 'brother'}")
+    for parent, side in ((father, "father's"), (mother, "mother's")):
+        if parent is not None:
+            gf, gm = ix.parents.get(parent, (None, None))
+            add(gf, f"{her} {side} father")
+            add(gm, f"{her} {side} mother")
+    return out
+
+
 def set_house(ctx, params: dict):
     """One character joins another house, as if born into it: their ``dynasty_house=`` changes, and their culture
     (and faith, in a save from before ``rite=``) is written where they had left it to the head of the house they
@@ -838,8 +889,24 @@ def set_house(ctx, params: dict):
     elif low.startswith("of ") and source[3:].strip():
         who = source[3:].strip()
         dead = ""
+        # A name is looked for among the character's own kin first (the director's ruling, 2026-12-04: "of Tylze"
+        # took an unrelated living Tylze, not Litava's father). One relative of that name is taken and the plan says
+        # who they are to her; several relatives of that name are refused with the list. An id is always exact.
+        kin = {} if who.isdigit() else _kin(g, ix, c.id, her)
+        index: dict = {}
+        for k in kin:
+            for form in ix._forms(ix.first_names.get(k, "")):
+                index.setdefault(form, []).append(k)
+        related = ix._find(who, index, lambda k: ix.character(k) or ix.dead_character(k)) if index else []
+        if len(related) > 1:
+            rows = "\n".join(f"  {kin[r.id]}: {' '.join(ix.describe(r).split())}" for r in related)
+            raise EditError(f"set-house: {who!r} names {len(related)} of {her} relatives; give the id:\n{rows}")
         try:
-            person = resolve_character(g, who, ix).id
+            if related:
+                person = related[0].id
+                via = f"the house of {kin[person]}, {name_of(person)}{' (dead)' if related[0].dead else ''}"
+            else:
+                person = resolve_character(g, who, ix).id
         except CharacterError as living_exc:
             n_dead = len(ix.find_dead(who))
             if not ix.find(who):                    # nobody living answers: the dead kept whole may (a grandmother)
@@ -853,7 +920,8 @@ def set_house(ctx, params: dict):
                 also = (f"\n{n_dead} dead character{'' if n_dead == 1 else 's'} also answer{'s' if n_dead == 1 else ''}"
                         " to it: give the id, or narrow by the house or a parent so that no living one answers")
                 raise EditError(f"set-house: {living_exc}{also if n_dead else ''}") from None
-        via = f"the house of {name_of(person)}{dead}"
+        if not related:
+            via = f"the house of {name_of(person)}{dead}"
     elif low.startswith("house ") and source[6:].strip():
         person, via = None, ""
         try:
@@ -881,7 +949,7 @@ def set_house(ctx, params: dict):
         raise EditError(f"set-house: {c.id} {first} belongs to no house; giving a house to someone who has none is "
                         "not built yet (this edit moves a member from one house to another)")
     if old == new:
-        return [], f"{c.id} {first} is already of {house_text(new)}"
+        return [], f"{c.id} {first} is already of {house_text(new)}" + (f", {via}" if via else "")
 
     heads = {}
     from . import translate as T

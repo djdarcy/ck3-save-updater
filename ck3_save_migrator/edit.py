@@ -39,6 +39,12 @@ class EditError(ValueError):
     """An edit that cannot run as asked: the message says why, in a sentence a player can act on."""
 
 
+class NothingToChange(EditError):
+    """The edit ran and found the save already as asked: a result, not a failure. The command prints it as a plain
+    line, writes nothing, adds no ledger entry and exits 0 (the director's contract, 2026-12-04). It is an
+    EditError so a caller that plans an edit in code still gets an exception where there is nothing to write."""
+
+
 @dataclass(frozen=True)
 class Change:
     offset: int                     # where in the gamestate, as read
@@ -490,7 +496,7 @@ def plan_edit(save_path: Path, edit_name: str, tokens: list[str], *, out: Path |
     changes, what = edit.plan(ctx, params)
     changes = list(changes)
     if not changes:
-        raise EditError(f"{edit.name}: nothing to change ({what})")
+        raise NothingToChange(f"{edit.name}: nothing to change ({what})")
     led = read_ledger(save_path)
     p = Planned(edit, params, [changes], what, ctx, out or output_path(save_path, edit.name),
                 apply_changes(ctx.gamestate, changes), list(led["entries"]) if led else [],

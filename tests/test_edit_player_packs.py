@@ -178,9 +178,9 @@ def test_refusals_of_a_declarative_edit(save, capsys):
     gold_pack()
     assert cli.main(["edit", str(save), "set-gold", "11", "5000"]) == 1          # 11 has no gold block
     assert "expected 1, found 0" in capsys.readouterr().err
-    assert cli.main(["edit", str(save), "set-gold", "10", "100"]) == 1           # already 100
-    err = capsys.readouterr().err
-    assert "nothing to change" in err and "already so" in err
+    assert cli.main(["edit", str(save), "set-gold", "10", "100"]) == 0           # already 100: a result, not an error
+    out = capsys.readouterr().out
+    assert "nothing to change" in out and "already so" in out
     assert cli.main(["edit", str(save), "set-gold", "10", "lots"]) == 1
     assert "whole number" in capsys.readouterr().err
     assert written(save) == []

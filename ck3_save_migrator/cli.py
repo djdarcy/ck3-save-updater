@@ -1123,8 +1123,13 @@ def cmd_edit(args) -> int:
     out = Path(args.output) if args.output else None
     if args.in_place:                  # written beside under a temporary name, verified, then swapped in
         out = save_path.with_name(f"{save_path.stem}.ck3update-tmp.ck3")
-    p = E.plan_revert(save_path, values, out=out) if args.edit == "revert" else \
-        E.plan_edit(save_path, args.edit, values, out=out, dangerous=args.dangerous)
+    try:
+        p = E.plan_revert(save_path, values, out=out) if args.edit == "revert" else \
+            E.plan_edit(save_path, args.edit, values, out=out, dangerous=args.dangerous)
+    except E.NothingToChange as exc:   # the save is already as asked: a result, not an error. Nothing is written.
+        say(MINIMAL, str(exc), "rules")
+        say(MINIMAL, "nothing written", "io")
+        return 0
     say(MINIMAL, f"EDIT   {p.edit.name}: {p.edit.title}", "rules")
     say(MINIMAL, f"  save   : {save_path}", "io")
     say(MINIMAL, f"  target : {p.what}", "rules")
@@ -1967,7 +1972,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--auto", action="append", metavar="ANSWERS",
                        help="answer the update's questions in advance: 'all' (each question's default), "
                             "'all=mygame' (prefer what your save had), 'all=newgame' (prefer what the new version set "
-                            "up), or KIND=ANSWER (resources=k|m|r). Commas or repeats; later entries win. A question "
+                            "up), or KIND=ANSWER (resources=k|m|r, duchies=f|l, lost_land=s|a, lost_buildings=s|g). Commas or "
+                            "repeats; later entries win. A question "
                             "not answered here is asked in a terminal, and takes its default otherwise")
         p.add_argument("--dry-run", action="store_true",
                        help="run every selected patch in memory and print the plan with their counts; write nothing")
@@ -1994,8 +2000,9 @@ def build_parser() -> argparse.ArgumentParser:
     plan_options(p, update=True)
     p.set_defaults(func=cmd_update)
 
-    p = sub.add_parser("lint", help="check a 1.20-layout save before loading it: structure, cross-references, "
-                                    "unknown keys (exit 4 when an error is found)")
+    p = sub.add_parser("lint", help="check a save before loading it, or one the game wrote back (1.20 and 1.21 "
+                                    "layouts): structure, cross-references, unknown keys (exit 4 when an error is "
+                                    "found)")
     p.add_argument("save", nargs="?", help=SAVE_HELP)
     p.add_argument("--check", action="append", metavar="NAME[,NAME...]",
                    help="run only these checks (repeatable); the others are listed as skipped, so a short report is "
@@ -2199,6 +2206,25 @@ def join_rules_value(argv: list[str]) -> list[str]:
     return out
 
 
+_VERBOSITY = re.compile(r"^(-v+|-q+|--verbose|--quiet)$")
+
+
+def hoist_edit_verbosity(argv: list[str]) -> list[str]:
+    """``edit``'s values are everything after the edit's name, so a ``-v`` typed there was handed to the edit as a
+    value ("not understood: -v"), and one typed between the save and the edit's name made argparse lose the name
+    and list the edits instead. The editor's own line says "N more with -v", so ``-v`` (and ``-q``) is taken from
+    anywhere on an ``edit`` command line and put before the command, where the main parser reads it."""
+    try:
+        at = next(i for i, t in enumerate(argv) if not t.startswith("-"))
+    except StopIteration:
+        return list(argv)
+    if argv[at] != "edit":
+        return list(argv)
+    tail = argv[at + 1:]
+    flags = [t for t in tail if _VERBOSITY.match(t)]
+    return argv[:at] + flags + ["edit"] + [t for t in tail if not _VERBOSITY.match(t)]
+
+
 def channels_over_file(file_specs: list[str], specs: list[str]) -> list[str]:
     """The config file's ``[output] show`` under the environment and the flag (``specs``, already merged by
     loglib's ``resolve_channel_specs``): a channel those name is theirs, the file's other channels stand. File specs
@@ -2211,7 +2237,7 @@ def main(argv=None) -> int:
     from .names import safe_output
     safe_output()                                        # an accented name never crashes a piped report
     RUN.update(started=time.perf_counter(), plain=False)
-    args = build_parser().parse_args(join_rules_value(sys.argv[1:] if argv is None else argv))
+    args = build_parser().parse_args(hoist_edit_verbosity(join_rules_value(sys.argv[1:] if argv is None else argv)))
     if args.command is None:                             # a bare `ck3update`: where to start, not an error
         print(helptext.bare())
         return 0

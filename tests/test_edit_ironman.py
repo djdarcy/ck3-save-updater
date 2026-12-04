@@ -52,8 +52,9 @@ def test_crlf_line_endings_are_flipped_too(tmp_path):
 
 def test_a_save_with_ironman_off_is_left_alone(tmp_path, capsys):
     p = save_with(tmp_path, DEFAULT_META, DEFAULT_BODY + MANAGER.replace(b"=yes", b"=no", 1) + OTHER)
-    assert cli.main(["edit", str(p), "ironman-off"]) == 1
-    assert "ironman is already off" in capsys.readouterr().err
+    assert cli.main(["edit", str(p), "ironman-off"]) == 0                   # a result, not an error
+    said = capsys.readouterr()
+    assert "ironman is already off" in said.out and "nothing written" in said.out and said.err == ""
     assert not p.with_name("Iron__ironman-off.ck3").exists()
 
 

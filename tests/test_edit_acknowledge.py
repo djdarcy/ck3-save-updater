@@ -120,8 +120,9 @@ def test_a_second_time_has_nothing_to_change(tmp_path, capsys):
     assert run(p, "10", "20", "honest") == 0
     first = p.with_name("Camp__acknowledge-child.ck3")
     capsys.readouterr()
-    assert cli.main(["edit", str(first), "acknowledge-child", "10", "20", "honest"]) == 1
-    assert "already Bruide's child in law" in capsys.readouterr().err
+    assert cli.main(["edit", str(first), "acknowledge-child", "10", "20", "honest"]) == 0   # a result, not an error
+    said = capsys.readouterr()
+    assert "already Bruide's child in law" in said.out and "nothing written" in said.out and "ERROR" not in said.err
 
 
 def test_clean_after_honest_still_removes_the_now_disputed_secret(tmp_path):

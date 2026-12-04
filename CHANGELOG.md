@@ -4,6 +4,14 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.194] - 2026-12-04
+
+### Fixed
+- `-v` works anywhere on a `ck3update edit` line.
+- An edit on a save that is already as you asked now says so plainly and succeeds, instead of printing an error.
+- `set-house "of <name>"` looks among the character's own relatives first and says who the person is to them.
+- `repair-artifacts` counts the people in a scope the same way for every scope.
+
 ## [0.6.193] - 2026-12-04
 
 ### Changed
@@ -2044,7 +2052,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.193...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.194...HEAD
+[0.6.194]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.193...v0.6.194
 [0.6.193]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.192...v0.6.193
 [0.6.192]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.191...v0.6.192
 [0.6.191]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.190...v0.6.191

@@ -71,10 +71,10 @@ def test_a_shared_name_is_refused_with_the_candidates(save, capsys):
 
 
 def test_already_that_sex_is_refused(save, capsys):
-    assert cli.main(["edit", str(save), "set-sex", "10", "female"]) == 1
-    assert "10 Conchenn is already female" in capsys.readouterr().err
-    assert cli.main(["edit", str(save), "set-sex", "11", "male"]) == 1
-    assert "11 Conchenn is already male" in capsys.readouterr().err
+    assert cli.main(["edit", str(save), "set-sex", "10", "female"]) == 0     # a result, not an error
+    assert "10 Conchenn is already female" in capsys.readouterr().out
+    assert cli.main(["edit", str(save), "set-sex", "11", "male"]) == 0
+    assert "11 Conchenn is already male" in capsys.readouterr().out
 
 
 def test_a_sex_that_is_neither_is_refused(save, capsys):

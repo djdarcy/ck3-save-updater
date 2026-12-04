@@ -80,8 +80,8 @@ def test_dangerous_writes_a_refused_choice_and_says_it_was_forced(tmp_path, caps
 
 def test_choosing_the_sites_it_already_has_writes_nothing(tmp_path, capsys):
     p = save(tmp_path)
-    run(p, "Way of Scarcity", "jerusalem rome")
-    assert "eminent holy sites are already jerusalem (0), rome (1)" in capsys.readouterr().err
+    assert run(p, "Way of Scarcity", "jerusalem rome") == 0                # a result, not an error
+    assert "eminent holy sites are already jerusalem (0), rome (1)" in capsys.readouterr().out
     assert not p.with_name("Camp__set-eminent-holy-sites.ck3").exists()
 
 

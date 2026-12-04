@@ -24,6 +24,7 @@ BODY = (
     b"1={\n\tfirst_name=\"Beidh\"\n\tbirth=950.1.1\n\tculture=10\n\trite=5\n\tdynasty_house=100\n}\n"
     b"10={\n\tfirst_name=\"Conchenn\"\n\tbirth=980.8.16\n\tfemale=yes\n\trite=5\n\tdynasty_house=200\n}\n"
     b"11={\n\tfirst_name=\"Ailbe\"\n\tbirth=940.1.1\n\tculture=25\n\trite=5\n\tdynasty_house=200\n}\n"
+    b"12={\n\tfirst_name=\"Fergus\"\n\tbirth=960.1.1\n\trite=5\n\tdynasty_house=200\n}\n"
     b"}\n"
     b"dead_unprunable={\n"
     b"30={\n\tfirst_name=\"Bruide\"\n\tbirth=920.1.1\n\tculture=20\n\trite=5\n\tdynasty_house=100\n"
@@ -107,10 +108,24 @@ def test_set_house_takes_the_house_of_a_dead_character_by_name(tmp_path, capsys)
 def test_set_house_lists_the_dead_when_a_dead_name_is_shared(tmp_path, capsys):
     save = tmp_path / "Camp.ck3"
     save.write_bytes(build_ck3(body=BODY))
-    assert cli.main(["edit", str(save), "set-house", "Conchenn", "of Bruide"]) == 1
+    # Fergus is nobody's kin here, so both dead Bruides are strangers to him
+    assert cli.main(["edit", str(save), "set-house", "Fergus", "of Bruide"]) == 1
     err = capsys.readouterr().err
     assert "matches 2 dead characters" in err
-    assert cli.main(["edit", str(save), "set-house", "Conchenn", "of Bruide Dorchaidhe"]) == 0
+    assert cli.main(["edit", str(save), "set-house", "Fergus", "of Bruide Dorchaidhe"]) == 0
+    assert CharacterIndex(read_save(save.with_name("Camp__set-house.ck3")).gamestate).character(12).house_id == "100"
+
+
+def test_two_dead_relatives_of_one_name_are_listed_by_what_they_are_to_her(tmp_path, capsys):
+    """Conchenn's father and his father are both dead Bruides: kin come first, and two of one name are refused
+    with who each is to her."""
+    save = tmp_path / "Camp.ck3"
+    save.write_bytes(build_ck3(body=BODY))
+    assert cli.main(["edit", str(save), "set-house", "Conchenn", "of Bruide"]) == 1
+    err = capsys.readouterr().err
+    assert "'Bruide' names 2 of her relatives" in err
+    assert "her father: 31 Bruide" in err and "her father's father: 30 Bruide" in err
+    assert cli.main(["edit", str(save), "set-house", "Conchenn", "of Bruide Dorchaidhe"]) == 0       # the grandfather
     assert CharacterIndex(read_save(save.with_name("Camp__set-house.ck3")).gamestate).character(10).house_id == "100"
 
 

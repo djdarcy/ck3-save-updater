@@ -94,8 +94,8 @@ def test_a_dead_character_is_refused_unless_dangerous(tmp_path, capsys):
 
 def test_the_rite_they_already_follow_writes_nothing(tmp_path, capsys):
     p = save(tmp_path)
-    run(p, "20", "shafii")
-    assert "20 Bruide already follows shafii (16)" in capsys.readouterr().err
+    assert run(p, "20", "shafii") == 0                                     # a result, not an error
+    assert "20 Bruide already follows shafii (16)" in capsys.readouterr().out
     assert not p.with_name(OUT).exists()
 
 
