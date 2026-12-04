@@ -16,7 +16,12 @@ import sys
 from pathlib import Path
 
 import pytest
-from PIL import Image
+
+# Pillow is not a dependency of the project: it is on the machine that drives the game, and not in CI. Without it this
+# whole module is skipped, so the rest of the suite still collects (djdarcy, 2026-12-04: "Probably makes sense to skip
+# it since the CICD isn't going to be able to test the game ui console"; E66).
+pytest.importorskip("PIL")
+from PIL import Image  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "one-offs"))
 import game_ui as G  # noqa: E402

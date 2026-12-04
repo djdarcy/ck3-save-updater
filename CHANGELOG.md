@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.193] - 2026-12-04
+
+### Changed
+- Development only: the test suite runs in CI again. One test of the game-window helpers needs Pillow, which is not a dependency, and is now skipped on a machine without it. A test of the game's building rules follows the 1.21.1 update, which lets only rulers with a royal household (feudal, clan and administrative rulers, among others) build in the ducal residence.
+
 ## [0.6.192] - 2026-12-04
 
 ### Changed
@@ -2039,7 +2044,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.192...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.193...HEAD
+[0.6.193]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.192...v0.6.193
 [0.6.192]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.191...v0.6.192
 [0.6.191]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.190...v0.6.191
 [0.6.190]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.189...v0.6.190

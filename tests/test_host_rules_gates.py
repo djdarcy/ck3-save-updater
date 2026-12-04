@@ -76,9 +76,14 @@ GAME = Path(r"E:\SteamLibrary\steamapps\common\Crusader Kings III\game")
 
 @pytest.mark.skipif(not GAME.is_dir(), reason="needs the 1.21 game files")
 def test_against_the_game_the_stage_two_buildings_get_a_verdict():
+    from ck3_save_migrator.district_lint import government_flags
     H.load.cache_clear()
     r = H.load(str(GAME))
-    p = place(county_goods=frozenset({"stone", "wood"}), innovations=frozenset({"innovation_burhs", "innovation_manorialism"}))
+    # The holder's flags as the game defines them, as the carry reads them (district_lint.stage_two_facts): 1.21.1 gave
+    # the ducal residence district a can_construct_potential on government_has_regal_household_district (E65).
+    gov = government_flags(str(GAME))
+    p = place(county_goods=frozenset({"stone", "wood"}), innovations=frozenset({"innovation_burhs", "innovation_manorialism"}),
+              government_flags=gov["feudal_government"])
     cases = {("march_01", "military_duchy_capital_district", "military_duchy_building_01"): True,
              ("royal_forest_01", "ducal_residence_district", "ducal_residence_01"): True,
              ("stone_resource_building_2", "stone_district", "stone_resource_building_2"): True,
@@ -89,3 +94,6 @@ def test_against_the_game_the_stage_two_buildings_get_a_verdict():
     assert got == cases
     assert r.building_legal("march_01", "military_duchy_capital_district", "military_duchy_building_01",
                             place(government_flags=frozenset({"government_is_tribal"}))).ok is False
+    # A republic has no regal household: the ducal residence's buildings are refused it (E65, 1.21.1).
+    assert r.building_legal("royal_forest_01", "ducal_residence_district", "ducal_residence_01",
+                            place(government_flags=gov["republic_government"])).ok is False
