@@ -4,6 +4,15 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.191] - 2026-12-04
+
+### Fixed
+- `--auto lost_buildings=strict` is now honoured on a save where no settlement needed raising. Before, the answer was only consulted when a holding grew, so such a run kept `grow`'s other choices: later replacements, and buildings kept though their culture could not build them.
+- The report now names each old building it could not place, with the reason, and each building kept though its culture could not build it new. Before, it counted them by kind only. Long lists stop at 40 names and give a count of the rest.
+
+### Changed
+- The report says once, at the top, how long a raised settlement keeps all its districts (about 21 years at the game's listed rate), instead of repeating the same figure on every holding's line.
+
 ## [0.6.190] - 2026-12-01
 
 ### Changed
@@ -2025,7 +2034,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.190...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.191...HEAD
+[0.6.191]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.190...v0.6.191
 [0.6.190]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.189...v0.6.190
 [0.6.189]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.188...v0.6.189
 [0.6.188]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.187...v0.6.188

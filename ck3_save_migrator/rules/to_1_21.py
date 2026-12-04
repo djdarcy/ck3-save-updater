@@ -86,13 +86,9 @@ def carry_districts_rule(save: CK3Save, ctx, rule, witness: bytes | None):
     from ..choices import Asker
     r = carry("grow")
     asker = ctx.state.get("asker") or Asker()
-    answer = "grow"
-    if r.grown:
-        header = (f"{len(r.grown)} holding(s) carry more districts than their settlement size gives room for; grow "
-                  f"raises their size by {sum(b - a for _, _, a, b, _ in r.grown)} level(s) in all.")
-        answer = "grow" if asker.ask("lost_buildings", f"{len(r.grown)} holding(s)", header=header) == "g" else "strict"
-        if answer == "strict":
-            r = carry("strict")
+    answer = _lost_buildings_answer(asker, r.grown)
+    if answer == "strict":
+        r = carry("strict")
     if r.written:
         save.set_gamestate(r.gamestate)
     copied = []
@@ -115,11 +111,35 @@ def carry_districts_rule(save: CK3Save, ctx, rule, witness: bytes | None):
              "lost_buildings": answer, **_grown_report(save.gamestate, game, r.grown)}
     if before:
         extra["copied_provinces_districts"] = len(copied)
+    # each building named, not only counted (docs/rules.md: "named in the report with the reason"; CHANGELOG 0.6.182:
+    # the kept-though-locked ones "named"), capped with a count (2026-12-04)
+    extra["kept_though_culture_locked"] = _named([f"{p}: {o} -> {k} (kept; the culture could not build it new)"
+                                                  for p, o, k in r.kept_locked])
+    extra["refused_named"] = _named([f"{p}: {o}: {w}" for p, o, w in r.refused])
     extra.update({"open": dict(collections.Counter(fam(k) for _, k, _ in r.open).most_common()),
                   "refused": dict(collections.Counter(fam(k) for _, k, _ in r.refused).most_common()),
                   "dropped": dict(collections.Counter(w for _, _, w in r.dropped).most_common())})
     return rule.result(matched=len(r.written) + len(copied) + len(r.open) + len(r.refused) + len(r.dropped),
                        edited=len(r.written) + len(copied), extra=extra)
+
+
+def _lost_buildings_answer(asker, grown: list) -> str:
+    """The lost_buildings answer: asked (with grow's counts in the header) when a holding grew; an answer given in
+    advance (--auto) holds whether or not one did, since strict also means each old building's first replacement only
+    and nothing kept though culture-locked (2026-12-04: before, strict was consulted only when grow raised a
+    holding). With no answer and nothing grown there is nothing to ask: grow, the default, stands."""
+    if not grown and "lost_buildings" not in getattr(asker, "auto", {}):
+        return "grow"
+    header = (f"{len(grown)} holding(s) carry more districts than their settlement size gives room for; grow raises "
+              f"their size by {sum(b - a for _, _, a, b, _ in grown)} level(s) in all.")
+    return "grow" if asker.ask("lost_buildings", f"{len(grown)} holding(s)", header=header) == "g" else "strict"
+
+
+NAMED_CAP = 40                # report lines naming single buildings: at most this many, then a count of the rest
+
+
+def _named(rows: list[str]) -> list[str]:
+    return rows[:NAMED_CAP] + ([f"... and {len(rows) - NAMED_CAP} more"] if len(rows) > NAMED_CAP else [])
 
 
 SIZE_MONTHLY_CHANGE = 0.2     # common/defines NProvince PROVINCE_SIZE_BASE_MONTHLY_CHANGE: points a month toward the
@@ -136,11 +156,10 @@ def _settles(b, n: int, level: int, value: int) -> str:
     holds = min(n, b.slots)
     if holds >= n:
         return f"settles at {b.fed:.0f} fed (level {b.level}, {b.slots} slots): all {n} districts hold"
-    years = round((value - level * 100) / SIZE_MONTHLY_CHANGE / 12)
-    # an estimate from the files (the director, 2026-11-29: word it as one)
+    # how long that takes is the same for every holding (grow_note, in the report's header)
     return (f"settles at {b.fed:.0f} fed (level {b.level}, {b.slots} slots): {holds} of {n} districts hold; the "
-            f"last in the list goes inactive when the size falls below {level * 100}, about {years} years at the "
-            f"game's listed rate, if nothing changes; unfed it {b.unfed_settles or 'falls further'}")
+            f"last in the list goes inactive when the size falls below {level * 100}; unfed it "
+            f"{b.unfed_settles or 'falls further'}")
 
 
 def _grown_report(g: bytes, game: str, grown: list) -> dict:
@@ -169,7 +188,14 @@ def _grown_report(g: bytes, game: str, grown: list) -> dict:
         split[side][1] += new - old
         rows.append(f"{b or pid} ({pid}, {land.who(h)}, {side}): {n} districts; size level {old} -> {new} "
                     f"(written {value}); {_settles(base.get(int(pid)), n, new, value)}")
-    return {"grown": len(grown), "levels_raised": sum(new - old for _, _, old, new, _ in grown),
+    # every size is written GROW_BAND_OFFSET above its level's floor and drifts at one listed rate, so the time before
+    # a holding past its settle point loses a district is the same for all: said once (the director, 2026-12-04)
+    from ..carry_1_21 import GROW_BAND_OFFSET
+    years = round(GROW_BAND_OFFSET / SIZE_MONTHLY_CHANGE / 12)
+    return {"grow_note": (f"A raised settlement keeps all its districts for about {years} years at the game's listed "
+                          f"rate, if nothing changes; where it settles below its raised level, it then loses one "
+                          f"district for each level it falls, the last in its list first."),
+            "grown": len(grown), "levels_raised": sum(new - old for _, _, old, new, _ in grown),
             "grown_in_realm": split["realm"][0], "levels_raised_in_realm": split["realm"][1],
             "grown_elsewhere": split["elsewhere"][0], "levels_raised_elsewhere": split["elsewhere"][1],
             "grown_holdings": rows}

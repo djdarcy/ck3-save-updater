@@ -246,6 +246,19 @@ def test_a_building_only_its_culture_refuses_is_kept_under_grow_and_named(host):
     assert "9" not in by_province(r.written) and r.kept_locked == []        # the land refuses it, not the culture
 
 
+def test_an_answer_given_in_advance_is_kept_even_when_no_holding_grew():
+    """2026-12-04 (the director's checklist agent, read from the code): R41/R42 consulted lost_buildings only when
+    grow raised a holding, so `--auto lost_buildings=strict` on a save with no over-slot holding kept grow's results
+    (later alternatives, buildings kept though culture-locked). An answer given in advance holds either way; with no
+    answer and nothing grown there is nothing to ask, and grow (the default) stands."""
+    from ck3_save_migrator.choices import Asker
+    from ck3_save_migrator.rules.to_1_21 import _lost_buildings_answer
+    assert _lost_buildings_answer(Asker(auto={"lost_buildings": "s"}), []) == "strict"
+    assert _lost_buildings_answer(Asker(auto={"lost_buildings": "g"}), []) == "grow"
+    assert _lost_buildings_answer(Asker(), []) == "grow"
+    assert _lost_buildings_answer(Asker(), [("8", 3, 1, 3, 350)]) == "grow"          # no terminal: the default
+
+
 def test_phase_one_inserts_the_districts_line_into_a_1_20_holding(host):
     # R41: a 1.20 holding has no districts line; the carry writes one, two slots wide (the conversion's), after type=
     save = WITNESS.replace(b"1.20.1.2", b"1.20.1.2")                # the 1.20 save is its own witness
