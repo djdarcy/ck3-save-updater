@@ -7,13 +7,13 @@ with the last known pair (2026-11-24: 117 such commands in eight days). This scr
 
     python scripts/identity.py                    # every arm, in parallel, on the working tree
     python scripts/identity.py route              # only the arms named
-    python scripts/identity.py --at 4a7132d       # the tool as it was at a commit (an export; never the live tree)
+    python scripts/identity.py --at 4298ad6       # the tool as it was at a commit (an export; never the live tree)
     python scripts/identity.py --tree <folder>    # the package in another folder (a copy with one change, say)
     python scripts/identity.py --wrap probe.py    # run `python probe.py update ...` instead (a script that wraps cli.main)
     python scripts/identity.py --accept "R54 keeps a re-tiered title's holder"     # make this result the known one
     python scripts/identity.py --list             # the arms, the known shas and their reasons; runs nothing
     python scripts/identity.py --needed           # can the files changed since HEAD change an output at all?
-    python scripts/identity.py --needed 4a7132d   # ... since a commit; file by file, with the reason; runs nothing
+    python scripts/identity.py --needed 4298ad6   # ... since a commit; file by file, with the reason; runs nothing
     python scripts/identity.py route --checks unit.toml   # build, then run a unit's checks on it (scripts/checks.py)
     python scripts/identity.py route --build --checks unit.toml   # the same without lint: ~2.5 min sooner, no record
 
@@ -150,7 +150,7 @@ def file_sha(path: Path) -> str:
 OUTSIDE_NOT_NEEDED = ("tests/", "docs/", "private/", "scripts/", "CHANGELOG.md", "README.md", "ROADMAP.md",
                       "CONTRIBUTING.md", "AGENTS.md", "CLAUDE.md", ".github/")
 # Inside the package. _version.py: measured 2026-11-24, no output carries the tool's version (0 matches in the
-# gamestate and the header of the route's output; 4a7132d at 0.6.100 and 4e775de at 0.6.101 gave the same two
+# gamestate and the header of the route's output; 4298ad6 at 0.6.100 and a03d52e at 0.6.101 gave the same two
 # hashes), and every commit changes it, so counting it would make every commit need the pair.
 VERSION_FILE = "_version.py"
 # Package paths an update is believed never to load. Believed is not enough: each counts as not needed only while

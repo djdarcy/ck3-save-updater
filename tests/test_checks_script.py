@@ -82,10 +82,10 @@ def test_names_from_the_file_and_the_command_line_and_the_build_tag(box, capsys)
     tmp, work, run = box
     text = ('[vars]\norig = "data/the original.ck3"\n[[check]]\nname = "x"\n'
             'run = "{python} probe.py {orig} {route} {who}"\nexpect = []\n')
-    code, cmds = run(text, "--var", "who=me", "--tag", "4a7132d")
+    code, cmds = run(text, "--var", "who=me", "--tag", "4298ad6")
     assert code == 0
     assert cmds.calls[0][-3:] == [str(checks.REPO / "data/the original.ck3"),
-                                  str(work / "out" / "4a7132d" / "route.ck3"), "me"]
+                                  str(work / "out" / "4298ad6" / "route.ck3"), "me"]
 
 
 def test_a_name_nobody_defined_or_a_bad_file_is_refused_before_anything_runs(box, capsys):

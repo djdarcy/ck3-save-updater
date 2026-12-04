@@ -9,7 +9,7 @@ For each gamestate object the two functions are called on, it counts the calls a
 (match_brace: from the open brace to the close it returns; iter_entries: the body it is given), and prints, per
 object, the bytes walked divided by the object's size: the number of times the object's text was walked over.
 
-PREDICTION (before the run, on the 1.20-path update at cbb9307): on the gamestates the rules work on, the text is
+PREDICTION (before the run, on the 1.20-path update at 94f735f): on the gamestates the rules work on, the text is
 walked over 10 times or more between edits, so a map built once per object (the block index, about 11 s to build)
 would pay; at least 80% of all bytes walked fall on objects walked 5 times or more.
 CONTROL: the totals of calls by function must match a plain profile's call counts for the same command (cProfile

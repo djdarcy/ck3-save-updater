@@ -2,7 +2,7 @@
 
     python scripts/identity_bisect.py BASE                # every arm, over the commits BASE..HEAD
     python scripts/identity_bisect.py BASE route          # one arm
-    python scripts/identity_bisect.py BASE --to 4a7132d   # over BASE..4a7132d
+    python scripts/identity_bisect.py BASE --to 4298ad6   # over BASE..4298ad6
     python scripts/identity_bisect.py BASE --plan         # the commits and their package source; runs nothing
 
 BASE is a commit whose output was right (usually the batch's start). Each commit of the range is exported (as

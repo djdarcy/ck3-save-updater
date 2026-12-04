@@ -2,7 +2,7 @@
 
 savediff is a planned library that is not yet its own repository. It lives here, inside the host package, until it is; it is kept pure (no import of the host, standard library only, no mention of the host's name) so that becoming a repository is a copy of this folder. A test of the host enforces that, and checks that every `.py` file in this folder is named below.
 
-All lifted code was copied from the host repository at commit `e0a6ab3` by line range (`sed -n 'A,Bp'`), then edited. Paths below are relative to the host repository's root.
+All lifted code was copied from the host repository at commit `c8e0a4e` by line range (`sed -n 'A,Bp'`), then edited. Paths below are relative to the host repository's root.
 
 ## Files
 
@@ -80,7 +80,7 @@ Written anew, generalising the probe's `ids` (lines 143-148, as `entry_keys`), `
 
 ## schema.py
 
-Copied from `ck3_save_migrator/idschema.py` at commit `e0a6ab3`, lines 17-433 (everything after its module docstring: `PLAIN`, `TYPED`, `TRAIT`, `REVIEW`, `SPACES`, `IDENTITY`, `KIND_SPACE`, `TYPE_SPACE`, `FIELDS`, `_DATE`, `norm_key`, `classify`, `_family`, `_plain`, `PLAIN_FIELDS`), after a new module docstring.
+Copied from `ck3_save_migrator/idschema.py` at commit `c8e0a4e`, lines 17-433 (everything after its module docstring: `PLAIN`, `TYPED`, `TRAIT`, `REVIEW`, `SPACES`, `IDENTITY`, `KIND_SPACE`, `TYPE_SPACE`, `FIELDS`, `_DATE`, `norm_key`, `classify`, `_family`, `_plain`, `PLAIN_FIELDS`), after a new module docstring.
 
 Changed after the copy, comments only: "Unit 2's load decides." became "Not settled."; "(Unit 5b)" was dropped from the comment above the relations and opinions tables. No value changed. A host test (`tests/test_savediff_schema_mirror.py`) checks that every table here equals the host's and that `classify` gives the same answer for every listed path, so the copy cannot drift silently: when the host's table changes, that test fails until this copy is updated.
 

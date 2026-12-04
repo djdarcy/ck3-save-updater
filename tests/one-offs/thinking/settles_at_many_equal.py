@@ -10,7 +10,7 @@ PREDICTION (written before the first run): every sampled Baseline equal; the per
 province after it, so 600 provinces in about 12 s.
 CONTROL: Galway (province 20) on the probe save galway_all_districts_A: 400 fed, level 4, 3 slots, in both forms.
 
-Read-only. Usage: python -I tests/one-offs/thinking/settles_at_many_equal.py <save.ck3> [--rev cb808a3] [--sample 30]
+Read-only. Usage: python -I tests/one-offs/thinking/settles_at_many_equal.py <save.ck3> [--rev e78776d] [--sample 30]
                   [--time 600]
 """
 import argparse
@@ -33,7 +33,7 @@ from ck3_save_migrator.toolbox.arenas import game_dir  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("save")
-ap.add_argument("--rev", default="cb808a3")
+ap.add_argument("--rev", default="e78776d")
 ap.add_argument("--sample", type=int, default=30)
 ap.add_argument("--time", type=int, default=600)
 a = ap.parse_args()

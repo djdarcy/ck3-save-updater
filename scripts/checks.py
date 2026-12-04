@@ -8,7 +8,7 @@ their expected results in one file, and runs them all on one build:
 
     python scripts/checks.py unit.toml                 # every check, against the working tree's built outputs
     python scripts/checks.py unit.toml --only arenas   # the checks whose name contains "arenas"
-    python scripts/checks.py unit.toml --tag 4a7132d   # against the outputs `identity.py --at 4a7132d` built
+    python scripts/checks.py unit.toml --tag 4298ad6   # against the outputs `identity.py --at 4298ad6` built
     python scripts/checks.py unit.toml --tag tree-build   # against what `identity.py --build` built (no lint)
     python scripts/checks.py unit.toml --list          # the checks with their commands filled in; runs nothing
     python scripts/identity.py route --checks unit.toml   # build, then run the checks on what was built

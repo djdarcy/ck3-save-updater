@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.192] - 2026-12-04
+
+### Changed
+- Development only: comments, checklists, test notes and development scripts that named commits by hash now name the same commits by their hashes after a history rewrite. The links at the foot of this file follow as well.
+
 ## [0.6.191] - 2026-12-04
 
 ### Fixed
@@ -2034,7 +2039,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.191...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.192...HEAD
+[0.6.192]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.191...v0.6.192
 [0.6.191]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.190...v0.6.191
 [0.6.190]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.189...v0.6.190
 [0.6.189]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.188...v0.6.189
@@ -2296,36 +2302,36 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 [0.4.3]: https://github.com/djdarcy/ck3-save-updater/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/djdarcy/ck3-save-updater/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/djdarcy/ck3-save-updater/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/djdarcy/ck3-save-updater/compare/ea2e46d...v0.4.0
-[0.3.30]: https://github.com/djdarcy/ck3-save-updater/compare/afb4b6a...ea2e46d
-[0.3.29]: https://github.com/djdarcy/ck3-save-updater/compare/880fbda...afb4b6a
-[0.3.28]: https://github.com/djdarcy/ck3-save-updater/compare/f8198d0...880fbda
-[0.3.27]: https://github.com/djdarcy/ck3-save-updater/compare/15da91b...f8198d0
-[0.3.26]: https://github.com/djdarcy/ck3-save-updater/compare/b064135...15da91b
-[0.3.25]: https://github.com/djdarcy/ck3-save-updater/compare/76f37e9...b064135
-[0.3.24]: https://github.com/djdarcy/ck3-save-updater/compare/1c67a79...76f37e9
-[0.3.23]: https://github.com/djdarcy/ck3-save-updater/compare/c0ac08d...1c67a79
-[0.3.22]: https://github.com/djdarcy/ck3-save-updater/compare/24e8b5b...c0ac08d
-[0.3.21]: https://github.com/djdarcy/ck3-save-updater/compare/8447307...24e8b5b
-[0.3.20]: https://github.com/djdarcy/ck3-save-updater/compare/237b951...8447307
-[0.3.19]: https://github.com/djdarcy/ck3-save-updater/compare/85933a0...237b951
-[0.3.18]: https://github.com/djdarcy/ck3-save-updater/compare/8aade30...85933a0
-[0.3.17]: https://github.com/djdarcy/ck3-save-updater/compare/1162aef...8aade30
-[0.3.16]: https://github.com/djdarcy/ck3-save-updater/compare/26c4cdb...1162aef
-[0.3.15]: https://github.com/djdarcy/ck3-save-updater/compare/3672944...26c4cdb
-[0.3.14]: https://github.com/djdarcy/ck3-save-updater/compare/4160b9d...3672944
-[0.3.13]: https://github.com/djdarcy/ck3-save-updater/compare/47051b7...4160b9d
-[0.3.12]: https://github.com/djdarcy/ck3-save-updater/compare/60e67ea...47051b7
-[0.3.11]: https://github.com/djdarcy/ck3-save-updater/compare/1c8eda4...60e67ea
-[0.3.10]: https://github.com/djdarcy/ck3-save-updater/compare/8af64dd...1c8eda4
-[0.3.9]: https://github.com/djdarcy/ck3-save-updater/compare/174e82f...8af64dd
-[0.3.8]: https://github.com/djdarcy/ck3-save-updater/compare/b8fa75b...174e82f
-[0.3.7]: https://github.com/djdarcy/ck3-save-updater/compare/1564d12...b8fa75b
-[0.3.6]: https://github.com/djdarcy/ck3-save-updater/compare/1d61473...1564d12
-[0.3.5]: https://github.com/djdarcy/ck3-save-updater/compare/e0a6ab3...1d61473
-[0.3.4]: https://github.com/djdarcy/ck3-save-updater/compare/8e9309c...e0a6ab3
-[0.3.3]: https://github.com/djdarcy/ck3-save-updater/compare/4d6ca3b...8e9309c
-[0.3.2]: https://github.com/djdarcy/ck3-save-updater/compare/v0.3.1...4d6ca3b
+[0.4.0]: https://github.com/djdarcy/ck3-save-updater/compare/75fdf16...v0.4.0
+[0.3.30]: https://github.com/djdarcy/ck3-save-updater/compare/25ceb04...75fdf16
+[0.3.29]: https://github.com/djdarcy/ck3-save-updater/compare/e5c9277...25ceb04
+[0.3.28]: https://github.com/djdarcy/ck3-save-updater/compare/cf52462...e5c9277
+[0.3.27]: https://github.com/djdarcy/ck3-save-updater/compare/4efc190...cf52462
+[0.3.26]: https://github.com/djdarcy/ck3-save-updater/compare/b28f08d...4efc190
+[0.3.25]: https://github.com/djdarcy/ck3-save-updater/compare/44a18ad...b28f08d
+[0.3.24]: https://github.com/djdarcy/ck3-save-updater/compare/0446480...44a18ad
+[0.3.23]: https://github.com/djdarcy/ck3-save-updater/compare/08cec93...0446480
+[0.3.22]: https://github.com/djdarcy/ck3-save-updater/compare/dfbac98...08cec93
+[0.3.21]: https://github.com/djdarcy/ck3-save-updater/compare/7d06813...dfbac98
+[0.3.20]: https://github.com/djdarcy/ck3-save-updater/compare/54c386b...7d06813
+[0.3.19]: https://github.com/djdarcy/ck3-save-updater/compare/40a7c58...54c386b
+[0.3.18]: https://github.com/djdarcy/ck3-save-updater/compare/47ecec5...40a7c58
+[0.3.17]: https://github.com/djdarcy/ck3-save-updater/compare/4ea7054...47ecec5
+[0.3.16]: https://github.com/djdarcy/ck3-save-updater/compare/83927d5...4ea7054
+[0.3.15]: https://github.com/djdarcy/ck3-save-updater/compare/25ee63f...83927d5
+[0.3.14]: https://github.com/djdarcy/ck3-save-updater/compare/4c1eb0b...25ee63f
+[0.3.13]: https://github.com/djdarcy/ck3-save-updater/compare/f6cac95...4c1eb0b
+[0.3.12]: https://github.com/djdarcy/ck3-save-updater/compare/2387e3c...f6cac95
+[0.3.11]: https://github.com/djdarcy/ck3-save-updater/compare/50a5f66...2387e3c
+[0.3.10]: https://github.com/djdarcy/ck3-save-updater/compare/49bc7eb...50a5f66
+[0.3.9]: https://github.com/djdarcy/ck3-save-updater/compare/9677c85...49bc7eb
+[0.3.8]: https://github.com/djdarcy/ck3-save-updater/compare/d8a6cc5...9677c85
+[0.3.7]: https://github.com/djdarcy/ck3-save-updater/compare/759db7e...d8a6cc5
+[0.3.6]: https://github.com/djdarcy/ck3-save-updater/compare/da1ba8f...759db7e
+[0.3.5]: https://github.com/djdarcy/ck3-save-updater/compare/c8e0a4e...da1ba8f
+[0.3.4]: https://github.com/djdarcy/ck3-save-updater/compare/4d34899...c8e0a4e
+[0.3.3]: https://github.com/djdarcy/ck3-save-updater/compare/9a64aff...4d34899
+[0.3.2]: https://github.com/djdarcy/ck3-save-updater/compare/v0.3.1...9a64aff
 [0.3.1]: https://github.com/djdarcy/ck3-save-updater/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/djdarcy/ck3-save-updater/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/djdarcy/ck3-save-updater/compare/v0.2.0...v0.2.1
