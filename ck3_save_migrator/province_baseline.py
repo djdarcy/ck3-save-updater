@@ -75,6 +75,8 @@ class Baseline:
     food_requirement: float = 0.0
     unfed: float = 0.0
     unfed_settles: str = ""   # where an unfed size comes to rest: "level L", or "hovers between levels L and L+1"
+    unfed_level: int | None = None   # the level it rests at with no food (the lower one when it hovers); None: unknown
+    unfed_slots: int = 0             # the regular district slots at that level
     not_counted: list[str] = field(default_factory=list)   # need- and condition-bound adds, named
     notes: list[str] = field(default_factory=list)
 
@@ -350,7 +352,25 @@ def _settle(ix: SaveIndex, gf: GameFacts, province: int, barony: str | None, wat
     res.food_requirement = gf.food.get(res.level, 0.0)
     res.unfed = res.fed - res.food_requirement
     res.unfed_settles = unfed_rest(res.fed, gf.cutoffs, gf.food)
+    res.unfed_level = unfed_level(res.fed, gf.cutoffs, gf.food)
+    if res.unfed_level is not None:
+        res.unfed_slots = 1 + gf.slot_add.get(res.unfed_level, 0)
     return res
+
+
+def unfed_level(fed: float, cutoffs: list[int], food: dict[int, float]) -> int | None:
+    """The level ``unfed_rest`` names, as a number: the level an unfed size rests at, the lower of the two when it
+    hovers (the districts that hold for good are those of the lower level), None when the rule gives no rest."""
+    top = len(cutoffs) - 1
+    for lv in range(top, -1, -1):
+        b = fed - food.get(lv, 0.0)
+        hi = cutoffs[lv + 1] if lv < top else float("inf")
+        if cutoffs[lv] <= b < hi:
+            return lv
+    for lv in range(top, 0, -1):
+        if fed - food.get(lv, 0.0) < cutoffs[lv] and fed - food.get(lv - 1, 0.0) >= cutoffs[lv]:
+            return lv - 1
+    return None
 
 
 def unfed_rest(fed: float, cutoffs: list[int], food: dict[int, float]) -> str:

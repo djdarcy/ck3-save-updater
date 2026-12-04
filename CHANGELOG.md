@@ -4,6 +4,11 @@ All notable changes to ck3-save-migrator are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.197] - 2026-12-04
+
+### Changed
+- For each settlement the update raises, the report now gives where it settles with its food met and with none, how many districts hold at each, and the food its new size asks. Before, it gave the fed figure alone for most holdings. The report's header says what a missing point of food costs.
+
 ## [0.6.196] - 2026-12-04
 
 ### Fixed
@@ -2062,7 +2067,8 @@ The first working version: a save written by Crusader Kings III 1.8 can be rewri
 ### Added
 - The project's structure, from git-repokit.
 
-[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.196...HEAD
+[Unreleased]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.197...HEAD
+[0.6.197]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.196...v0.6.197
 [0.6.196]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.195...v0.6.196
 [0.6.195]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.194...v0.6.195
 [0.6.194]: https://github.com/djdarcy/ck3-save-updater/compare/v0.6.193...v0.6.194

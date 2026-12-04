@@ -106,6 +106,25 @@ def test_where_an_unfed_size_rests():
     assert PB.unfed_rest(240, cut, food) == "rests at level 1 (baseline 190)"        # Nürnberg's figures
     assert PB.unfed_rest(120, cut, food) == "hovers between levels 0 and 1"   # 120 climbs to level 1, where 70 falls
     assert PB.unfed_rest(90, cut, food) == "rests at level 0 (baseline 90)"
+    # the same rest as a number, for the report's "N of M districts hold" with no food: the lower level of a hover
+    assert [PB.unfed_level(f, cut, food) for f in (400, 240, 120, 90)] == [2, 1, 0, 0]
+
+
+def test_the_grown_line_gives_both_settle_points_and_what_holds_at_each():
+    """CONSEQUENCE: 5 (report) -- a grown holding's line never gives the fed figure alone (the proof load of
+    2026-12-04: Galway's baseline was 20 with no food where the report had said only "settles at 400 fed"). The player
+    reads how many districts hold with the food met and with none."""
+    from ck3_save_migrator.rules.to_1_21 import _settles
+    galway = PB.Baseline(20, fed=400, level=4, slots=3, unfed_settles="hovers between levels 2 and 3",
+                         unfed_level=2, unfed_slots=2)
+    line = _settles(galway, 4, 5, 550)
+    assert line == ("settles at 400 fed (level 4, 3 slots): 3 of 4 districts hold; "
+                    "unfed it hovers between levels 2 and 3: 2 of 4 districts hold")
+    small = PB.Baseline(1, fed=320, level=3, slots=3, unfed_settles="rests at level 2 (baseline 220)",
+                        unfed_level=2, unfed_slots=2)
+    assert _settles(small, 2, 3, 350).endswith("unfed it rests at level 2 (baseline 220): all 2 districts hold")
+    assert "all 2 districts hold; unfed" in _settles(small, 2, 3, 350)      # the fed half is still said
+    assert _settles(ValueError("x"), 2, 3, 350) == "settle point not computed (ValueError)"
 
 
 def test_the_batch_answers_as_single_calls_and_reads_the_save_once(tmp_path, monkeypatch):

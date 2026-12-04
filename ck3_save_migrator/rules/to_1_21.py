@@ -153,13 +153,20 @@ def _settles(b, n: int, level: int, value: int) -> str:
     ``b`` is the province's Baseline, or the exception raised computing it."""
     if isinstance(b, Exception) or b is None:      # a report line must never stop the update
         return f"settle point not computed ({type(b).__name__})"
+    # Both settle points on every line (the director's addendum C, 2026-12-04: never the fed figure alone; the proof
+    # load showed Galway at baseline 20 with no food and 205 with half). Which one a holding reaches depends on its
+    # market in play, which no update can know: the line gives the two ends and the food the written level asks.
     holds = min(n, b.slots)
-    if holds >= n:
-        return f"settles at {b.fed:.0f} fed (level {b.level}, {b.slots} slots): all {n} districts hold"
-    # how long that takes is the same for every holding (grow_note, in the report's header)
-    return (f"settles at {b.fed:.0f} fed (level {b.level}, {b.slots} slots): {holds} of {n} districts hold; the "
-            f"last in the list goes inactive when the size falls below {level * 100}; unfed it "
-            f"{b.unfed_settles or 'falls further'}")
+    fed = (f"settles at {b.fed:.0f} fed (level {b.level}, {b.slots} slots): "
+           + (f"all {n} districts hold" if holds >= n else f"{holds} of {n} districts hold"))
+    if b.unfed_level is None:
+        unfed = f"unfed it {b.unfed_settles or 'falls further'}"
+    else:
+        uh = min(n, b.unfed_slots)
+        unfed = (f"unfed it {b.unfed_settles}: "
+                 + (f"all {n} districts hold" if uh >= n else f"{uh} of {n} districts hold"))
+    # how long a fall takes is the same for every holding (grow_note, in the report's header)
+    return f"{fed}; {unfed}"
 
 
 def _grown_report(g: bytes, game: str, grown: list) -> dict:
@@ -179,6 +186,13 @@ def _grown_report(g: bytes, game: str, grown: list) -> dict:
         base = settles_at_many(g, Path(game), [int(x[0]) for x in grown], water=water, baronies=baronies)
     except Exception as exc:                       # a report line must never stop the update
         base = {int(x[0]): exc for x in grown}
+    try:                                           # the food each size level asks, and what a missing point costs
+        from ..province_baseline import game_facts
+        from ..script_values import script_values
+        food = game_facts(Path(game)).food
+        opinion = abs(script_values(Path(game)).get("below_food_requirement_popular_opinion", 0.0))
+    except Exception:
+        food, opinion = {}, 0.0
     rows, split = [], {"realm": [0, 0], "elsewhere": [0, 0]}
     for pid, n, old, new, value in grown:
         b = prov_barony.get(pid, "")
@@ -186,15 +200,20 @@ def _grown_report(g: bytes, game: str, grown: list) -> dict:
         side = "realm" if h in realm else "elsewhere"
         split[side][0] += 1
         split[side][1] += new - old
+        asks = f", which asks {food[new]:g} food" if new in food else ""
         rows.append(f"{b or pid} ({pid}, {land.who(h)}, {side}): {n} districts; size level {old} -> {new} "
-                    f"(written {value}); {_settles(base.get(int(pid)), n, new, value)}")
+                    f"(written {value}{asks}); {_settles(base.get(int(pid)), n, new, value)}")
     # every size is written GROW_BAND_OFFSET above its level's floor and drifts at one listed rate, so the time before
     # a holding past its settle point loses a district is the same for all: said once (the director, 2026-12-04)
     from ..carry_1_21 import GROW_BAND_OFFSET
     years = round(GROW_BAND_OFFSET / SIZE_MONTHLY_CHANGE / 12)
     return {"grow_note": (f"A raised settlement keeps all its districts for about {years} years at the game's listed "
                           f"rate, if nothing changes; where it settles below its raised level, it then loses one "
-                          f"district for each level it falls, the last in its list first."),
+                          f"district for each level it falls, the last in its list first. Where a settlement settles "
+                          f"depends on its food: each line gives the settle point with its food met and with none. "
+                          f"Food comes from the holding's market (cereals and meat), and each missing point lowers "
+                          f"the settle point by one"
+                          + (f" and costs {opinion:g} popular opinion." if opinion else ".")),
             "grown": len(grown), "levels_raised": sum(new - old for _, _, old, new, _ in grown),
             "grown_in_realm": split["realm"][0], "levels_raised_in_realm": split["realm"][1],
             "grown_elsewhere": split["elsewhere"][0], "levels_raised_elsewhere": split["elsewhere"][1],
